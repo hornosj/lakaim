@@ -1,7 +1,7 @@
 # Playbook do coach: como ele fala
 
 Status: **no prompt** desde 24/11/2026 (`backend/lakaim/coach/playbook.py`),
-provado com uma leitura real antes e depois. Ainda não está publicado no Sprite. Os cartões de conhecimento vieram depois: [design-conhecimento](design-conhecimento.md).
+provado com uma leitura real antes e depois. Publicado no Sprite `lakaim-joao` em 24/11/2026. Os cartões de conhecimento vieram depois: [design-conhecimento](design-conhecimento.md).
 
 É o primeiro passo da etapa de "RAG" do coach. A decisão de separar a
 linguagem (destilada no prompt) do conhecimento consultável (cartões de mapa,

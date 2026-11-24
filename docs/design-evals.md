@@ -1,6 +1,6 @@
 # Evals do coach
 
-Status: **rodando** desde 24/11/2026; última rodada completa em 24/11 (`backend/evals/`). É o passo 3 da etapa de
+Status: **rodando** desde 24/11/2026; última rodada completa em 24/11; o coach avaliado está publicado no Sprite (`backend/evals/`). É o passo 3 da etapa de
 "RAG" ([ADR 0009](adr/0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md)):
 medir se os cartões ([design-conhecimento](design-conhecimento.md)) e o playbook
 ([design-playbook](design-playbook.md)) melhoram o coach.

@@ -1,7 +1,7 @@
 # Conhecimento do coach: cartões e `search_knowledge`
 
 Status: **no código** desde 24/11/2026, provado com uma leitura real antes e
-depois. Ainda não está publicado no Sprite.
+depois. Publicado no Sprite `lakaim-joao` em 24/11/2026.
 
 É o passo 2 da etapa de "RAG" ([ADR 0009](adr/0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md)).
 O passo 1, o playbook de linguagem, está em [design-playbook](design-playbook.md).
