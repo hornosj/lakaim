@@ -13,7 +13,7 @@
 //   aimTolerance clica quando acha que está dentro desta fração do raio
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import type { ScenarioSpec } from "../src/trainer/catalog";
+import { families, TIERS, type ScenarioSpec } from "../src/trainer/catalog";
 import { join } from "node:path";
 import { makeScenario } from "../src/trainer/scenarios";
 import { equilibrium, startStaircase, stepStaircase } from "../src/trainer/staircase";
@@ -26,14 +26,21 @@ export interface Player {
   gain: number;
   noiseDeg: number;
   aimTolerance: number;
+  /** quanto do próprio atraso ele compensa prevendo o movimento do alvo (0 a 1).
+   *  Sem isso o jogador simulado só persegue o passado e nunca alcança alvo em
+   *  movimento; gente de verdade prevê. */
+  predict: number;
 }
 
 export const PLAYERS: Player[] = [
-  { name: "iniciante", reactionMs: 260, lagMs: 110, gain: 7, noiseDeg: 0.55, aimTolerance: 0.9 },
-  { name: "medio", reactionMs: 200, lagMs: 80, gain: 10, noiseDeg: 0.35, aimTolerance: 0.75 },
-  { name: "bom", reactionMs: 170, lagMs: 55, gain: 14, noiseDeg: 0.22, aimTolerance: 0.6 },
-  { name: "elite", reactionMs: 150, lagMs: 35, gain: 20, noiseDeg: 0.12, aimTolerance: 0.5 },
+  { name: "iniciante", reactionMs: 260, lagMs: 110, gain: 7, noiseDeg: 0.55, aimTolerance: 0.9, predict: 0.45 },
+  { name: "medio", reactionMs: 200, lagMs: 80, gain: 10, noiseDeg: 0.35, aimTolerance: 0.75, predict: 0.65 },
+  { name: "bom", reactionMs: 170, lagMs: 55, gain: 14, noiseDeg: 0.22, aimTolerance: 0.6, predict: 0.8 },
+  { name: "elite", reactionMs: 150, lagMs: 35, gain: 20, noiseDeg: 0.12, aimTolerance: 0.5, predict: 0.9 },
 ];
+
+const VEL_WINDOW_MS = 30; // janela para estimar a velocidade percebida do alvo
+const TREMOR_DEG_S = 90; // tremor de velocidade por grau de ruído do jogador (iniciante ≈ 50°/s de ruído)
 
 const DPC = 0.028;
 
@@ -72,20 +79,37 @@ export function play(id: string, player: Player, seed: number, spec: ScenarioSpe
     let nextClick = 0;
     let currentId = -1;
     let movingFrom = 0;
+    const holding = sc.interaction !== "click"; // tracking e switching: segura o clique o tempo todo
     sc.start(0, cam);
+    if (holding) clicks.push([0, "down", -1]);
     for (let t = 0; t <= sc.durationMs; t += 1) {
       const live = sc.targets();
-      const tg = live[0];
+      // fica no alvo atual enquanto ele vive; se não, vai ao mais próximo da mira
+      const tg = live.find((x) => x.rec.id === currentId) ?? [...live].sort((a, b) => angularSep(cam, a.pos) - angularSep(cam, b.pos))[0];
       if (tg && tg.rec.id !== currentId) {
         currentId = tg.rec.id;
         movingFrom = t + player.reactionMs * (0.85 + 0.3 * rnd()); // reação com variação
       }
       seen.push({ t, aim: tg ? angles(tg.pos) : null, id: currentId });
-      const past = seen[Math.max(0, seen.length - 1 - player.lagMs)];
-      const perceived = past.id === currentId ? past.aim : null;
+      const iPast = Math.max(0, seen.length - 1 - player.lagMs);
+      const past = seen[iPast];
+      let perceived = past.id === currentId ? past.aim : null;
+      // previsão: velocidade percebida (no passado dele) × o atraso, na fração que ele compensa
+      const older = seen[Math.max(0, iPast - VEL_WINDOW_MS)];
+      let vel: [number, number] = [0, 0]; // velocidade percebida do alvo (graus/s)
+      if (perceived && older.id === currentId && older.aim && iPast - Math.max(0, iPast - VEL_WINDOW_MS) > 0) {
+        const span = (iPast - Math.max(0, iPast - VEL_WINDOW_MS)) / 1000;
+        vel = [(perceived[0] - older.aim[0]) / span, (perceived[1] - older.aim[1]) / span];
+        const lead = (player.lagMs / 1000) * player.predict;
+        perceived = [perceived[0] + vel[0] * lead, perceived[1] + vel[1] * lead];
+      }
       if (perceived && t >= movingFrom) {
-        carryX += ((perceived[0] - cam.yaw) * player.gain * 0.001) / DPC;
-        carryY += (-(perceived[1] - cam.pitch) * player.gain * 0.001) / DPC;
+        // corrige a posição (ganho) e ACOMPANHA a velocidade do alvo (feedforward, na
+        // fração que ele domina): só corrigir posição deixa um erro fixo de v/ganho
+        // + tremor da mão: ruído de velocidade (graus/s) que o ganho tem de ficar corrigindo
+        const shake = player.noiseDeg * TREMOR_DEG_S;
+        carryX += (((perceived[0] - cam.yaw) * player.gain + vel[0] * player.predict + gauss(rnd) * shake) * 0.001) / DPC;
+        carryY += (-((perceived[1] - cam.pitch) * player.gain + vel[1] * player.predict + gauss(rnd) * shake) * 0.001) / DPC;
         const dx = Math.trunc(carryX);
         const dy = Math.trunc(carryY);
         carryX -= dx;
@@ -96,9 +120,9 @@ export function play(id: string, player: Player, seed: number, spec: ScenarioSpe
           mouse.push([t, dx, dy]);
         }
       }
-      if (t % 7 === 0) sc.update(t, cam, false);
+      if (t % 7 === 0) sc.update(t, cam, holding);
       // clica quando ACHA que está em cima (pela posição percebida), com ruído de mira
-      if (tg && perceived && t >= nextClick && t >= movingFrom) {
+      if (!holding && tg && perceived && t >= nextClick && t >= movingFrom) {
         const r = (tg.rec.r / Math.hypot(tg.pos.x, tg.pos.y, tg.pos.z)) * (180 / Math.PI);
         const off = Math.hypot((perceived[0] - cam.yaw) * Math.cos((cam.pitch * Math.PI) / 180), perceived[1] - cam.pitch);
         if (off <= r * player.aimTolerance) {
@@ -111,6 +135,7 @@ export function play(id: string, player: Player, seed: number, spec: ScenarioSpe
         }
       }
     }
+    if (holding) clicks.push([sc.durationMs, "up", -1]);
     sc.finish(sc.durationMs);
     return {
       schema: 1,
@@ -162,8 +187,27 @@ function playSpec(file: string) {
   }
 }
 
+/** a régua provisória: os 4 jogadores × as 9 famílias × os 3 níveis, 2 sementes cada */
+function rulerSessions(out: string) {
+  mkdirSync(out, { recursive: true });
+  let n = 0;
+  for (const f of families()) {
+    for (const tier of TIERS) {
+      for (const p of PLAYERS) {
+        for (const seed of [11, 23]) {
+          const s = play(`${f.family}-${tier.id}`, p, seed * 7919);
+          writeFileSync(join(out, `${f.family}-${tier.id}-${p.name}-${seed}.json`), JSON.stringify(s));
+          n++;
+        }
+      }
+    }
+  }
+  console.log(`${n} sessões da régua em ${out}`);
+}
+
 function main() {
   if (process.argv[2] === "--spec") return playSpec(process.argv[3]);
+  if (process.argv[2] === "--ruler") return rulerSessions(process.argv[3]);
   const out = process.argv[2] ?? "harness-sessions";
   const id = process.argv[3] ?? "faisca-adaptativo";
   const seeds = Number(process.argv[4] ?? 6);

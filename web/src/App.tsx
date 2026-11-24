@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { checkAccess, fetchSession, forgetCode, setCode, uploadSession, type Analysis, type Me } from "./api";
+import { checkAccess, fetchSession, forgetCode, setCode, uploadSession, type Analysis, type Me, type SessionKind } from "./api";
 import Results from "./screens/Results";
+import { placementSpec } from "./screens/Journey";
+import { RewardsPanel, Reveal } from "./screens/Rewards";
+import { skillShort } from "./screens/Radar";
 import Setup from "./screens/Setup";
 import Trainer from "./screens/Trainer";
 import type { ScenarioId, SessionPayload, Settings } from "./trainer/types";
@@ -11,8 +14,10 @@ import type { ScenarioSpec } from "./trainer/catalog";
 
 type Screen =
   | { kind: "setup"; error?: string }
-  | { kind: "train"; scenario: ScenarioId; spec?: ScenarioSpec }
+  | { kind: "train"; scenario: ScenarioId; spec?: ScenarioSpec; ctx?: SessionKind; queue?: string[]; total?: number }
   | { kind: "sending" }
+  | { kind: "between"; analysis: Analysis; queue: string[]; total: number }
+  | { kind: "reveal" }
   | { kind: "results"; analysis: Analysis };
 
 const STORE = "lakaim.settings";
@@ -110,7 +115,8 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [appearance, setAppearance] = useState<Appearance>(() => loadPref("lakaim.appearance", DEFAULT_APPEARANCE));
   const [sound, setSound] = useState<SoundSettings>(() => loadPref("lakaim.sound", DEFAULT_SOUND));
-  const [screen, setScreen] = useState<Screen>({ kind: "setup" });
+  // #revelacao reabre a revelação do Score (para mostrar de novo, ou na demo)
+  const [screen, setScreen] = useState<Screen>(() => (location.hash === "#revelacao" ? { kind: "reveal" } : { kind: "setup" }));
 
   // ?s=<id> reabre uma sessão já analisada (link de compartilhar, histórico)
   useEffect(() => {
@@ -131,14 +137,32 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
   }
 
   async function onDone(payload: SessionPayload) {
+    const cur = screen.kind === "train" ? screen : null;
+    if (cur?.ctx) payload.context = { kind: cur.ctx };
     setScreen({ kind: "sending" });
     try {
       const analysis = await uploadSession(payload);
+      if (cur?.ctx === "placement") {
+        // avaliação: um cenário depois do outro, e a revelação no fim
+        if (cur.queue && cur.queue.length) {
+          setScreen({ kind: "between", analysis, queue: cur.queue, total: cur.total ?? 9 });
+        } else {
+          setScreen({ kind: "reveal" });
+        }
+        return;
+      }
       history.replaceState(null, "", `?s=${encodeURIComponent(analysis.session_id)}`);
       setScreen({ kind: "results", analysis });
     } catch (e) {
       setScreen({ kind: "setup", error: (e as Error).message });
     }
+  }
+
+  function startPlacement(families: string[], total = 9) {
+    if (!families.length) return setScreen({ kind: "reveal" });
+    const [first, ...rest] = families;
+    const spec = placementSpec(first);
+    setScreen({ kind: "train", scenario: spec.id, spec, ctx: "placement", queue: rest, total });
   }
 
   return (
@@ -174,7 +198,8 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
             setSound(s);
             savePref("lakaim.sound", s);
           }}
-          onStart={(scenario, spec) => setScreen({ kind: "train", scenario, spec })}
+          onStart={(scenario, spec, ctx) => setScreen({ kind: "train", scenario, spec, ctx })}
+          onPlacement={(families) => startPlacement(families)}
         />
       )}
       {screen.kind === "train" && (
@@ -187,6 +212,32 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
         />
       )}
       {screen.kind === "sending" && <main className="center">Analisando a sessão…</main>}
+      {screen.kind === "between" && (
+        <main className="between">
+          <p className="muted">
+            Avaliação · {screen.total - screen.queue.length} de {screen.total}
+          </p>
+          {screen.analysis.rewards && <RewardsPanel r={screen.analysis.rewards} />}
+          <h2>Próximo: {skillShort(screen.queue[0])}</h2>
+          <p className="muted">{placementSpec(screen.queue[0]).blurb}</p>
+          <div className="row">
+            <button className="primary big" autoFocus onClick={() => startPlacement(screen.queue, screen.total)}>
+              Continuar
+            </button>
+            <button className="ghost" onClick={() => setScreen({ kind: "setup" })}>
+              Parar aqui (continua depois)
+            </button>
+          </div>
+        </main>
+      )}
+      {screen.kind === "reveal" && (
+        <Reveal
+          onTrail={() => {
+            history.replaceState(null, "", location.pathname);
+            setScreen({ kind: "setup" });
+          }}
+        />
+      )}
       {screen.kind === "results" && (
         <Results
           analysis={screen.analysis}

@@ -12,7 +12,9 @@ import {
 } from "../trainer/appearance";
 import { CATEGORIES, TIERS, families, familiesOf, type Category, type ScenarioSpec, type Tier } from "../trainer/catalog";
 import { generatedScenarios } from "../recorder";
+import Journey from "./Journey";
 import PlayersPanel from "./PlayersPanel";
+import type { SessionKind } from "../api";
 import RecorderPanel from "./RecorderPanel";
 import { KILL_SOUNDS, Sounds, type KillSound, type SoundSettings } from "../trainer/sound";
 import type { GameSens, ScenarioId, Settings } from "../trainer/types";
@@ -30,7 +32,7 @@ const DIAGNOSTIC: { id: ScenarioId; title: string; text: string }[] = [
   { id: "tracking", title: "Tracking", text: "Um alvo que muda de direção. Mede tempo na mira, erro e atraso ao realinhar." },
 ];
 
-type Tab = "cenarios" | "gravador" | "aparencia" | "som" | "jogadores";
+type Tab = "trilha" | "cenarios" | "gravador" | "aparencia" | "som" | "jogadores";
 
 interface Props {
   isOwner: boolean;
@@ -41,12 +43,13 @@ interface Props {
   onChange(s: Settings): void;
   onAppearance(a: Appearance): void;
   onSound(s: SoundSettings): void;
-  onStart(s: ScenarioId, spec?: ScenarioSpec): void;
+  onStart(s: ScenarioId, spec?: ScenarioSpec, ctx?: SessionKind): void;
+  onPlacement(families: string[]): void;
 }
 
 export default function Setup(p: Props) {
   const { settings } = p;
-  const [tab, setTab] = useState<Tab>("cenarios");
+  const [tab, setTab] = useState<Tab>("trilha");
 
   function update(patch: Partial<Settings>) {
     const next = { ...settings, ...patch };
@@ -94,6 +97,7 @@ export default function Setup(p: Props) {
       <nav className="tabs" role="tablist">
         {(
           [
+            ["trilha", "Trilha"],
             ["cenarios", "Cenários"],
             ["gravador", "Gravador"],
             ["aparencia", "Aparência"],
@@ -107,6 +111,9 @@ export default function Setup(p: Props) {
         ))}
       </nav>
 
+      {tab === "trilha" && (
+        <Journey valid={valid} onStart={(spec, kind) => p.onStart(spec.id, spec, kind)} onPlacement={p.onPlacement} />
+      )}
       {tab === "cenarios" && <Scenarios valid={valid} onStart={p.onStart} />}
       {tab === "gravador" && <RecorderPanel settings={settings} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "aparencia" && <AppearancePanel value={p.appearance} onChange={p.onAppearance} />}

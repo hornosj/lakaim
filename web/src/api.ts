@@ -129,6 +129,8 @@ export interface Analysis {
     wrong_direction: number | null;
   };
   trials?: FlickTrial[];
+  context?: { kind: SessionKind };
+  rewards?: Rewards;
   adaptive?: {
     param: string;
     start: number;
@@ -198,3 +200,177 @@ export async function uploadSession(payload: SessionPayload): Promise<Analysis> 
   if (!res.ok) throw new Error(`o servidor recusou a sessão (${res.status}): ${await res.text()}`);
   return res.json();
 }
+
+// ------------------------------------------------------------ progresso (game.py)
+
+export type SessionKind = "placement" | "lesson" | "prova" | "livre";
+
+export interface Rank {
+  index: number;
+  name: string;
+  voltaic: string;
+  next_at: number | null;
+}
+
+export interface Skill {
+  family: string;
+  name: string;
+  group: "clicking" | "tracking" | "switching";
+  energy: number | null;
+  rank: Rank | null;
+}
+
+export interface Quest {
+  id: string;
+  text: string;
+  progress: number;
+  need: number;
+  done: boolean;
+}
+
+export interface Achievement {
+  id: string;
+  name: string;
+  desc: string;
+  unlocked: boolean;
+  at: string | null;
+}
+
+export interface Streak {
+  days: number;
+  today_done: boolean;
+  rest_days: string[];
+  rest_available: boolean;
+}
+
+export interface Fatigue {
+  level: number;
+  energy_bar: number;
+  minutes_today: number;
+  message: string;
+}
+
+export interface DailyGoal {
+  minutes: number;
+  done_minutes: number;
+  met: boolean;
+  options: number[];
+}
+
+export interface CollectionItem {
+  id: string;
+  name: string;
+  focus: string | null;
+  created_at: string | null;
+  plays: number;
+  stars: number;
+  head_deg: number | null;
+  best_equilibrium: number | null;
+}
+
+export interface Progress {
+  score: number | null;
+  rank: Rank | null;
+  skills: Skill[];
+  provisional: boolean;
+  placement: { done: boolean; at: number | null; measured: number; total: number; missing: string[] };
+  first_score: { day: string; score: number } | null;
+  first_skills: Record<string, number | null> | null;
+  history: { day: string; score: number }[];
+  xp: { total: number; today: number; week: number };
+  daily_goal: DailyGoal;
+  streak: Streak;
+  fatigue: Fatigue;
+  quests: Quest[];
+  achievements: Achievement[];
+  collection: CollectionItem[];
+  week: { base: number | null; now: number | null; pct: number | null };
+  bench: { steam_id: string; linked_at: number; energies: Record<string, number | null>; played: number } | null;
+  sessions: number;
+}
+
+export interface Unit {
+  family: string;
+  name: string;
+  group: string;
+  energy: number | null;
+  rank: Rank | null;
+  tier: "novato" | "intermediario" | "avancado";
+  lessons_done: number;
+  lessons_needed: number;
+  prova_ready: boolean;
+  crowns: number;
+  plays: number;
+  suggested_rank: number;
+}
+
+export interface Trail {
+  units: Unit[];
+  suggested: string[];
+  note: string;
+}
+
+export interface LeagueRow {
+  id: string;
+  name: string;
+  pct: number | null;
+  score: number | null;
+  week_xp: number;
+  me: boolean;
+  position: number;
+}
+
+export interface League {
+  week_start: string;
+  ends: string;
+  rows: LeagueRow[];
+}
+
+export interface Rewards {
+  xp: number;
+  xp_today: number;
+  score_before: number | null;
+  score_after: number | null;
+  rank_up: boolean;
+  rank: Rank | null;
+  placement_done_now: boolean;
+  goal_met_now: boolean;
+  daily_goal: DailyGoal;
+  streak: Streak;
+  fatigue: Fatigue;
+  quests_done_now: Quest[];
+  achievements_new: Achievement[];
+}
+
+async function getJson<T>(url: string, what: string): Promise<T> {
+  const r = await api(url);
+  if (!r.ok) throw new Error(`não consegui carregar ${what} (${r.status})`);
+  return r.json();
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const r = await api(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+  if (!r.ok) {
+    let msg = `${r.status}`;
+    try {
+      msg = (await r.json()).detail ?? msg;
+    } catch {
+      /* corpo sem JSON */
+    }
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+export const game = {
+  progress: () => getJson<Progress>("/api/progress", "o progresso"),
+  trail: () => getJson<Trail>("/api/trail", "a trilha"),
+  league: () => getJson<League>("/api/league", "a liga"),
+  setGoal: (minutes: number) => postJson<{ daily_goal_min: number }>("/api/progress/goal", { minutes }),
+  linkBench: (account: string) => postJson<{ bench: Progress["bench"] }>("/api/bench", { account }),
+  unlinkBench: () => postJson<{ ok: boolean }>("/api/bench/unlink", {}),
+};

@@ -147,6 +147,17 @@ jogadores simulados para jogar com o motor real e semente fixa, e prova que
 jogador melhor estabiliza mais rápido, sem sobreposição. A escada existe em
 TypeScript e em Python, e um teste confere que as duas concordam teste a teste.
 
+## Avaliação, trilha e liga (gamificação)
+
+Inspirada no Duolingo, mas com o progresso MEDIDO (ver `docs/design-gamificacao.md`):
+
+1. **Avaliação.** São 9 cenários de 40 s, um por habilidade. Ela termina no **Lakaim Score**, a média harmônica das energias de 100 a 1200 na escala da Voltaic, mostrado como número e estrela (radar).
+2. **Trilha.** O coach sugere a ordem, da habilidade mais fraca para a mais forte, mas o jogador escolhe. Cada unidade tem lições e uma prova.
+3. **Hábito.** XP, meta diária, ofensiva com um dia de folga por semana, fôlego do dia e missões.
+4. **Liga dos amigos.** Ganha quem mais evoluiu na semana, não quem mira melhor.
+5. **Mapas das partidas com estrelas.** A estrela mede quão perto do tamanho real da cabeça você chega.
+6. **Régua.** É provisória: vem dos jogadores simulados do harness. Ligando a conta do KovaaK's, ela passa a se ancorar nos benchmarks da Voltaic S5.
+
 ## Gravador e cenários gerados das suas partidas
 
 `recorder/` é o gravador Rust (evolução do gravador do aimscope): Raw Input a

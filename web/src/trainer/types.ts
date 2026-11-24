@@ -35,6 +35,8 @@ export const TRAINER_VERSION = 3;
 
 export interface SessionPayload {
   schema: 1;
+  // por que a sessão foi jogada (avaliação, lição ou prova da trilha, livre)
+  context?: { kind: "placement" | "lesson" | "prova" | "livre"; unit?: string };
   trainer_version: number;
   scenario: ScenarioId;
   spec: ScenarioSpec | null;

@@ -1,0 +1,579 @@
+{
+ "version": 1,
+ "provisional": true,
+ "anchors": {
+  "iniciante": 250.0,
+  "medio": 450.0,
+  "bom": 650.0,
+  "elite": 900.0
+ },
+ "table": {
+  "esquiva-avancado": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     0.0,
+     250.0
+    ],
+    [
+     2.0,
+     450.0
+    ],
+    [
+     33.0,
+     650.0
+    ],
+    [
+     61.5,
+     900.0
+    ]
+   ]
+  },
+  "esquiva-intermediario": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     3.0,
+     250.0
+    ],
+    [
+     15.0,
+     450.0
+    ],
+    [
+     65.5,
+     650.0
+    ],
+    [
+     77.0,
+     900.0
+    ]
+   ]
+  },
+  "esquiva-novato": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     18.5,
+     250.0
+    ],
+    [
+     68.5,
+     450.0
+    ],
+    [
+     83.0,
+     650.0
+    ],
+    [
+     91.0,
+     900.0
+    ]
+   ]
+  },
+  "faisca-avancado": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     0.0,
+     250.0
+    ],
+    [
+     1.0,
+     450.0
+    ],
+    [
+     50.5,
+     650.0
+    ],
+    [
+     172.5,
+     900.0
+    ]
+   ]
+  },
+  "faisca-intermediario": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     1.0,
+     250.0
+    ],
+    [
+     35.0,
+     450.0
+    ],
+    [
+     146.0,
+     650.0
+    ],
+    [
+     193.0,
+     900.0
+    ]
+   ]
+  },
+  "faisca-novato": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     63.5,
+     250.0
+    ],
+    [
+     117.0,
+     450.0
+    ],
+    [
+     158.0,
+     650.0
+    ],
+    [
+     199.0,
+     900.0
+    ]
+   ]
+  },
+  "fio-avancado": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0041,
+     250.0
+    ],
+    [
+     0.0067,
+     450.0
+    ],
+    [
+     0.1832,
+     650.0
+    ],
+    [
+     0.9029,
+     900.0
+    ]
+   ]
+  },
+  "fio-intermediario": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0102,
+     250.0
+    ],
+    [
+     0.0852,
+     450.0
+    ],
+    [
+     0.8684,
+     650.0
+    ],
+    [
+     0.9689,
+     900.0
+    ]
+   ]
+  },
+  "fio-novato": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0578,
+     250.0
+    ],
+    [
+     0.7372,
+     450.0
+    ],
+    [
+     0.986,
+     650.0
+    ],
+    [
+     0.9935,
+     900.0
+    ]
+   ]
+  },
+  "grade-avancado": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     75.0,
+     250.0
+    ],
+    [
+     106.5,
+     450.0
+    ],
+    [
+     143.5,
+     650.0
+    ],
+    [
+     186.5,
+     900.0
+    ]
+   ]
+  },
+  "grade-intermediario": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     86.0,
+     250.0
+    ],
+    [
+     121.5,
+     450.0
+    ],
+    [
+     158.0,
+     650.0
+    ],
+    [
+     196.0,
+     900.0
+    ]
+   ]
+  },
+  "grade-novato": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     97.0,
+     250.0
+    ],
+    [
+     132.0,
+     450.0
+    ],
+    [
+     168.5,
+     650.0
+    ],
+    [
+     209.0,
+     900.0
+    ]
+   ]
+  },
+  "orbita-avancado": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0055,
+     250.0
+    ],
+    [
+     0.0125,
+     450.0
+    ],
+    [
+     0.1824,
+     650.0
+    ],
+    [
+     0.8791,
+     900.0
+    ]
+   ]
+  },
+  "orbita-intermediario": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0097,
+     250.0
+    ],
+    [
+     0.0323,
+     450.0
+    ],
+    [
+     0.8823,
+     650.0
+    ],
+    [
+     0.9569,
+     900.0
+    ]
+   ]
+  },
+  "orbita-novato": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0388,
+     250.0
+    ],
+    [
+     0.754,
+     450.0
+    ],
+    [
+     0.9803,
+     650.0
+    ],
+    [
+     0.9919,
+     900.0
+    ]
+   ]
+  },
+  "relampago-avancado": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     52.0,
+     250.0
+    ],
+    [
+     71.0,
+     450.0
+    ],
+    [
+     82.0,
+     650.0
+    ],
+    [
+     93.5,
+     900.0
+    ]
+   ]
+  },
+  "relampago-intermediario": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     61.0,
+     250.0
+    ],
+    [
+     77.5,
+     450.0
+    ],
+    [
+     90.5,
+     650.0
+    ],
+    [
+     102.5,
+     900.0
+    ]
+   ]
+  },
+  "relampago-novato": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     67.0,
+     250.0
+    ],
+    [
+     85.0,
+     450.0
+    ],
+    [
+     98.5,
+     650.0
+    ],
+    [
+     112.0,
+     900.0
+    ]
+   ]
+  },
+  "ricochete-avancado": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     0.0,
+     250.0
+    ],
+    [
+     0.0,
+     450.0
+    ],
+    [
+     52.0,
+     650.0
+    ],
+    [
+     64.0,
+     900.0
+    ]
+   ]
+  },
+  "ricochete-intermediario": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     0.0,
+     250.0
+    ],
+    [
+     14.0,
+     450.0
+    ],
+    [
+     65.0,
+     650.0
+    ],
+    [
+     73.0,
+     900.0
+    ]
+   ]
+  },
+  "ricochete-novato": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     7.0,
+     250.0
+    ],
+    [
+     65.5,
+     450.0
+    ],
+    [
+     75.5,
+     650.0
+    ],
+    [
+     82.5,
+     900.0
+    ]
+   ]
+  },
+  "trilho-avancado": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     0.0,
+     250.0
+    ],
+    [
+     1.5,
+     450.0
+    ],
+    [
+     96.5,
+     650.0
+    ],
+    [
+     182.5,
+     900.0
+    ]
+   ]
+  },
+  "trilho-intermediario": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     3.0,
+     250.0
+    ],
+    [
+     50.5,
+     450.0
+    ],
+    [
+     151.0,
+     650.0
+    ],
+    [
+     195.5,
+     900.0
+    ]
+   ]
+  },
+  "trilho-novato": {
+   "metric": "abates_por_minuto",
+   "points": [
+    [
+     64.5,
+     250.0
+    ],
+    [
+     119.5,
+     450.0
+    ],
+    [
+     161.0,
+     650.0
+    ],
+    [
+     200.0,
+     900.0
+    ]
+   ]
+  },
+  "vespa-avancado": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0108,
+     250.0
+    ],
+    [
+     0.022,
+     450.0
+    ],
+    [
+     0.1307,
+     650.0
+    ],
+    [
+     0.722,
+     900.0
+    ]
+   ]
+  },
+  "vespa-intermediario": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0241,
+     250.0
+    ],
+    [
+     0.05,
+     450.0
+    ],
+    [
+     0.729,
+     650.0
+    ],
+    [
+     0.8946,
+     900.0
+    ]
+   ]
+  },
+  "vespa-novato": {
+   "metric": "tempo_na_mira",
+   "points": [
+    [
+     0.0564,
+     250.0
+    ],
+    [
+     0.5896,
+     450.0
+    ],
+    [
+     0.9378,
+     650.0
+    ],
+    [
+     0.98,
+     900.0
+    ]
+   ]
+  }
+ }
+}

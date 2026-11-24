@@ -213,6 +213,30 @@ def generate_scenario(store: Store, recording_id: str, focus: str = "todos", nam
     })
 
 
+def get_progress(store: Store) -> dict:
+    """O placar da gamificação (game.py): energia das 9 habilidades, Lakaim
+    Score, ofensiva, meta do dia, cansaço, evolução da semana e a trilha."""
+    from .. import game
+
+    recs = game.records_from_store(store)
+    prof = game.load_profile(store.root)
+    p = game.progress(recs, prof, generated=store.generated())
+    t = game.trail(recs, game.energies(recs, prof))
+    return {
+        "score": p["score"], "rank": (p["rank"] or {}).get("name"), "provisional_ruler": p["provisional"],
+        "skills": {s["family"]: {"name": s["name"], "energy": s["energy"], "rank": (s["rank"] or {}).get("name")}
+                   for s in p["skills"]},
+        "placement": p["placement"], "first_score": p["first_score"], "week": p["week"],
+        "streak_days": p["streak"]["days"], "daily_goal": p["daily_goal"], "fatigue": p["fatigue"],
+        "suggested_order": t["suggested"],
+        "units": [{k: u[k] for k in ("family", "tier", "lessons_done", "prova_ready", "crowns", "plays")}
+                  for u in t["units"]],
+        "generated_maps": [{k: c[k] for k in ("id", "stars", "plays", "head_deg", "best_equilibrium")}
+                           for c in p["collection"]],
+        "achievements_unlocked": [a["name"] for a in p["achievements"] if a["unlocked"]],
+    }
+
+
 def read_memory(store: Store) -> dict:
     return {"notes": store.notes()}
 
@@ -305,6 +329,13 @@ TOOLS: list[dict] = [
         ),
     },
     {
+        "name": "get_progress",
+        "description": "O progresso do jogador na gamificação: energia (100–1200, escala da Voltaic) de cada "
+        "uma das 9 habilidades, Lakaim Score, se a avaliação está completa, ofensiva, meta diária, cansaço do "
+        "dia, evolução do Score na semana, a ordem sugerida da trilha e as estrelas dos mapas gerados.",
+        "input_schema": _schema({}, []),
+    },
+    {
         "name": "read_memory",
         "description": "Lê as notas duráveis que você guardou sobre este jogador em conversas anteriores.",
         "input_schema": _schema({}, []),
@@ -325,6 +356,7 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "list_recordings": list_recordings,
     "get_duels": get_duels,
     "generate_scenario": generate_scenario,
+    "get_progress": get_progress,
     "read_memory": read_memory,
     "remember": remember,
 }

@@ -14,6 +14,7 @@ import contextvars
 import json
 import logging
 import os
+import re
 import secrets
 import threading
 import time
@@ -23,7 +24,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import generator, players, recording
+from . import bench, game, generator, players, recording
 from .analyze import InvalidSession, analyze
 from .coach import agent, llm
 from .coach.store import Store
@@ -94,6 +95,21 @@ def start_coach(sid: str) -> str:
         store().set_coach(sid, "pending")
         threading.Thread(target=agent.safe_coach_session, args=(store(), sid), daemon=True).start()
     return "pending"
+
+
+def _recordings_for_game(s: Store) -> list[dict]:
+    out = []
+    for rid in s.recording_ids():
+        duels = s.duels(rid)
+        m = re.match(r"rec-(\d{8})-(\d{6})-", rid)
+        at = time.mktime(time.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M%S")) if m else 0.0
+        out.append({"id": rid, "at": at, "summary": duels["summary"] if duels else None})
+    return sorted(out, key=lambda r: r["at"])
+
+
+def _progress(s: Store) -> dict:
+    return game.progress(game.records_from_store(s), game.load_profile(s.root), generated=s.generated(),
+                         recordings=_recordings_for_game(s))
 
 
 async def _json_body(request: Request, limit: int) -> object:
@@ -221,7 +237,16 @@ else:
             raise HTTPException(422, f"sessão inválida: {e}") from e
         sid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
         result["session_id"] = sid
-        store().save_session(sid, session, result)
+        result["played_at"] = time.time()
+        ctx = session.get("context") if isinstance(session.get("context"), dict) else {}
+        result["context"] = {"kind": ctx.get("kind") if ctx.get("kind") in game.KINDS else "livre"}
+        s = store()
+        before = _progress(s)
+        s.save_session(sid, session, result)
+        result["rewards"] = game.rewards(before, _progress(s), sid)
+        # guarda junto, para a tela de resultado reaberta (?s=) mostrar o mesmo
+        (s.session_dir(sid) / "analysis.json").write_text(json.dumps(result, ensure_ascii=False, indent=1),
+                                                          encoding="utf-8")
         result["coach"] = {"status": start_coach(sid)}
         return JSONResponse(result)
 
@@ -363,6 +388,78 @@ else:
     @app.get("/api/memory")
     def memory() -> list[dict]:
         return store().notes()
+
+    # ---------------------------------------------------------- progresso (game.py)
+
+    @app.get("/api/progress")
+    def get_progress() -> dict:
+        return _progress(store())
+
+    @app.get("/api/trail")
+    def get_trail() -> dict:
+        s = store()
+        recs = game.records_from_store(s)
+        return game.trail(recs, game.energies(recs, game.load_profile(s.root)))
+
+    @app.post("/api/progress/goal")
+    async def set_goal(request: Request) -> dict:
+        body = await _json_body(request, 1024)
+        minutes = body.get("minutes") if isinstance(body, dict) else None
+        if minutes not in game.GOALS:
+            raise HTTPException(400, f"meta diária: {list(game.GOALS)} minutos")
+        s = store()
+        prof = game.load_profile(s.root)
+        prof["daily_goal_min"] = minutes
+        game.save_profile(s.root, prof)
+        return {"daily_goal_min": minutes}
+
+    @app.post("/api/bench")
+    async def link_bench(request: Request) -> JSONResponse:
+        """Liga a conta da Steam: a energia dos benches da Voltaic vira a âncora."""
+        body = await _json_body(request, 1024)
+        account = body.get("account") if isinstance(body, dict) else None
+        if not isinstance(account, str) or not account.strip():
+            raise HTTPException(400, "mande o link do perfil da Steam, o SteamID64 ou o nome personalizado")
+        sid64 = bench.resolve_steam_id(account)
+        if not sid64:
+            raise HTTPException(404, "não achei essa conta da Steam")
+        got = bench.fetch_bench(sid64)
+        if not got["benches"]:
+            raise HTTPException(502, "o KovaaK's não respondeu; tente de novo daqui a pouco")
+        if got["played"] == 0:
+            raise HTTPException(404, "essa conta ainda não tem pontuação nos benchmarks da Voltaic S5")
+        s = store()
+        prof = game.load_profile(s.root)
+        prof["bench"] = {"steam_id": sid64, "energies": got["energies"], "played": got["played"],
+                         "linked_at": time.time()}
+        game.save_profile(s.root, prof)
+        return JSONResponse({"bench": prof["bench"], "detail": got["benches"]})
+
+    @app.post("/api/bench/unlink")
+    def unlink_bench() -> dict:
+        s = store()
+        prof = game.load_profile(s.root)
+        prof["bench"] = None
+        game.save_profile(s.root, prof)
+        return {"ok": True}
+
+    @app.get("/api/league")
+    def get_league(request: Request) -> dict:
+        """Liga dos amigos: todos os jogadores ativos deste Sprite, pela evolução
+        da semana. Só nome, %, Score e XP da semana saem daqui."""
+        me = _player.get()
+        reg = registry()
+        rows = []
+        if me is None:
+            s = store()
+            rows.append(("voce", "Você", game.records_from_store(s), game.load_profile(s.root)))
+        else:
+            for p in reg.list():
+                if p["revoked"]:
+                    continue
+                s = Store(reg.folder(p["id"]))
+                rows.append((p["id"], p["name"], game.records_from_store(s), game.load_profile(s.root)))
+        return game.league(rows, me.id if me else "voce")
 
 
 if WEB.exists():

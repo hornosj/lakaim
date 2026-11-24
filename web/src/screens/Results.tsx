@@ -1,6 +1,7 @@
 import type { Analysis, Summary } from "../api";
 import { CoachChat, CoachReadingPanel } from "./Coach";
 import StaircaseChart from "./StaircaseChart";
+import { RewardsPanel } from "./Rewards";
 
 const LABELS: Record<string, { label: string; unit: string; digits?: number }> = {
   reaction_ms: { label: "Reação (sem as antecipadas)", unit: "ms", digits: 0 },
@@ -78,6 +79,7 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
   const { score, summary, quality } = analysis;
   return (
     <main className="results">
+      {analysis.rewards && <RewardsPanel r={analysis.rewards} />}
       <section className="panel">
         <h2>
           {analysis.spec

@@ -215,3 +215,14 @@ def test_server_marks_coach_off_without_credentials(tmp_path, monkeypatch):
     body = c.post("/api/sessions", content=json.dumps(flick_session(YAWS))).json()
     assert body["coach"]["status"] == "off"
     assert c.post("/api/chat", json={"message": "oi"}).status_code == 503
+
+
+def test_get_progress_tool_without_sessions(tmp_path):
+    from lakaim.coach import tools
+    from lakaim.coach.store import Store
+
+    content, is_error = tools.run_tool(Store(tmp_path), "get_progress", {})
+    assert not is_error
+    out = json.loads(content)
+    assert out["score"] is None and out["placement"]["measured"] == 0
+    assert out["provisional_ruler"] is True and len(out["suggested_order"]) == 9

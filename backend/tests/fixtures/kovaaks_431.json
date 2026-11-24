@@ -1,0 +1,377 @@
+{
+ "benchmark_progress": 0,
+ "overall_rank": 0,
+ "categories": {
+  "Dynamic Clicking": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    15000,
+    30000,
+    45000,
+    60000
+   ],
+   "scenarios": {
+    "VT Pasu Intermediate S5": {
+     "score": 89000,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      770,
+      850,
+      930,
+      980
+     ],
+     "leaderboard_id": 98330
+    },
+    "VT Popcorn Intermediate S5": {
+     "score": 60000,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      600,
+      690,
+      780,
+      860
+     ],
+     "leaderboard_id": 98333
+    }
+   }
+  },
+  "Static Clicking": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scenarios": {
+    "VT 1w3ts Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      1120,
+      1220,
+      1300,
+      1380
+     ],
+     "leaderboard_id": 103209
+    },
+    "VT ww5t Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      1310,
+      1400,
+      1490,
+      1560
+     ],
+     "leaderboard_id": 98029
+    }
+   }
+  },
+  "Linear Clicking": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scenarios": {
+    "VT Frogtagon Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      940,
+      1040,
+      1140,
+      1230
+     ],
+     "leaderboard_id": 105828
+    },
+    "VT Floating Heads Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      610,
+      690,
+      770,
+      860
+     ],
+     "leaderboard_id": 98055
+    }
+   }
+  },
+  "Precise Tracking": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    15000,
+    30000,
+    45000,
+    60000
+   ],
+   "scenarios": {
+    "VT PGT Intermediate S5": {
+     "score": 200000,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      2275,
+      2675,
+      3050,
+      3325
+     ],
+     "leaderboard_id": 98331
+    },
+    "VT Snake Track Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      2800,
+      3175,
+      3500,
+      3750
+     ],
+     "leaderboard_id": 98045
+    }
+   }
+  },
+  "Reactive Tracking": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scenarios": {
+    "VT Aether Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      2175,
+      2550,
+      2900,
+      3175
+     ],
+     "leaderboard_id": 101369
+    },
+    "VT Ground Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      2550,
+      2850,
+      3100,
+      3350
+     ],
+     "leaderboard_id": 101743
+    }
+   }
+  },
+  "Control Tracking": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scenarios": {
+    "VT Raw Control Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      2775,
+      3200,
+      3550,
+      3875
+     ],
+     "leaderboard_id": 98048
+    },
+    "VT Controlsphere Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      2750,
+      3175,
+      3525,
+      3825
+     ],
+     "leaderboard_id": 103353
+    }
+   }
+  },
+  "Speed Switching": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    15000,
+    30000,
+    45000,
+    60000
+   ],
+   "scenarios": {
+    "VT DotTS Intermediate S5": {
+     "score": 130000,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      1110,
+      1180,
+      1230,
+      1280
+     ],
+     "leaderboard_id": 104865
+    },
+    "VT EddieTS Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      880,
+      950,
+      1020,
+      1080
+     ],
+     "leaderboard_id": 105176
+    }
+   }
+  },
+  "Evasive Switching": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scenarios": {
+    "VT DriftTS Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      390,
+      430,
+      460,
+      490
+     ],
+     "leaderboard_id": 104863
+    },
+    "VT FlyTS Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      520,
+      570,
+      610,
+      650
+     ],
+     "leaderboard_id": 105142
+    }
+   }
+  },
+  "Stability Switching": {
+   "benchmark_progress": 0,
+   "category_rank": 0,
+   "rank_maxes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "scenarios": {
+    "VT ControlTS Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      420,
+      460,
+      485,
+      520
+     ],
+     "leaderboard_id": 104890
+    },
+    "VT Penta Bounce Intermediate S5": {
+     "score": 0,
+     "leaderboard_rank": null,
+     "scenario_rank": 0,
+     "rank_maxes": [
+      450,
+      490,
+      540,
+      580
+     ],
+     "leaderboard_id": 103261
+    }
+   }
+  }
+ },
+ "ranks": [
+  {
+   "icon": "https://storage.googleapis.com/cdn_dev/benchmarks/ranks/KvK/Rank00.svg",
+   "name": "No Rank",
+   "color": "#ffffff",
+   "frame": "https://storage.googleapis.com/cdn_dev/benchmarks/frames/general/Rank01.svg",
+   "description": "This is No rank!",
+   "playercard_large": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Lg_01.png",
+   "playercard_small": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Sm_01.png"
+  },
+  {
+   "icon": "https://storage.googleapis.com/cdn_dev/benchmarks/ranks/general/Rank04.svg",
+   "name": "PLATINUM",
+   "color": "#ffffff",
+   "frame": "https://storage.googleapis.com/cdn_dev/benchmarks/frames/general/Rank01.svg",
+   "description": "-",
+   "playercard_large": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Lg_01.png",
+   "playercard_small": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Sm_01.png"
+  },
+  {
+   "icon": "https://storage.googleapis.com/cdn_dev/benchmarks/ranks/general/Rank05.svg",
+   "name": "DIAMOND",
+   "color": "#ffffff",
+   "frame": "https://storage.googleapis.com/cdn_dev/benchmarks/frames/general/Rank01.svg",
+   "description": "-",
+   "playercard_large": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Lg_01.png",
+   "playercard_small": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Sm_01.png"
+  },
+  {
+   "icon": "https://storage.googleapis.com/cdn_dev/benchmarks/ranks/general/Rank06.svg",
+   "name": "JADE",
+   "color": "#ffffff",
+   "frame": "https://storage.googleapis.com/cdn_dev/benchmarks/frames/general/Rank01.svg",
+   "description": "-",
+   "playercard_large": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Lg_01.png",
+   "playercard_small": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Sm_01.png"
+  },
+  {
+   "icon": "https://storage.googleapis.com/cdn_dev/benchmarks/ranks/general/Rank07.svg",
+   "name": "MASTER",
+   "color": "#ffffff",
+   "frame": "https://storage.googleapis.com/cdn_dev/benchmarks/frames/general/Rank01.svg",
+   "description": "-",
+   "playercard_large": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Lg_01.png",
+   "playercard_small": "https://storage.googleapis.com/cdn_dev/benchmarks/cards/general/Sm_01.png"
+  }
+ ]
+}
