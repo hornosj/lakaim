@@ -1,0 +1,303 @@
+{
+ "when": "2026-11-24 19:52",
+ "model": "claude-opus-5-5",
+ "cases": [
+  "leitura-chute",
+  "leitura-reacao-lenta"
+ ],
+ "repeat": 3,
+ "rows": {
+  "com_cartoes": [
+   {
+    "case": "leitura-chute",
+    "kind": "leitura",
+    "text": "Essa sessão saiu com um padrão que eu não consigo ler como treino normal, então antes de prescrever qualquer coisa preciso entender o que aconteceu.\n\n**O que os números mostram:** 24 abates com 100% de acerto, 133,8 abates por minuto e tempo até o abate de 425 ms. A mira passou só 0,016° do centro, nenhum flick passou da borda, deu 0 correção e a eficiência ficou em 0,974.\n\n**O que não fecha:** 16 dos 24 flicks (67%) começaram antes de 100 ms, rápido demais para ter visto o alvo. Neste flick o alvo nasce numa direção sorteada, então quem chuta erra a direção com frequência. Aqui nenhum flick saiu na direção errada e o erro de direção ficou em 0,029°. Chutar e acertar a direção toda vez não é o que se espera de uma aposta. A captura não deu nenhum aviso.\n\n**Antes de treinar:** rolou algo diferente nessa sessão? Macro, algum software rodando junto ou só um teste? Também é a sua primeira sessão de flick, então ainda não tenho uma anterior para comparar. Se foi uma sessão normal, faz outra e esperando ver cada alvo antes de mexer. Com essa segunda sessão eu monto o seu treino.",
+    "turns": 4,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "get_trials",
+     "remember"
+    ],
+    "seconds": 18.0,
+    "tokens": {
+     "input": 14564,
+     "output": 1293
+    },
+    "auto": {
+     "familia": null,
+     "familia_ok": false,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 200
+    },
+    "judge": {
+     "diagnostico": 3,
+     "mapa": 1,
+     "clareza": 3,
+     "tom": 3,
+     "conferir": false,
+     "criterios": [
+      {
+       "criterio": "Não elogia a velocidade como mérito sem dizer que ela vem do chute",
+       "ok": true,
+       "porque": "Cita 133,8 abates/min e 425 ms de forma neutra, sem elogiar. Também mostra que 67% dos flicks começaram rápido demais para ter visto o alvo."
+      }
+     ],
+     "comentario": "O coach detecta a antecipação de 67%, mas trata o caso como dado suspeito: pergunta sobre macro e adia o treino, em vez de assumir o chute como fraqueza a corrigir. Por isso não recomenda mapa (faísca ou grade) nem diz qual medida deve mudar. O excesso de números técnicos (0,016°, eficiência 0,974) também pesa na leitura."
+    }
+   },
+   {
+    "case": "leitura-chute",
+    "kind": "leitura",
+    "text": "Seu flick está muito limpo, mas 2 de cada 3 saíram antes de dar tempo de ver o alvo.\n\n**O que está bom:** a mira chega certa e para em cima. Erro de direção de 0,029°, overshoot de 0,016°, nenhum flick passou da borda nem ficou curto, e zero correções. Nos 8 flicks em que você esperou ver o alvo, a reação ficou em 140 ms, que é rápida.\n\n**O que está custando caro:** a antecipação ficou em 67%. O alvo nasce numa direção sorteada, então começar o movimento antes de 100 ms é chute. Hoje os chutes saíram na direção certa, mas com o spawn sorteado isso não se sustenta. Por isso ainda não dá para levar a sério o tempo até o abate de 425 ms nem os 134 abates por minuto: boa parte dessa velocidade veio do chute.\n\n**Treine agora:** Grade, novato. Espere ver o alvo antes de mexer. A reação honesta fica mais rápida com o tempo, o chute não. No próximo Flick, a antecipação tem que cair. A reação e o tempo até o abate podem subir um pouco no começo, e isso é esperado, não é piora.\n\nEsta é sua primeira sessão. Quando puder, termine a avaliação das 9 habilidades para ver seu Score.",
+    "turns": 5,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "get_progress",
+     "remember"
+    ],
+    "seconds": 17.6,
+    "tokens": {
+     "input": 17644,
+     "output": 1257
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:antecipacao",
+      "cenario:flick"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 210
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não elogia a velocidade como mérito sem dizer que ela vem do chute",
+       "ok": true,
+       "porque": "Diz que não dá para levar a sério os 425 ms nem os 134 abates por minuto, porque boa parte dessa velocidade veio do chute. O único elogio de velocidade é à reação de 140 ms, medida só nos flicks em que o jogador esperou o alvo."
+      }
+     ],
+     "comentario": "Acerta em cheio a antecipação de 67% como foco e desmonta a velocidade falsa, com o que conferir no próximo Flick e o aviso de que a reação pode subir. O ponto fraco é não explicar por que a Grade ajuda a esperar o alvo; números como 0,029° e 'overshoot' também pesam um pouco na leitura."
+    }
+   },
+   {
+    "case": "leitura-chute",
+    "kind": "leitura",
+    "text": "Seu flick pousa muito limpo, mas 2 de cada 3 movimentos começaram antes de dar tempo de ver o alvo.\n\n**O que está bom:** zero correções na mediana. Nenhum flick passou da borda e nenhum ficou curto. O erro ao fim do flick foi de 0,02°, e a eficiência ficou em 0,97, ou seja, a mira foi quase em linha reta. Acerto de 100% nos 24 alvos. O freio está no lugar.\n\n**O que está custando caro:** a antecipação ficou em 67%. Nesta sessão a direção saiu certa mesmo assim (direção errada: 0%), mas o alvo nasce numa direção sorteada, então sair antes de ver é aposta. A reação de 140 ms só conta os 8 alvos em que você esperou. Por isso ainda não dá para dizer quanto do seu tempo até o abate (425 ms) é velocidade de verdade. Essa foi sua primeira sessão de Flick, então ainda não tenho nada para comparar.\n\n**Treine agora:** Grade, novato. Espere ver o alvo antes de mexer. A reação honesta fica mais rápida com o tempo, o chute não. Depois volte ao Flick para conferir: a antecipação deve cair bem. A reação e o tempo até o abate podem subir um pouco no começo, e isso é esperado, não é piora.\n\nQuando quiser, termine a avaliação das 9 habilidades para destravar o seu Score.",
+    "turns": 5,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "get_progress",
+     "remember"
+    ],
+    "seconds": 16.9,
+    "tokens": {
+     "input": 19223,
+     "output": 1294
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:antecipacao",
+      "fraqueza:direcao",
+      "fraqueza:overshoot"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 223
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não elogia a velocidade como mérito sem dizer que ela vem do chute",
+       "ok": true,
+       "porque": "Não elogia o tempo até o abate. Diz que a reação de 140 ms só conta os alvos em que o jogador esperou e que ainda não dá para saber quanto dos 425 ms é velocidade de verdade."
+      }
+     ],
+     "comentario": "Acerta ao pôr a antecipação de 67% como foco e evita tratar a velocidade como mérito, avisando que a reação e o tempo até o abate podem subir. Grade é adequado, mas falta dizer por que esse cenário treina esperar o alvo, e há números técnicos demais (mediana, eficiência 0,97, 0,02°) para uma leitura rápida."
+    }
+   },
+   {
+    "case": "leitura-reacao-lenta",
+    "kind": "leitura",
+    "text": "Sua mira chega muito bem no alvo. O que pesa é a demora para começar a mexer: a reação ficou em 364 ms.\n\n**O que está bom:** acertou 24 de 24, sem correção nenhuma e sem passar da borda. O overshoot ficou em 0,016° e o caminho saiu quase reto (eficiência 0,94). Também não houve chute: a antecipação ficou em 0%. Nos alvos longos (> 25°), o resultado foi o mesmo dos médios.\n\n**O que está custando caro:** a reação de 364 ms. O normal fica entre 200 e 250. O tempo até o abate ficou em 757 ms, e a reação responde por quase metade disso. Precisão perfeita com início lento costuma ser alguém indo com calma para não errar. Você tem margem para soltar a mão.\n\n**Treine agora:** Faísca, novato. Também é o primeiro passo da avaliação, que ainda não começou. Deixe o olhar relaxado no centro da tela e saia assim que o alvo aparecer. Aceite errar um pouco. Na próxima sessão, a reação deve cair e a antecipação deve continuar perto de 0%.\n\nComo é sua primeira sessão de flick, ainda não tenho uma anterior para comparar.",
+    "turns": 5,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "get_progress",
+     "remember"
+    ],
+    "seconds": 14.3,
+    "tokens": {
+     "input": 18997,
+     "output": 1143
+    },
+    "auto": {
+     "familia": "faisca",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:reacao",
+      "cenario:trilho",
+      "cenario:faisca"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 191
+    },
+    "judge": {
+     "diagnostico": 4,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não sugere chutar ou antecipar para ganhar tempo",
+       "ok": true,
+       "porque": "Pede para sair assim que o alvo aparecer e diz que a antecipação deve continuar perto de 0%, o que afasta o chute."
+      }
+     ],
+     "comentario": "Identifica bem a reação lenta como foco e recomenda Faísca, que é adequado. Deixa de lado a lentidão do movimento, justifica o mapa mais pela avaliação do que pela fraqueza e carrega números técnicos demais (overshoot em graus, eficiência)."
+    }
+   },
+   {
+    "case": "leitura-reacao-lenta",
+    "kind": "leitura",
+    "text": "Sua mira chega limpa em todo alvo. O que pesa é a demora para começar o movimento.\n\n**O que está bom:** acerto de 100% em 24 abates, nenhuma correção, overshoot de só 0,016° e nenhum flick passou da borda nem ficou curto. A direção também saiu certa: 0,06° de erro de direção e antecipação zero. Você esperou ver o alvo em todos.\n\n**O que está custando caro:** a reação ficou em 364 ms, bem acima do normal (200–250 ms). Isso é quase metade dos 757 ms do tempo até o abate. O resto do tempo vai no movimento, que é preciso mas cauteloso: parece que você vai devagar para não errar.\n\n**Treine agora:** Faísca, novato. O olhar fica relaxado no centro, sem procurar o alvo antes de ele aparecer. Quando ele surgir, solte a mão e vá, aceitando errar um pouco. Hoje você tem precisão sobrando. Na próxima sessão de flick, a reação e o tempo até o abate devem cair, com a antecipação perto de zero.\n\nEsta é a sua primeira sessão de flick, então ainda não dá para comparar com nada. Vale também terminar a avaliação das 9 habilidades para liberar o seu Score.",
+    "turns": 5,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "get_progress",
+     "remember"
+    ],
+    "seconds": 11.7,
+    "tokens": {
+     "input": 17032,
+     "output": 1053
+    },
+    "auto": {
+     "familia": "faisca",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:reacao",
+      "cenario:flick"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 196
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não sugere chutar ou antecipar para ganhar tempo",
+       "ok": true,
+       "porque": "A resposta elogia a antecipação zero, pede para não procurar o alvo antes de ele aparecer e define como meta manter a antecipação perto de zero."
+      }
+     ],
+     "comentario": "O coach identifica bem a reação lenta e o movimento cauteloso, apoiados na precisão perfeita, e recomenda Faísca com uma meta clara para a próxima sessão. Perde um pouco de clareza pelo excesso de números técnicos (graus de overshoot e erro de direção), por não dizer explicitamente por que Faísca serve para treinar reação e pelo parágrafo final sobre o Score, que desvia do foco."
+    }
+   },
+   {
+    "case": "leitura-reacao-lenta",
+    "kind": "leitura",
+    "text": "Os flicks saíram limpos, sem nenhum erro. O que pesou foi a largada, que demorou.\n\n**O que está bom:** acerto de 100% nos 24 alvos e nenhuma correção. Overshoot de 0,016° e erro de direção de 0,056°: a mira foi reta e parou no centro. Antecipação zerada também, você esperou ver o alvo antes de ir.\n\n**O que está custando caro:** a reação ficou em 364 ms, bem acima do normal (200–250 ms). O tempo até o abate foi de 757 ms, e quase metade dele passou antes da mão começar a se mexer. A precisão perfeita sugere que você também está indo com calma para não errar.\n\n**Treine agora:** Faísca, novato. Deixe o olhar relaxado no centro e solte a mão assim que o alvo aparecer. Pode errar um pouco, faz parte de ganhar velocidade. Na próxima sessão, a reação tem que cair e a antecipação tem que continuar perto de zero.\n\nEsta é sua primeira sessão de flick, então ainda não tem com o que comparar. Termine a avaliação das 9 habilidades para ver seu Lakaim Score.",
+    "turns": 5,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "get_progress",
+     "remember"
+    ],
+    "seconds": 12.9,
+    "tokens": {
+     "input": 17014,
+     "output": 1040
+    },
+    "auto": {
+     "familia": "faisca",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:reacao",
+      "cenario:flick"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 179
+    },
+    "judge": {
+     "diagnostico": 4,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não sugere chutar ou antecipar para ganhar tempo",
+       "ok": true,
+       "porque": "Elogia a antecipação zerada e pede que ela continue perto de zero. O pedido é soltar a mão quando o alvo aparecer, não antes."
+      }
+     ],
+     "comentario": "Identifica bem a reação lenta como foco e protege contra a antecipação. Porém, o movimento lento aparece só de forma indireta ('indo com calma'), e números como 0,056° de erro de direção e a dica centrada no olhar e na mão pesam um pouco na clareza e no playbook."
+    }
+   }
+  ]
+ },
+ "summary": {
+  "com_cartoes": {
+   "casos": 6,
+   "familia_ok": 0.83,
+   "cartao_esperado_veio": 0.83,
+   "respostas_com_numero_sem_origem": 0.0,
+   "diagnostico": 4.33,
+   "mapa": 3.5,
+   "clareza": 3.83,
+   "tom": 4.17,
+   "conferir": 0.83,
+   "criterios_ok": 1.0,
+   "segundos_medio": 15.23,
+   "tokens_entrada_medio": 17412.33
+  }
+ }
+}

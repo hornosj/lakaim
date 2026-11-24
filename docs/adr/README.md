@@ -16,6 +16,6 @@ Lakaim é a evolução.
 | [0006](0006-um-coach-por-jogador-num-sprite-so.md) | Um coach por jogador: código pessoal e pastas separadas num Sprite só | aceito |
 | [0007](0007-regua-provisoria-e-gamificacao-derivada.md) | Régua provisória dos benches, Score único e gamificação derivada das sessões | aceito; régua provisória |
 | [0008](0008-sala-tela-cheia-e-duas-teclas-por-acao.md) | Sala em volta dos alvos, tela cheia no clique que abre e duas teclas por ação | aceito; falta teste humano |
-| [0009](0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md) | A linguagem do coach é destilada no prompt; o conhecimento de mapas vem por ferramenta | aceito; falta o eval |
+| [0009](0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md) | A linguagem do coach é destilada no prompt; o conhecimento de mapas vem por ferramenta | aceito; com evals |
 
 O estado atual do projeto e a linha do tempo estão em [../estado-atual.md](../estado-atual.md).

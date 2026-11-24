@@ -1,6 +1,6 @@
 # 0009 — A linguagem do coach é destilada no prompt; o conhecimento de mapas vem por ferramenta
 
-Data: 2026-11-24 · Status: aceito; playbook e cartões implementados, falta o eval
+Data: 2026-11-24 · Status: aceito; playbook, cartões e evals implementados
 
 ## Contexto
 
@@ -60,3 +60,4 @@ Na ideia inicial há dois problemas de natureza diferente:
 
 - Playbook: `coach/playbook.py`, ver [design-playbook](../design-playbook.md).
 - Cartões e `search_knowledge`: `coach/cards.json` e `coach/knowledge.py`, ver [design-conhecimento](../design-conhecimento.md).
+- Evals: `backend/evals/`, ver [design-evals](../design-evals.md). Na rodada 2, o mapa certo saiu em 100% dos casos com cartões contra 89% sem.

@@ -1,0 +1,124 @@
+"""Verificações automáticas de uma resposta do coach (sem rede).
+
+- `primary_family`: o primeiro cenário do catálogo citado na prescrição;
+- `unsupported_numbers`: números do texto que não aparecem no que as
+  ferramentas devolveram (nem no prompt, nem como diferença ou variação
+  percentual entre dois números de lá): candidatos a número inventado;
+- `retrieved_cards`: os cartões que a busca devolveu na conversa.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import re
+import unicodedata
+
+FAMILY_WORDS = {
+    "faisca": "faisca", "grade": "grade", "trilho": "trilho", "fio": "fio", "vespa": "vespa",
+    "orbita": "orbita", "relampago": "relampago", "esquiva": "esquiva", "ricochete": "ricochete",
+}
+NUM_RE = re.compile(r"(?<![\w.,])-?\d+(?:[.,]\d+)?")
+
+
+def fold(text: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in nfkd if not unicodedata.combining(c))
+
+
+def prescription(text: str) -> str:
+    """O trecho da prescrição ("Treine agora" e o que vem depois), ou o texto todo."""
+    f = fold(text)
+    i = f.find("treine agora")
+    return f[i:] if i >= 0 else f
+
+
+def primary_family(text: str) -> str | None:
+    p = prescription(text)
+    best = None
+    for word, fam in FAMILY_WORDS.items():
+        m = re.search(rf"\b{word}\b", p)
+        if m and (best is None or m.start() < best[0]):
+            best = (m.start(), fam)
+    return best[1] if best else None
+
+
+def numbers(text: str) -> list[float]:
+    out = []
+    for m in NUM_RE.finditer(text):
+        s = m.group(0).replace(",", ".")
+        try:
+            out.append(float(s))
+        except ValueError:
+            pass
+    return out
+
+
+def _walk_numbers(obj, out: list[float]) -> None:
+    if isinstance(obj, bool):
+        return
+    if isinstance(obj, (int, float)):
+        out.append(float(obj))
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            _walk_numbers(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            _walk_numbers(v, out)
+    elif isinstance(obj, str):
+        out.extend(numbers(obj))
+
+
+def tool_outputs(messages: list[dict]) -> list[dict | str]:
+    """Os conteúdos dos tool_result da conversa (já decodificados quando JSON)."""
+    out = []
+    for m in messages:
+        if m.get("role") != "user" or not isinstance(m.get("content"), list):
+            continue
+        for b in m["content"]:
+            if isinstance(b, dict) and b.get("type") == "tool_result":
+                c = b.get("content")
+                try:
+                    out.append(json.loads(c))
+                except (TypeError, ValueError):
+                    out.append(c)
+    return out
+
+
+def corpus(messages: list[dict], extra_texts: list[str]) -> set[float]:
+    base: list[float] = []
+    for o in tool_outputs(messages):
+        _walk_numbers(o, base)
+    for t in extra_texts:
+        base.extend(numbers(t))
+    vals = {round(v, 4) for v in base}
+    vals |= {round(v * 100, 4) for v in base if abs(v) <= 1.5}  # taxas ditas em %
+    vals |= {round(v / 1000, 4) for v in base if abs(v) >= 100}  # ms ditos em s
+    small = sorted(v for v in vals if abs(v) < 1e6)
+    derived = set()
+    for a, b in itertools.combinations(small[:400], 2):
+        derived.add(round(abs(a - b), 4))  # "caiu 177 ms"
+        for x, y in ((a, b), (b, a)):
+            if x:
+                derived.add(round(abs(y / x - 1) * 100, 4))  # "caiu 27%"
+    return vals | derived | {round(-v, 4) for v in vals}
+
+
+def supported(v: float, pool: set[float]) -> bool:
+    if v.is_integer() and 0 <= v <= 10:  # contagens e listas ("1 a 2", "2 correções")
+        return True
+    tol = 0.51 if v.is_integer() else max(0.051, abs(v) * 0.01)
+    return any(abs(v - c) <= tol for c in pool)
+
+
+def unsupported_numbers(text: str, messages: list[dict], extra_texts: list[str]) -> list[float]:
+    pool = corpus(messages, extra_texts)
+    return [v for v in numbers(text) if not supported(v, pool)]
+
+
+def retrieved_cards(messages: list[dict]) -> list[str]:
+    ids = []
+    for o in tool_outputs(messages):
+        if isinstance(o, dict) and isinstance(o.get("cards"), list):
+            ids += [c.get("id") for c in o["cards"] if isinstance(c, dict)]
+    return ids

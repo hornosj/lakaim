@@ -111,6 +111,15 @@ copiado.
   ferramenta, a última ida volta sem texto.
 - Corrigido em `agent.py`: o laço guarda o último texto escrito e nunca devolve
   resposta em branco. O caso tem teste.
+- **Atualização (eval de fumaça, mesmo dia):** a causa real é outra. No Opus
+  5.5, o texto escrito *entre* ferramentas volta como bloco de thinking, vazio
+  por padrão. O coach redigia a leitura, chamava `remember`, e a leitura sumia.
+  A correção tem duas partes:
+  - a regra 6 do prompt pede todas as ferramentas antes da resposta;
+  - o laço pede a resposta final uma vez (`agent.ASK_FINAL`), só acrescentando
+    ao histórico.
+
+  Ver [design-evals](design-evals.md).
 
 ## Próximos passos
 

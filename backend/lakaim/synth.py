@@ -79,20 +79,29 @@ def _client() -> dict:
     }
 
 
+def _at(v, i: int):
+    """Um parâmetro por alvo: escalar vale para todos; sequência, um por alvo."""
+    return v[i % len(v)] if isinstance(v, (list, tuple)) else v
+
+
 def flick_session(
     targets_yaw: list[float],
-    reaction_ms: float = 180.0,
-    move_ms: float = 220.0,
-    overshoot_deg: float = 0.0,
+    reaction_ms: float | list[float] = 180.0,
+    move_ms: float | list[float] = 220.0,
+    overshoot_deg: float | list[float] = 0.0,
     correction_ms: float = 140.0,
     dpc: float = 0.01,
     jitter_ms: float = 0.0,
     residual_deg_s: float = 0.0,
     hand_noise_counts: float = 0.0,
+    wrong_start: list[bool] | None = None,
 ) -> dict:
     """residual_deg_s: a mão ainda escorrega no spawn, AFASTANDO-SE do alvo
     novo, e freia em ~80 ms (o pior caso para achar o início da reação).
-    hand_noise_counts: tremor de mão em counts, sempre ligado."""
+    hand_noise_counts: tremor de mão em counts, sempre ligado.
+    reaction_ms, move_ms e overshoot_deg aceitam um valor por alvo (variação
+    humana). wrong_start[i]: o flick i sai ~3° para o lado ERRADO por 70 ms
+    antes de virar (o chute que erra a direção)."""
     yaw_trace: list[float] = []
     cur = 0.0
     t = 0
@@ -104,7 +113,7 @@ def flick_session(
 
     for i, ty in enumerate(targets_yaw):
         spawn = t
-        wait = int(reaction_ms)
+        wait = int(_at(reaction_ms, i))
         if residual_deg_s > 0 and i > 0:
             away = -1.0 if ty > cur else 1.0
             k = np.arange(min(80, wait))
@@ -114,11 +123,16 @@ def flick_session(
             wait -= len(k)
         hold(wait)
         direction = 1.0 if ty > cur else -1.0
-        aim = ty + direction * overshoot_deg
-        n = int(move_ms)
+        if wrong_start and _at(wrong_start, i):
+            off = cur - direction * 3.0
+            yaw_trace.extend(list(cur + (off - cur) * _min_jerk(70)))
+            cur = off
+        over = _at(overshoot_deg, i)
+        aim = ty + direction * over
+        n = int(_at(move_ms, i))
         yaw_trace.extend(list(cur + (aim - cur) * _min_jerk(n)))
         cur = aim
-        if overshoot_deg > 0:
+        if over > 0:
             n2 = int(correction_ms)
             yaw_trace.extend(list(cur + (ty - cur) * _min_jerk(n2)))
             cur = ty

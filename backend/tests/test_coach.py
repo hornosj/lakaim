@@ -255,6 +255,22 @@ def test_answer_written_with_the_last_tool_is_not_lost(store):
     assert store.chat_history()[-1]["text"] == "Não é a sens: pouse a mira."
 
 
+def test_empty_final_turn_gets_one_more_ask(store):
+    # Opus 5.5: a resposta escrita antes do `remember` volta como thinking vazio
+    fake = FakeClient(
+        [
+            reply("tool_use", tool_use("t1", "remember", {"note": "overshoot"})),
+            reply("end_turn"),
+            reply("end_turn", text("Pouse a mira: Grade, intermediário.")),
+        ]
+    )
+    res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
+    assert res.text == "Pouse a mira: Grade, intermediário." and res.turns == 3
+    # só acrescenta ao histórico: a ida vazia volta como assistant e o pedido vem depois
+    last = fake.calls[2]["messages"]
+    assert last[-2]["role"] == "assistant" and last[-1] == {"role": "user", "content": agent.ASK_FINAL}
+
+
 def test_empty_answer_never_reaches_the_player(store):
-    res = agent.coach_session(store, "x", client=FakeClient([reply("end_turn")]))
-    assert res.text and "não conseguiu" in res.text
+    res = agent.coach_session(store, "x", client=FakeClient([reply("end_turn"), reply("end_turn")]))
+    assert res.text and "não conseguiu" in res.text and res.turns == 2

@@ -240,12 +240,12 @@
       "families": ["flick", "grade", "faisca"],
       "measures": ["anticipated", "wrong_direction", "direction_error_deg"],
       "tags": ["antecipacao", "chutar", "chute", "prever", "adivinhar", "aposta", "sair antes"],
-      "body": "Sinal: taxa de antecipação alta (movimentos que começam antes de 100 ms, rápido demais para ter visto). Quase sempre vem junto com erro de direção. É aposta: em spawn sorteado sai para o lado errado. Dica de mão: espere ver o alvo; a reação honesta fica mais rápida com o tempo, o chute não. Atenção: sessões antigas do Flick (versão 1) premiavam o chute pelo spawn previsível.",
+      "body": "Sinal: taxa de antecipação alta (movimentos que começam antes de 100 ms, rápido demais para ter visto). Quase sempre vem junto com erro de direção. É aposta: em spawn sorteado sai para o lado errado. Dica de mão: espere ver o alvo; a reação honesta fica mais rápida com o tempo, o chute não. Atenção: sessões antigas do Flick (versão 1) premiavam o chute pelo spawn previsível. Com antecipação alta, NÃO elogie a velocidade (tempo até o abate, abates por minuto): ela vem do chute e vai cair quando ele esperar ver o alvo; avise isso para a queda não parecer piora.",
       "recommend": [
         {"scenario": "grade", "why": "alvos parados em posições variadas; dá para treinar esperar ver sem pressa"},
         {"scenario": "flick", "why": "o spawn sorteado (versão 2) mostra se a aposta caiu"}
       ],
-      "check": "antecipação cai e o erro de direção cai junto; a reação pode subir um pouco no começo, e isso é esperado.",
+      "check": "antecipação cai e o erro de direção cai junto; a reação e o tempo até o abate podem subir um pouco no começo, e isso é esperado.",
       "sources": ["lakaim-medidas"],
       "confidence": "alta",
       "updated": "2026-11-24"
@@ -272,9 +272,9 @@
       "kind": "fraqueza",
       "title": "Reação lenta",
       "families": ["faisca", "relampago", "flick"],
-      "measures": ["reaction_ms"],
+      "measures": ["reaction_ms", "time_to_kill_ms"],
       "tags": ["reacao", "reflexo", "tempo de reacao", "lento para comecar"],
-      "body": "Sinal: reação acima de ~250 ms (200–250 é normal, abaixo de ~180 é rápido). A reação melhora menos com treino que a precisão: antes de atacar, confira se não é cansaço do dia e se o problema não está na chegada (correções), que costuma custar mais. Nunca 'melhore' a reação chutando. Dica: olhar relaxado no centro, sem caçar o alvo antes de ele aparecer.",
+      "body": "Sinal: reação acima de ~250 ms (200–250 é normal, abaixo de ~180 é rápido). A reação melhora menos com treino que a precisão: antes de atacar, confira se não é cansaço do dia e se o problema não está na chegada (correções), que costuma custar mais. Nunca 'melhore' a reação chutando. Dica: olhar relaxado no centro, sem caçar o alvo antes de ele aparecer. Separe as duas metades do tempo até o abate: a reação (até começar) e o movimento (do começo até chegar). Se o movimento também é lento com precisão perfeita, o jogador vai devagar para não errar: o treino é soltar a mão, aceitando um pouco de erro.",
       "recommend": [
         {"scenario": "faisca", "why": "alvo que muda de lado pede reação a cada inversão"},
         {"scenario": "relampago", "why": "várias decisões rápidas por minuto"}

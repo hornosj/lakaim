@@ -19,6 +19,10 @@ MAX_TURNS = 10  # teto de idas ao modelo por pedido (custo e tempo)
 MAX_TOKENS = 16000
 EFFORT = "medium"
 CHAT_HISTORY = 12  # mensagens anteriores que voltam ao modelo
+ASK_FINAL = (
+    "Escreva agora a resposta final para o jogador, completa e no formato pedido. "
+    "O que você escreveu antes ou entre as ferramentas não chega até ele."
+)
 
 
 @dataclass
@@ -45,6 +49,7 @@ def run(store: Store, messages: list[dict], client=None) -> Result:
         raise CoachUnavailable("coach desligado: sem connector nem chave")
     res = Result(text="", turns=0)
     said = ""  # o último texto que o modelo escreveu, mesmo junto de uma ferramenta
+    asked_again = False
     for _ in range(MAX_TURNS):
         res.turns += 1
         resp = client.messages.create(
@@ -82,8 +87,15 @@ def run(store: Store, messages: list[dict], client=None) -> Result:
             messages.append({"role": "user", "content": results})
             continue
 
-        # a última ida pode voltar sem texto (a resposta saiu junto da última
-        # ferramenta): o jogador nunca recebe uma resposta em branco
+        # No Opus 5.5, o texto escrito ENTRE ferramentas volta como bloco de
+        # thinking (vazio por padrão): se o modelo redigiu a resposta e depois
+        # chamou `remember`, a última ida chega sem texto. Pede a resposta uma
+        # vez, só acrescentando ao histórico (o thinking preservado exige isso).
+        if not text and not said and not asked_again and res.turns < MAX_TURNS:
+            asked_again = True
+            messages.append({"role": "assistant", "content": resp.content})
+            messages.append({"role": "user", "content": ASK_FINAL})
+            continue
         res.text = text or said or "O coach não conseguiu escrever a resposta. Tente de novo."
         return res
 
