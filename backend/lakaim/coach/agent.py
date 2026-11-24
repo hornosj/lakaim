@@ -44,6 +44,7 @@ def run(store: Store, messages: list[dict], client=None) -> Result:
     if client is None:
         raise CoachUnavailable("coach desligado: sem connector nem chave")
     res = Result(text="", turns=0)
+    said = ""  # o último texto que o modelo escreveu, mesmo junto de uma ferramenta
     for _ in range(MAX_TURNS):
         res.turns += 1
         resp = client.messages.create(
@@ -68,6 +69,8 @@ def run(store: Store, messages: list[dict], client=None) -> Result:
             messages.append({"role": "assistant", "content": resp.content})
             continue
 
+        text = "\n".join(b.text for b in resp.content if b.type == "text").strip()
+        said = text or said
         calls = [b for b in resp.content if b.type == "tool_use"]
         if resp.stop_reason == "tool_use" and calls:
             messages.append({"role": "assistant", "content": resp.content})
@@ -79,7 +82,9 @@ def run(store: Store, messages: list[dict], client=None) -> Result:
             messages.append({"role": "user", "content": results})
             continue
 
-        res.text = "\n".join(b.text for b in resp.content if b.type == "text").strip()
+        # a última ida pode voltar sem texto (a resposta saiu junto da última
+        # ferramenta): o jogador nunca recebe uma resposta em branco
+        res.text = text or said or "O coach não conseguiu escrever a resposta. Tente de novo."
         return res
 
     res.text = res.text or "O coach estourou o limite de passos desta resposta. Tente perguntar de forma mais direta."

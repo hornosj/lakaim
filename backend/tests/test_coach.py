@@ -226,3 +226,35 @@ def test_get_progress_tool_without_sessions(tmp_path):
     out = json.loads(content)
     assert out["score"] is None and out["placement"]["measured"] == 0
     assert out["provisional_ruler"] is True and len(out["suggested_order"]) == 9
+
+
+def test_system_prompt_carries_the_playbook_and_stays_static():
+    from lakaim.coach import playbook, prompts
+
+    # o playbook vai inteiro no prompt de sistema, depois das medidas
+    assert prompts.SYSTEM.endswith(playbook.PLAYBOOK)
+    assert prompts.SYSTEM.index("## As medidas") < prompts.SYSTEM.index("## Como um bom coach")
+    # o prompt de sistema é estável (o cache depende disso): nada para formatar
+    assert "{session_id}" not in prompts.SYSTEM
+    # os números dos exemplos estão marcados como fictícios
+    assert "FICTÍCIOS" in playbook.PLAYBOOK
+    # e a tarefa da sessão pede um foco principal, não uma lista
+    assert "foco principal" in prompts.SESSION_TASK
+
+
+def test_answer_written_with_the_last_tool_is_not_lost(store):
+    # o modelo escreve a resposta junto do `remember` e a última ida volta só com thinking
+    fake = FakeClient(
+        [
+            reply("tool_use", text("Não é a sens: pouse a mira."), tool_use("t1", "remember", {"note": "falou de sens"})),
+            reply("end_turn"),
+        ]
+    )
+    res = agent.chat(store, "é minha sens?", client=fake)
+    assert res.text == "Não é a sens: pouse a mira."
+    assert store.chat_history()[-1]["text"] == "Não é a sens: pouse a mira."
+
+
+def test_empty_answer_never_reaches_the_player(store):
+    res = agent.coach_session(store, "x", client=FakeClient([reply("end_turn")]))
+    assert res.text and "não conseguiu" in res.text

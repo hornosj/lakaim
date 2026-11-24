@@ -28,6 +28,7 @@ Machine. O Sprite recebe apenas o sha256 do código do dono.
 | Trainer no navegador | Pointer Lock cru, 9 famílias × 3 níveis, Flick e Tracking de diagnóstico, 5 temas, hitsounds | sessão real do dono (81 abates, 1000 Hz, relógio alinhado: 81 de 81 cliques dentro do alvo); robô (`npm run bot`) jogou os 27 cenários |
 | Análise contra o alvo | reação, antecipação, direção, overshoot, correções, tracking e switching | 116 testes com sessões sintéticas de propriedade conhecida |
 | Coach | leitura de cada sessão, chat e memória durável, 10 ferramentas | ponta a ponta no Sprite (~10 s e ~US$ 0,05 por leitura); escolheu o foco do gerador pelos números |
+| Playbook do coach | como falar: um foco, dica no efeito e não no músculo, ponte de vocabulário, dicas de mão por fraqueza ([design](design-playbook.md), [ADR 0009](adr/0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md)) | leitura real antes e depois na sessão do dono, rodada no PC; ainda não publicado no Sprite |
 | Adaptativo | Faísca com escada 2-para-1; o resultado é o equilíbrio | harness: escadas TS e Python idênticas teste a teste |
 | Gravador e gerador | `lakaim-recorder.exe` comandado pelo site, duelos e cenário gerado com raio adaptativo | gravador real nesta máquina e gravação sintética pelo caminho público inteiro |
 | Jogadores | código pessoal, pastas separadas, painel do dono, teto de 30 leituras por dia para convidados | dois jogadores no site público: isolamento total, 401 depois de revogar |
@@ -48,7 +49,8 @@ Machine. O Sprite recebe apenas o sha256 do código do dono.
    existe compilado nesta máquina (`recorder/target-win/`, fora do git).
 4. **Recalibrar a régua** quando houver jogadores reais ([ADR 0007](adr/0007-regua-provisoria-e-gamificacao-derivada.md)).
 5. Material da submissão da Hacksgiving: vídeo curto e texto.
-6. Depois da hackathon:
+6. **Conhecimento de mapas do coach**: cartões de cenário com fonte e data, a ferramenta `search_knowledge` e evals com os jogadores simulados ([ADR 0009](adr/0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md)).
+7. Depois da hackathon:
    - kill feed (abate real em vez do proxy);
    - o harness como ferramenta do agente;
    - um Sprite por jogador;
