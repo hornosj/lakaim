@@ -1,0 +1,151 @@
+"""Jogadores do Lakaim: cada um entra com um CÓDIGO PESSOAL e tem a própria
+pasta (sessões, memória do coach, chat, gravações, cenários gerados).
+
+    <data>/players.json             o registro: id, nome, sha256 do código, dono?, revogado?
+    <data>/players/<id>/...          tudo do jogador (o mesmo layout do Store)
+
+O código nunca é guardado, só o sha256 dele; a comparação é em tempo constante.
+O DONO (quem paga os créditos do Claude) cria e revoga os códigos dos
+convidados. O dono nasce do sha256 em LAKAIM_OWNER_CODE_SHA256 e, ao nascer,
+herda os dados antigos que estavam soltos na raiz (de antes de existir jogador).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import re
+import secrets
+import shutil
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
+CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # sem 0/o, 1/l/i: fácil de ditar
+CODE_LEN = 20
+LEGACY = ("sessions", "recordings", "generated", "memory.jsonl", "chat.jsonl")
+_lock = threading.Lock()
+
+
+def code_hash(code: str) -> str:
+    return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()
+
+
+def new_code() -> str:
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LEN))
+
+
+def _slug(name: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", name.lower().strip())
+    s = s.strip("-")[:24] or "jogador"
+    return f"{s}-{secrets.token_hex(2)}"
+
+
+@dataclass
+class Player:
+    id: str
+    name: str
+    owner: bool
+    created: str
+
+
+class Registry:
+    def __init__(self, data: Path):
+        self.data = Path(data)
+        self.file = self.data / "players.json"
+
+    def _load(self) -> dict:
+        if not self.file.exists():
+            return {"players": {}}
+        return json.loads(self.file.read_text(encoding="utf-8"))
+
+    def _save(self, reg: dict) -> None:
+        self.data.mkdir(parents=True, exist_ok=True)
+        tmp = self.file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(reg, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(self.file)
+
+    def folder(self, pid: str) -> Path:
+        if not ID_RE.match(pid):
+            raise ValueError("id de jogador inválido")
+        return self.data / "players" / pid
+
+    def any(self) -> bool:
+        return bool(self._load()["players"])
+
+    def resolve(self, code: str | None) -> Player | None:
+        if not code:
+            return None
+        h = code_hash(code)
+        found = None
+        for pid, p in self._load()["players"].items():
+            # compara todos, em tempo constante, para não vazar qual prefixo bateu
+            if hmac.compare_digest(p["code_sha256"], h) and not p.get("revoked"):
+                found = Player(pid, p["name"], bool(p.get("owner")), p.get("created", ""))
+        return found
+
+    def create(self, name: str, owner: bool = False, code_sha256: str | None = None) -> tuple[Player, str | None]:
+        """Cria o jogador. Devolve o código em claro UMA vez (None se veio só o hash)."""
+        name = (name or "").strip()[:40] or "Jogador"
+        code = None if code_sha256 else new_code()
+        with _lock:
+            reg = self._load()
+            pid = _slug(name)
+            while pid in reg["players"]:
+                pid = _slug(name)
+            reg["players"][pid] = {
+                "name": name,
+                "code_sha256": code_sha256 or code_hash(code),
+                "owner": owner,
+                "revoked": False,
+                "created": time.strftime("%Y-%m-%d %H:%M"),
+            }
+            self._save(reg)
+        self.folder(pid).mkdir(parents=True, exist_ok=True)
+        return Player(pid, name, owner, reg["players"][pid]["created"]), code
+
+    def list(self) -> list[dict]:
+        out = []
+        for pid, p in self._load()["players"].items():
+            folder = self.folder(pid)
+            sessions = folder / "sessions"
+            out.append({
+                "id": pid,
+                "name": p["name"],
+                "owner": bool(p.get("owner")),
+                "revoked": bool(p.get("revoked")),
+                "created": p.get("created"),
+                "sessions": len(list(sessions.iterdir())) if sessions.exists() else 0,
+            })
+        return sorted(out, key=lambda x: (not x["owner"], x["created"] or ""))
+
+    def revoke(self, pid: str) -> bool:
+        with _lock:
+            reg = self._load()
+            p = reg["players"].get(pid)
+            if p is None or p.get("owner"):
+                return False  # o dono não se revoga por aqui
+            p["revoked"] = True
+            self._save(reg)
+        return True
+
+    def ensure_owner(self, code_sha256: str, name: str = "Dono") -> Player:
+        """O dono nasce do hash configurado e herda os dados soltos na raiz."""
+        reg = self._load()
+        for pid, p in reg["players"].items():
+            if p.get("owner"):
+                if p["code_sha256"] != code_sha256:
+                    with _lock:
+                        reg["players"][pid]["code_sha256"] = code_sha256  # o dono trocou de código
+                        self._save(reg)
+                return Player(pid, p["name"], True, p.get("created", ""))
+        owner, _ = self.create(name, owner=True, code_sha256=code_sha256)
+        dest = self.folder(owner.id)
+        for item in LEGACY:
+            src = self.data / item
+            if src.exists():
+                shutil.move(str(src), str(dest / item))
+        return owner

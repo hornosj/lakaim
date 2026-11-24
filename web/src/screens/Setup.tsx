@@ -12,6 +12,7 @@ import {
 } from "../trainer/appearance";
 import { CATEGORIES, TIERS, families, familiesOf, type Category, type ScenarioSpec, type Tier } from "../trainer/catalog";
 import { generatedScenarios } from "../recorder";
+import PlayersPanel from "./PlayersPanel";
 import RecorderPanel from "./RecorderPanel";
 import { KILL_SOUNDS, Sounds, type KillSound, type SoundSettings } from "../trainer/sound";
 import type { GameSens, ScenarioId, Settings } from "../trainer/types";
@@ -29,9 +30,10 @@ const DIAGNOSTIC: { id: ScenarioId; title: string; text: string }[] = [
   { id: "tracking", title: "Tracking", text: "Um alvo que muda de direção. Mede tempo na mira, erro e atraso ao realinhar." },
 ];
 
-type Tab = "cenarios" | "gravador" | "aparencia" | "som";
+type Tab = "cenarios" | "gravador" | "aparencia" | "som" | "jogadores";
 
 interface Props {
+  isOwner: boolean;
   settings: Settings;
   appearance: Appearance;
   sound: SoundSettings;
@@ -96,6 +98,7 @@ export default function Setup(p: Props) {
             ["gravador", "Gravador"],
             ["aparencia", "Aparência"],
             ["som", "Som"],
+            ...(p.isOwner ? [["jogadores", "Jogadores"]] : []),
           ] as [Tab, string][]
         ).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
@@ -108,6 +111,7 @@ export default function Setup(p: Props) {
       {tab === "gravador" && <RecorderPanel settings={settings} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "aparencia" && <AppearancePanel value={p.appearance} onChange={p.onAppearance} />}
       {tab === "som" && <SoundPanel value={p.sound} onChange={p.onSound} />}
+      {tab === "jogadores" && p.isOwner && <PlayersPanel />}
 
       <p className="muted small">
         Funciona melhor no Chrome ou no Edge, que leem o mouse cru (sem a aceleração do Windows). Esc interrompe a sessão.

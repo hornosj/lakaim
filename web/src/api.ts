@@ -33,10 +33,55 @@ function api(url: string, init: RequestInit = {}): Promise<Response> {
   return fetch(url, { ...init, headers });
 }
 
-export async function checkAccess(): Promise<{ required: boolean; ok: boolean }> {
-  const res = await api("/api/access");
-  return res.ok ? res.json() : { required: false, ok: true };
+export interface Me {
+  id: string;
+  name: string;
+  owner: boolean;
 }
+
+export async function checkAccess(): Promise<{ required: boolean; ok: boolean; player: Me | null }> {
+  const res = await api("/api/access");
+  return res.ok ? res.json() : { required: false, ok: true, player: null };
+}
+
+export function forgetCode() {
+  try {
+    localStorage.removeItem(CODE_KEY);
+  } catch {
+    /* ignora */
+  }
+  memoryCode = "";
+}
+
+export interface PlayerRow {
+  id: string;
+  name: string;
+  owner: boolean;
+  revoked: boolean;
+  created: string;
+  sessions: number;
+}
+
+export const admin = {
+  async list(): Promise<PlayerRow[]> {
+    const r = await api("/api/admin/players");
+    if (!r.ok) throw new Error(`não consegui listar os jogadores (${r.status})`);
+    return r.json();
+  },
+  async create(name: string): Promise<{ id: string; name: string; code: string }> {
+    const r = await api("/api/admin/players", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    if (!r.ok) throw new Error(`não consegui criar o jogador (${r.status})`);
+    return r.json();
+  },
+  async revoke(id: string): Promise<void> {
+    const r = await api(`/api/admin/players/${encodeURIComponent(id)}/revoke`, { method: "POST" });
+    if (!r.ok) throw new Error(`não consegui revogar (${r.status})`);
+  },
+};
 
 export interface Summary {
   n: number;
@@ -99,7 +144,7 @@ export interface Analysis {
 }
 
 export interface CoachReading {
-  status: "pending" | "done" | "error" | "off" | "none";
+  status: "pending" | "done" | "error" | "off" | "none" | "limit";
   text?: string | null;
   error?: string | null;
 }
@@ -133,6 +178,7 @@ export async function sendChat(message: string, sessionId?: string): Promise<str
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ message, session_id: sessionId }),
   });
+  if (res.status === 429) throw new Error("o coach atingiu o limite de conversas de hoje para convidados; volte amanhã");
   if (!res.ok) throw new Error(res.status === 503 ? "o coach está desligado" : `o coach não respondeu (${res.status})`);
   return (await res.json()).reply as string;
 }

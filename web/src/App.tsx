@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { checkAccess, fetchSession, setCode, uploadSession, type Analysis } from "./api";
+import { checkAccess, fetchSession, forgetCode, setCode, uploadSession, type Analysis, type Me } from "./api";
 import Results from "./screens/Results";
 import Setup from "./screens/Setup";
 import Trainer from "./screens/Trainer";
@@ -27,16 +27,20 @@ function loadSettings(): Settings {
   return { dpi: 800, game: "valorant", sens: 0.4, degPerCount: degPerCount("valorant", 0.4, 800), fovH: 103 };
 }
 
-// Portão do site público: sem contas ainda, o código de acesso protege os
-// créditos do Claude e a memória do coach.
+// Portão do site: cada jogador entra com o CÓDIGO PESSOAL dele, e o código diz
+// de quem é o coach (memória, sessões, gravações). O dono gerencia os códigos.
 export default function App() {
   const [state, setState] = useState<"checking" | "need" | "ok">("checking");
+  const [me, setMe] = useState<Me | null>(null);
   const [draft, setDraft] = useState("");
   const [wrong, setWrong] = useState(false);
 
   useEffect(() => {
     checkAccess()
-      .then((a) => setState(!a.required || a.ok ? "ok" : "need"))
+      .then((a) => {
+        setMe(a.player);
+        setState(!a.required || a.ok ? "ok" : "need");
+      })
       .catch(() => setState("ok"));
   }, []);
 
@@ -45,10 +49,20 @@ export default function App() {
     setCode(draft.trim());
     const a = await checkAccess();
     setWrong(!a.ok);
-    if (a.ok) setState("ok");
+    if (a.ok) {
+      setMe(a.player);
+      setState("ok");
+    }
   }
 
-  if (state === "ok") return <Main />;
+  function logout() {
+    forgetCode();
+    setMe(null);
+    setDraft("");
+    setState("need");
+  }
+
+  if (state === "ok") return <Main me={me} onLogout={logout} />;
   return (
     <div className="app">
       <header className="top">
@@ -58,8 +72,8 @@ export default function App() {
       {state === "need" && (
         <main>
           <form className="panel gate" onSubmit={submit}>
-            <h2>Código de acesso</h2>
-            <p className="muted">O Lakaim está em demonstração fechada. Digite o código que você recebeu.</p>
+            <h2>Seu código</h2>
+            <p className="muted">Entre com o código pessoal que você recebeu. Ele é só seu: é o que separa o seu coach do dos outros.</p>
             <div className="chat-form">
               <input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus aria-label="Código de acesso" />
               <button className="primary" disabled={!draft.trim()}>
@@ -92,7 +106,7 @@ function savePref(key: string, v: unknown) {
   }
 }
 
-function Main() {
+function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [appearance, setAppearance] = useState<Appearance>(() => loadPref("lakaim.appearance", DEFAULT_APPEARANCE));
   const [sound, setSound] = useState<SoundSettings>(() => loadPref("lakaim.sound", DEFAULT_SOUND));
@@ -133,10 +147,20 @@ function Main() {
         <header className="top">
           <span className="brand">Lakaim</span>
           <span className="tag">seu coach de mira</span>
+          {me && (
+            <span className="me">
+              {me.name}
+              {me.owner && <small className="muted"> · dono</small>}
+              <button className="link" onClick={onLogout}>
+                sair
+              </button>
+            </span>
+          )}
         </header>
       )}
       {screen.kind === "setup" && (
         <Setup
+          isOwner={!!me?.owner}
           settings={settings}
           appearance={appearance}
           sound={sound}

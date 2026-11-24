@@ -42,6 +42,9 @@ export function CoachReadingPanel({ sessionId }: { sessionId: string }) {
       {reading.status === "pending" && <p className="muted pulse">O coach está lendo a sua sessão e o seu histórico…</p>}
       {reading.status === "done" && reading.text && <Markdown text={reading.text} />}
       {reading.status === "off" && <p className="muted">O coach está desligado neste servidor. As medidas acima continuam valendo.</p>}
+      {reading.status === "limit" && (
+        <p className="muted">O coach já leu o máximo de sessões de hoje para convidados. As medidas acima continuam valendo; amanhã ele volta.</p>
+      )}
       {reading.status === "none" && <p className="muted">Esta sessão ainda não tem leitura.</p>}
       {(reading.status === "error" || reading.status === "none") && (
         <>

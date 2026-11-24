@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import os
@@ -22,7 +23,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import generator, recording
+from . import generator, players, recording
 from .analyze import InvalidSession, analyze
 from .coach import agent, llm
 from .coach.store import Store
@@ -37,24 +38,56 @@ DATA = Path(os.environ.get("LAKAIM_DATA", ROOT / "backend" / "data"))
 WEB = Path(os.environ.get("LAKAIM_WEB", ROOT / "web" / "dist"))
 UPSTREAM = os.environ.get("LAKAIM_UPSTREAM", "").rstrip("/")
 UPSTREAM_TOKEN = os.environ.get("LAKAIM_UPSTREAM_TOKEN", "")
-# Código de acesso do site público. Sem contas, todo visitante cai no MESMO
-# Sprite: sem o código, qualquer um gastaria os créditos do Claude e escreveria
-# na memória do coach.
-ACCESS_CODE = os.environ.get("LAKAIM_ACCESS_CODE", "")
+# Jogadores (players.py): cada um entra com um código PESSOAL e tem a própria
+# pasta. O dono nasce do sha256 do código dele; sem dono configurado (o
+# desenvolvimento local), o site fica aberto e tudo vai para a raiz de DATA.
+OWNER_CODE_SHA256 = os.environ.get("LAKAIM_OWNER_CODE_SHA256", "")
+OWNER_NAME = os.environ.get("LAKAIM_OWNER_NAME", "Dono")
+# convidados gastam os créditos do Claude do dono: teto de idas ao coach por dia
+GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
 
 # nos testes o coach roda na mesma thread, para o resultado ser determinístico
 RUN_COACH_INLINE = False
 
 app = FastAPI(title="Lakaim")
 
+# o jogador deste pedido (o middleware define; store() e o teto leem)
+_player: contextvars.ContextVar[players.Player | None] = contextvars.ContextVar("player", default=None)
+
+
+def auth_on() -> bool:
+    return bool(OWNER_CODE_SHA256)
+
+
+def registry() -> players.Registry:
+    return players.Registry(DATA)
+
 
 def store() -> Store:
-    return Store(DATA)
+    p = _player.get()
+    return Store(registry().folder(p.id)) if p else Store(DATA)
+
+
+def llm_budget_ok() -> bool:
+    """Convidado: conta uma ida ao coach e diz se ainda cabe no teto do dia."""
+    p = _player.get()
+    if p is None or p.owner:
+        return True
+    f = registry().folder(p.id) / "usage" / f"llm-{time.strftime('%Y-%m-%d')}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    n = json.loads(f.read_text())["n"] if f.exists() else 0
+    if n >= GUEST_LLM_PER_DAY:
+        return False
+    f.write_text(json.dumps({"n": n + 1}))
+    return True
 
 
 def start_coach(sid: str) -> str:
     if llm.mode() == "off":
         return "off"
+    if not llm_budget_ok():
+        store().set_coach(sid, "limit", error="o coach atingiu o limite de leituras de hoje para convidados")
+        return "limit"
     if RUN_COACH_INLINE:
         agent.safe_coach_session(store(), sid)
     else:
@@ -80,23 +113,66 @@ def health() -> dict:
     return {"ok": True, "mode": "repasse" if UPSTREAM else "motor", "coach": None if UPSTREAM else llm.mode()}
 
 
-def _code_ok(request: Request) -> bool:
-    if not ACCESS_CODE:
-        return True
-    return secrets.compare_digest(request.headers.get("x-lakaim-code", ""), ACCESS_CODE)
-
-
-@app.get("/api/access")
-def access(request: Request) -> dict:
-    return {"required": bool(ACCESS_CODE), "ok": _code_ok(request)}
+def _resolve(request: Request) -> players.Player | None:
+    reg = registry()
+    reg.ensure_owner(OWNER_CODE_SHA256, OWNER_NAME)  # idempotente; na 1ª vez herda os dados soltos
+    return reg.resolve(request.headers.get("x-lakaim-code"))
 
 
 @app.middleware("http")
-async def require_code(request: Request, call_next):
+async def who_is_playing(request: Request, call_next):
     path = request.url.path
-    if path.startswith("/api/") and path not in ("/api/health", "/api/access") and not _code_ok(request):
+    # na Machine (repasse) quem decide é o Sprite: o código só é encaminhado
+    if UPSTREAM or not path.startswith("/api/") or path == "/api/health" or not auth_on():
+        return await call_next(request)
+    player = _resolve(request)
+    if path == "/api/access":
+        return JSONResponse({
+            "required": True,
+            "ok": player is not None,
+            "player": {"id": player.id, "name": player.name, "owner": player.owner} if player else None,
+        })
+    if player is None:
         return JSONResponse({"detail": "código de acesso"}, status_code=401)
-    return await call_next(request)
+    if path.startswith("/api/admin/") and not player.owner:
+        return JSONResponse({"detail": "só o dono gerencia os jogadores"}, status_code=403)
+    token = _player.set(player)
+    try:
+        return await call_next(request)
+    finally:
+        _player.reset(token)
+
+
+# Só no motor (o Sprite): na Machine, /api/access e /api/admin/* são REPASSADOS,
+# porque o registro de jogadores mora no Sprite (test_proxy_mode.py).
+if not UPSTREAM:
+
+    @app.get("/api/access")
+    def access(request: Request) -> dict:
+        # sem dono configurado (desenvolvimento local): aberto
+        return {"required": False, "ok": True, "player": None}
+
+    @app.get("/api/admin/players")
+    def admin_players() -> list[dict]:
+        return registry().list()
+
+    @app.post("/api/admin/players")
+    async def admin_new_player(request: Request) -> JSONResponse:
+        body = await _json_body(request, 4 * 1024)
+        name = body.get("name") if isinstance(body, dict) and isinstance(body.get("name"), str) else ""
+        player, code = registry().create(name)
+        # o código em claro sai UMA vez, aqui; o registro guarda só o hash
+        return JSONResponse({"id": player.id, "name": player.name, "code": code})
+
+    @app.post("/api/admin/players/{pid}/revoke")
+    def admin_revoke(pid: str) -> JSONResponse:
+        try:
+            ok = registry().revoke(pid)
+        except ValueError:
+            ok = False
+        if not ok:
+            raise HTTPException(404, "jogador não existe (ou é o dono)")
+        return JSONResponse({"ok": True})
 
 
 if UPSTREAM:
@@ -112,8 +188,6 @@ if UPSTREAM:
     async def proxy(path: str, request: Request) -> Response:
         if path == "health":
             return JSONResponse(health())
-        if path == "access":
-            return JSONResponse(access(request))
         body = await request.body()
         limit = MAX_FILE if request.method == "PUT" else MAX_BODY
         if len(body) > limit:
@@ -124,7 +198,11 @@ if UPSTREAM:
                 f"/api/{path}",
                 params=dict(request.query_params),
                 content=body or None,
-                headers={"content-type": request.headers.get("content-type", "application/json")},
+                headers={
+                    "content-type": request.headers.get("content-type", "application/json"),
+                    # o código PESSOAL vai junto: é o Sprite que sabe de quem ele é
+                    "x-lakaim-code": request.headers.get("x-lakaim-code", ""),
+                },
             )
         except httpx.HTTPError as e:
             raise HTTPException(502, f"o coach não respondeu: {type(e).__name__}") from e
@@ -187,6 +265,8 @@ else:
         if not text or len(text) > MAX_CHAT:
             raise HTTPException(400, f"mensagem vazia ou maior que {MAX_CHAT} caracteres")
         sid = body.get("session_id") if isinstance(body.get("session_id"), str) else None
+        if llm.mode() != "off" and not llm_budget_ok():
+            raise HTTPException(429, "o coach atingiu o limite de conversas de hoje para convidados; volte amanhã")
         try:
             res = agent.chat(store(), text, session_id=sid)
         except agent.CoachUnavailable as e:

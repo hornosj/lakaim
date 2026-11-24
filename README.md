@@ -44,6 +44,19 @@ O `deploy.ps1` compila o front, empacota o que o git conhece e roda o
 `sprite/setup.sh` lá dentro (troca o código, mantém o venv e os dados, recria o
 serviço). `sprite/smoke.sh` e `sprite/chat_smoke.sh` testam de dentro.
 
+### Jogadores (um coach por pessoa)
+
+Cada pessoa entra com um **código pessoal** (`lakaim.players`), e tudo dela
+(sessões, memória do coach, chat, gravações, cenários gerados) fica em
+`<dados>/players/<id>/` no Sprite. O coach só enxerga a pasta de quem está
+falando. O **dono** é quem paga os créditos do Claude: o Sprite recebe só o
+sha256 do código dele (`LAKAIM_OWNER_CODE_SHA256`, calculado pelo
+`deploy.ps1` a partir da variável de usuário `LAKAIM_ACCESS_CODE`), e o painel
+**Jogadores** do site cria e revoga os códigos dos convidados. Os códigos são
+guardados só como hash. Convidados têm um teto de idas ao coach por dia
+(`LAKAIM_GUEST_LLM_PER_DAY`, 30). A Machine só repassa o código; quem decide é
+o Sprite.
+
 ### Machine pública (https://lakaim.fly.dev)
 
 O `Dockerfile` compila o front e roda o servidor em modo repasse. O `fly.toml`
