@@ -1,0 +1,107 @@
+# Estado atual do Lakaim
+
+Atualizado em 24/11/2026 (commit `bbeb2e4` mais esta documentação). Projeto da
+Hacksgiving 2026 da Fly.io: agente num Sprite com o connector Anthropic,
+construído de 23 a 29/11, com prazo à meia-noite PST de 29/11.
+
+As decisões e os porquês estão nos [ADRs](adr/README.md). Este arquivo diz **o
+que existe, o que foi provado e o que falta**.
+
+## No ar
+
+| Peça | Onde | Estado |
+|---|---|---|
+| Site público | https://lakaim.fly.dev (Fly app `lakaim`, `gru`, dorme sem tráfego) | no ar, modo repasse |
+| Agente e dados | Sprite `lakaim-joao` (label `lakaim`), serviço `lakaim` na porta 8080 | no ar, modo motor, coach pelo gateway |
+| Claude | connector Anthropic da org de Sprites, política `sprite_labels: [lakaim]` | `claude-opus-5-5`, thinking adaptive, esforço medium |
+| Código | repositório privado `hornosj/lakaim`, branch `main` | 9 commits, contando o desta documentação |
+| Jogadores | o dono e 6 códigos de convidado | ninguém além do dono jogou ainda |
+
+Segredos: só existem nas variáveis de usuário do PC do dono (`CLAUDE_API_KEY`,
+`SPRITE_API_KEY`, `LAKAIM_ACCESS_CODE`) e no secret `LAKAIM_UPSTREAM_TOKEN` da
+Machine. O Sprite recebe apenas o sha256 do código do dono.
+
+## O que funciona e como foi provado
+
+| Área | O que faz | Prova |
+|---|---|---|
+| Trainer no navegador | Pointer Lock cru, 9 famílias × 3 níveis, Flick e Tracking de diagnóstico, 5 temas, hitsounds | sessão real do dono (81 abates, 1000 Hz, relógio alinhado: 81 de 81 cliques dentro do alvo); robô (`npm run bot`) jogou os 27 cenários |
+| Análise contra o alvo | reação, antecipação, direção, overshoot, correções, tracking e switching | 116 testes com sessões sintéticas de propriedade conhecida |
+| Coach | leitura de cada sessão, chat e memória durável, 10 ferramentas | ponta a ponta no Sprite (~10 s e ~US$ 0,05 por leitura); escolheu o foco do gerador pelos números |
+| Adaptativo | Faísca com escada 2-para-1; o resultado é o equilíbrio | harness: escadas TS e Python idênticas teste a teste |
+| Gravador e gerador | `lakaim-recorder.exe` comandado pelo site, duelos e cenário gerado com raio adaptativo | gravador real nesta máquina e gravação sintética pelo caminho público inteiro |
+| Jogadores | código pessoal, pastas separadas, painel do dono, teto de 30 leituras por dia para convidados | dois jogadores no site público: isolamento total, 401 depois de revogar |
+| Gamificação | avaliação, Score e estrela, trilha, XP, ofensiva, missões, conquistas, liga por evolução, estrelas dos mapas gerados, âncora do KovaaK's | testes de `game.py` e das rotas; telas conferidas no navegador com dados do harness |
+| Sala e controles | sala 3D do tamanho da área dos alvos, tela cheia ao abrir o cenário, 2 teclas por ação | sala conferida na prévia e na arena; captura das teclas conferida |
+
+## O que falta (por prioridade)
+
+1. **Gravar uma partida real de Valorant** (janela sem borda, anotando a cor do
+   contorno) para calibrar a detecção. Até agora só houve gravação sintética e
+   a área de trabalho ([ADR 0004](adr/0004-partidas-gravadas-no-pc-comandadas-pelo-site.md)).
+2. **Teste humano** de três coisas:
+   - a avaliação completa com o mouse travado;
+   - a tela cheia automática;
+   - o Ctrl como tiro.
+   Navegadores automatizados recusam pointer lock e tela cheia ([ADR 0008](adr/0008-sala-tela-cheia-e-duas-teclas-por-acao.md)).
+3. **Distribuir o `lakaim-recorder.exe`** como release no GitHub. Hoje ele só
+   existe compilado nesta máquina (`recorder/target-win/`, fora do git).
+4. **Recalibrar a régua** quando houver jogadores reais ([ADR 0007](adr/0007-regua-provisoria-e-gamificacao-derivada.md)).
+5. Material da submissão da Hacksgiving: vídeo curto e texto.
+6. Depois da hackathon:
+   - kill feed (abate real em vez do proxy);
+   - o harness como ferramenta do agente;
+   - um Sprite por jogador;
+   - o card "antes × depois" para compartilhar;
+   - adaptativo nas outras 8 famílias.
+
+## Problemas conhecidos
+
+- **Harness com os simulados atuais** (com predição e tremor): na Faísca
+  adaptativa, iniciante e médio se sobrepõem. Por exemplo, a semente 5 do
+  iniciante assenta em 20,8°/s, acima do pior médio (13,6°/s). O teste de
+  regressão usa a fixture gravada com o modelo anterior e segue verde para a
+  paridade da escada. Ver [design-adaptativo](design-adaptativo.md).
+- **Algumas curvas da régua de tracking** têm degrau entre médio e bom: são só
+  4 pontos por curva.
+- **O "abate provável" das partidas** é um proxy: o inimigo some logo depois de
+  um tiro em cima dele.
+- **Dados antigos misturados**: a pasta do dono teve dados de um convidado antes
+  de existirem códigos pessoais. Eles foram movidos para `lakaim-data/lixeira/`
+  no Sprite.
+
+## Como publicar
+
+```powershell
+.\sprite\deploy.ps1 -Sprite lakaim-joao -Connection <id do connector> -OwnerName "<nome do dono>"
+fly deploy --app lakaim --remote-only --ha=false
+```
+
+O `deploy.ps1` compila o front, empacota o que o git conhece, acorda o Sprite,
+envia o pacote e recria o serviço, mantendo o venv e os dados.
+
+## Linha do tempo do desenvolvimento
+
+Tudo aconteceu em 24/11/2026, numa sessão longa com o Claude Code.
+
+| Etapa | Commit | O que entrou |
+|---|---|---|
+| 1. Plano | — | Hacksgiving exige agente num Sprite + connector. Escolha: aim trainer no navegador como demo, agente em Python com Claude, Machine para o site. |
+| 2. Trainer v0.1 | `375a5cc` | React/canvas com Pointer Lock cru; análise Python contra o alvo real, herdando a cinemática do aimscope; 12 testes. |
+| 3. Primeira sessão real | (no mesmo ciclo) | Expôs três erros de medida: reação (a mão ainda em movimento), antecipação (spawn previsível) e correções (eram reais, não ruído). Virou `trainer_version` 2 e 16 testes. |
+| 4. Agente no Sprite | `f63f2f0` | Connector Anthropic, Sprite `lakaim-joao`, coach com ferramentas e memória, Machine pública em modo repasse com código de acesso. |
+| 5. Catálogo e adaptativo | `ec0adc9` | 9 famílias próprias espelhando a Voltaic S5.5, aparência, hitsounds, robô que joga tudo (achou o bug das inversões), escada adaptativa na Faísca e harness. |
+| 6. Gerador das partidas | `ec0adc9` | Gravador Rust com detecção pelo contorno e API local, duelos, gerador com raio adaptativo e ferramentas do agente. O agente expôs um overshoot falso de 7,6°. |
+| 7. Deploy | `66321d3` | Acordar o Sprite antes do upload. Caminho público inteiro testado. |
+| 8. Um coach por jogador | `b6afae8`, `6f37dd8` | Um amigo via os dados do dono: códigos pessoais e pastas separadas; as rotas de admin vazavam na Machine (corrigido e testado). |
+| 9. Gamificação | `43e4b92` | Avaliação, Score e estrela, régua provisória dos benches com âncora no KovaaK's, trilha livre, hábito e liga por evolução. |
+| 10. Sala e controles | `bbeb2e4` | Sala 3D, tela cheia no clique que abre, 2 teclas por ação. |
+| 11. Documentação | (este commit) | ADRs 0001–0008, este arquivo e o README corrigido. |
+
+Erros de entendimento que mudaram o rumo, registrados para não repetir:
+
+- **"Cenários adaptativos" eram um gerador a partir das partidas.** A primeira
+  versão foi uma escada de dificuldade. A escada virou peça do gerador
+  ([ADR 0005](adr/0005-cenarios-como-especificacao-parametrica.md)).
+- **"Clonar os mapas da Voltaic" virou um catálogo próprio.** Ele espelha as
+  subcategorias, sem copiar cenários de terceiros.

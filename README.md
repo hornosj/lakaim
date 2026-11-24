@@ -9,6 +9,12 @@ cinemáticas (reamostragem, segmentação em bouts, SPARC, tremor) vêm do senso
 dele. O trainer no navegador, a análise contra o alvo real, a web e o agente
 são novos, feitos para a Hacksgiving 2026 da Fly.io.
 
+**Documentação:** [estado atual e linha do tempo](docs/estado-atual.md) ·
+[decisões de arquitetura (ADRs)](docs/adr/README.md) ·
+[gamificação](docs/design-gamificacao.md) ·
+[gerador de cenários](docs/design-gerador.md) ·
+[adaptativo](docs/design-adaptativo.md)
+
 ## Como funciona
 
 ```
@@ -26,10 +32,16 @@ navegador (aim trainer) ──▶ Fly Machine (site + repasse) ──Bearer─�
   coach escreve a leitura em segundo plano. O Claude chega pelo **connector
   Anthropic** do gateway: o Sprite não guarda chave nenhuma, e a política do
   connector só libera sprites com o label `lakaim`.
-- **O coach** (`lakaim.coach`) é um laço sobre a Messages API com ferramentas
-  que só leem números reais (`list_sessions`, `get_session`, `get_trials`,
-  `compare_sessions`) e uma memória durável (`read_memory`, `remember`). O
-  modelo redige; a medição é do sensor.
+- **O coach** (`lakaim.coach`) é um laço sobre a Messages API
+  (`claude-opus-5-5`, thinking adaptive) com ferramentas que só leem números
+  reais.
+  - Sessões: `list_sessions`, `get_session`, `get_trials`, `compare_sessions`.
+  - Partidas: `list_recordings`, `get_duels`.
+  - Progresso: `get_progress`.
+  - Uma ação: `generate_scenario`.
+  - Memória durável: `read_memory`, `remember`.
+
+  O modelo redige; a medição é do sensor.
 - **O servidor** (`lakaim.server`) tem dois modos: motor (no Sprite) e repasse
   (`LAKAIM_UPSTREAM` + `LAKAIM_UPSTREAM_TOKEN`, na Machine).
 
@@ -60,14 +72,14 @@ o Sprite.
 ### Machine pública (https://lakaim.fly.dev)
 
 O `Dockerfile` compila o front e roda o servidor em modo repasse. O `fly.toml`
-aponta `LAKAIM_UPSTREAM` para o Sprite, e a máquina dorme sem tráfego. Dois
-secrets:
+aponta `LAKAIM_UPSTREAM` para o Sprite, e a máquina dorme sem tráfego. Um
+secret só:
 
 - `LAKAIM_UPSTREAM_TOKEN`: o token da org de Sprites, INTEIRO
-  (`org/id/token-id/valor`); só a última parte dá 401.
-- `LAKAIM_ACCESS_CODE`: o código de acesso do site. Enquanto não houver contas,
-  todo visitante cai no mesmo Sprite, e sem o código qualquer um gastaria os
-  créditos do Claude e escreveria na memória do coach.
+  (`org/id/token-id/valor`). Mandar só a última parte dá 401.
+
+A Machine não guarda código de acesso: ela repassa o `x-lakaim-code` de cada
+pedido, e o Sprite decide quem é o jogador (ver "Jogadores" acima).
 
 ```powershell
 fly deploy --app lakaim --remote-only --ha=false
@@ -77,9 +89,11 @@ No Windows, mande os secrets por arquivo (`cmd /c "fly secrets import < arquivo"
 pelo pipe do PowerShell 5.1 o texto chega com BOM e o nome do primeiro secret
 é recusado.
 
-- `web/`: React + TypeScript. O trainer é um canvas com Pointer Lock
-  (`unadjustedMovement`, o count cru do mouse) lido por `pointerrawupdate`.
-  Câmera e alvos numa parede 3D (`src/trainer/world.ts`).
+- `web/`: React + TypeScript.
+  - O trainer é um canvas com Pointer Lock (`unadjustedMovement`, o count cru do mouse) lido por `pointerrawupdate`.
+  - Câmera e alvos ficam numa sala 3D do tamanho da área dos alvos (`src/trainer/world.ts`, `room.ts`).
+  - Tela cheia automática ao abrir um cenário.
+  - Duas teclas por ação na aba Controles (`src/trainer/keys.ts`).
 - `backend/`: Python. `lakaim.analyze` transforma a sessão (schema 1,
   `web/src/trainer/types.ts`) nas medidas; `lakaim.server` é o FastAPI.
 

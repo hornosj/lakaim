@@ -27,6 +27,19 @@ fases 2 a 5 continuam propostas.
   | bom | 33,7°/s | 30,7–36,3 | 70% |
   | elite | 47,5°/s | 46,9–50,4 | 73% |
 
+  > **Números do modelo antigo dos simulados.** Em 24/11 os simulados ganharam
+  > predição da velocidade do alvo e tremor de mão, para a régua da gamificação
+  > ([ADR 0007](adr/0007-regua-provisoria-e-gamificacao-derivada.md)). Com
+  > eles, os equilíbrios (medianas de 6 sementes) passaram a ser:
+  > - iniciante 12,7°/s (8,4–20,8);
+  > - médio 15,5°/s (13,6–22,2);
+  > - bom 54,3°/s (39,6–61,3);
+  > - elite 106,2°/s (71,5–123,7).
+  >
+  > Bom e elite seguem separados, mas **iniciante e médio se sobrepõem**. A
+  > fixture do teste (`tests/fixtures/faisca_harness.json`) continua sendo a do
+  > modelo antigo e prova a paridade da escada TS × Python, que não mudou.
+
   Os grupos não se sobrepõem, o sucesso fica perto dos 70,7% da teoria, e a
   escada do Python refaz as 24 do navegador **teste a teste** (0 divergências).
   Isso virou regressão: `tests/test_harness_parity.py` lê o fixture
