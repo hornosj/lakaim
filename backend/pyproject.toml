@@ -24,4 +24,4 @@ build-backend = "setuptools.build_meta"
 packages = ["lakaim"]
 
 [tool.setuptools.package-data]
-lakaim = ["*.json"]
+lakaim = ["*.json", "coach/*.json"]

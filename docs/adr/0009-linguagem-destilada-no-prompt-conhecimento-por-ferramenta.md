@@ -1,6 +1,6 @@
-# 0009 — A linguagem do coach é destilada no prompt; o conhecimento de mapas virá por ferramenta
+# 0009 — A linguagem do coach é destilada no prompt; o conhecimento de mapas vem por ferramenta
 
-Data: 2026-11-24 · Status: aceito; a parte da ferramenta ainda não existe
+Data: 2026-11-24 · Status: aceito; playbook e cartões implementados, falta o eval
 
 ## Contexto
 
@@ -55,3 +55,8 @@ Na ideia inicial há dois problemas de natureza diferente:
   cache.
 - O playbook é texto mantido à mão. Mudar o tom exige editar o arquivo e
   conferir com uma leitura real.
+
+## Implementação
+
+- Playbook: `coach/playbook.py`, ver [design-playbook](../design-playbook.md).
+- Cartões e `search_knowledge`: `coach/cards.json` e `coach/knowledge.py`, ver [design-conhecimento](../design-conhecimento.md).

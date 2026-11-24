@@ -250,6 +250,15 @@ def remember(store: Store, note: str) -> dict:
     return {"saved": store.add_note(note)}
 
 
+
+def search_knowledge(store: Store, query: str = "", kind: str | None = None, family: str | None = None,
+                     measure: str | None = None, limit: int = 4) -> dict:
+    """Os cartões curados: que cenário cura que fraqueza e como conduzir o treino.
+    Não depende do jogador (o `store` só existe pela assinatura comum)."""
+    from . import knowledge
+
+    return knowledge.search(query, kind=kind, family=family, measure=measure, limit=limit)
+
 # --------------------------------------------------------------- schemas
 
 
@@ -336,6 +345,25 @@ TOOLS: list[dict] = [
         "input_schema": _schema({}, []),
     },
     {
+        "name": "search_knowledge",
+        "description": "Busca nos cartões de conhecimento curados (com fonte e data): o que cada cenário do "
+        "Lakaim treina e seus equivalentes no KovaaK's, que cenário cura cada fraqueza (com a dica de mão e a "
+        "medida a conferir) e como conduzir o treino (subir de nível, platô, descanso, sensibilidade). "
+        "Consulte ANTES de prescrever um cenário. Pesquise pela fraqueza que os números mostram (ex.: "
+        "'overshoot alvos longos', 'atraso ao realinhar') ou filtre por medida/família. Diz COMO treinar; "
+        "nunca é fonte de número do jogador.",
+        "input_schema": _schema(
+            {
+                "query": {"type": "string", "description": "a fraqueza, a pergunta ou o termo (pode ser o da comunidade)"},
+                "kind": {"type": "string", "enum": ["cenario", "fraqueza", "metodo"]},
+                "family": {"type": "string", "description": "família do catálogo (ex.: 'grade', 'vespa'), 'flick', 'tracking' ou 'gerado'"},
+                "measure": {"type": "string", "description": "nome exato da medida (ex.: 'overshoot_deg', 'reversal_lag_ms', 'switch_ms')"},
+                "limit": {"type": "integer", "description": "quantos cartões (1 a 6, padrão 4)"},
+            },
+            [],
+        ),
+    },
+    {
         "name": "read_memory",
         "description": "Lê as notas duráveis que você guardou sobre este jogador em conversas anteriores.",
         "input_schema": _schema({}, []),
@@ -357,6 +385,7 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "get_duels": get_duels,
     "generate_scenario": generate_scenario,
     "get_progress": get_progress,
+    "search_knowledge": search_knowledge,
     "read_memory": read_memory,
     "remember": remember,
 }

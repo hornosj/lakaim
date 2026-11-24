@@ -1,0 +1,589 @@
+{
+  "version": "2026-11-24",
+  "about": "Cartões de conhecimento do coach: o que cada cenário treina, que cenário cura cada fraqueza e como conduzir o treino. Conteúdo destilado e reescrito das fontes (nunca copiado). Os números do jogador NUNCA vêm daqui: vêm das ferramentas de medida.",
+  "sources": {
+    "lakaim-catalogo": {"title": "Catálogo de cenários do Lakaim (web/src/trainer/catalog.ts)", "url": null},
+    "lakaim-medidas": {"title": "Medidas do Lakaim (backend/lakaim/trials.py, spec_analysis.py)", "url": null},
+    "lakaim-trilha": {"title": "Regras da trilha e da régua do Lakaim (backend/lakaim/game.py)", "url": null},
+    "lakaim-gerador": {"title": "Gerador de cenários das partidas (docs/design-gerador.md)", "url": null},
+    "voltaic-bench": {"title": "Voltaic: benchmarks do KovaaK's", "url": "https://docs.google.com/document/d/1vHiQRZMBJlmI69-SgHm3i0eS5ALfq2hEu-ZPyvC6ycE/mobilebasic"},
+    "voltaic-rotinas": {"title": "Voltaic: rotinas fundamentais", "url": "https://docs.google.com/document/d/1BPiDxbaqQVxInKwFfdr_AJdJDYVGKbUBGHJDKOeUy-Q/mobilebasic"},
+    "vdim": {"title": "Voltaic Daily Improvement Method (feito pela comunidade, não oficial)", "url": "https://docs.google.com/document/u/0/d/1vtimJhaK-SEPdThND85qAfotWKp66RyJa9MJ8XiPEyw/mobilebasic"},
+    "aimlabs-plato": {"title": "Aimlabs: quando o treino de mira chega num platô", "url": "https://aimlabs.com/articles/aimlabs/when-your-aim-training-hits-a-plateau/"},
+    "aimlabs-descanso": {"title": "Aimlabs: descanso é parte da rotina", "url": "https://aimlabs.com/articles/aimlabs/rest-is-part-of-the-aim-training-routine/"},
+    "1hp-pratica": {"title": "1HP: prática distribuída e massiva no treino de mira", "url": "https://1-hp.org/blog/hpforgamers/aim-training-for-gamers-how-to-optimize-your-training-part-2/"},
+    "wulf-2010": {"title": "Wulf et al. (2010): foco externo e frequência do feedback", "url": "https://www.frontiersin.org/articles/10.3389/fpsyg.2010.00190/full"},
+    "wulf-revisao": {"title": "Wulf: revisão sobre foco de atenção e aprendizagem motora", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3153799"},
+    "challenge-point": {"title": "Guadagnoli e Lee (2004): Challenge Point, J. Motor Behavior 36(2)", "url": "https://en.wikipedia.org/wiki/Challenge_point_framework"}
+  },
+  "cards": [
+    {
+      "id": "cenario:faisca",
+      "kind": "cenario",
+      "title": "Faísca: clicking dinâmico (alvo em strafe)",
+      "families": ["faisca"],
+      "measures": ["time_to_kill_ms", "reaction_ms", "direction_error_deg", "anticipated"],
+      "tags": ["clicking", "dinamico", "strafe", "alvo que muda de lado", "click timing", "pasu", "popcorn", "domiclick"],
+      "body": "Um alvo só, fazendo strafe e invertendo de lado. Treina chegar num alvo em movimento e clicar no instante em que a mira está em cima, inclusive logo depois da inversão. É o clicking mais parecido com um inimigo trocando de lado no jogo. Erros comuns: clicar atrasado depois da inversão (a mira fica para trás), e clicar em rajada torcendo para acertar.",
+      "progress": "Os níveis encolhem o alvo e aceleram o strafe. Tem modo adaptativo: a escada acha a velocidade em que o jogador acerta ~70%.",
+      "kovaaks": ["Pasu", "Popcorn", "domiClick"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:grade",
+      "kind": "cenario",
+      "title": "Grade: clicking estático (3 alvos parados)",
+      "families": ["grade"],
+      "measures": ["overshoot_deg", "corrections", "primary_end_error_deg", "efficiency", "overshoot_past_edge", "undershoot", "time_to_kill_ms"],
+      "tags": ["clicking", "estatico", "flick", "precisao", "alvos parados", "1w4ts", "ww5t", "static"],
+      "body": "Três alvos parados na parede; cada abate faz nascer outro. É o flick puro: sem movimento do alvo, tudo o que sobra é o movimento da mão. É o ÚNICO cenário do catálogo que mede overshoot, correções e eficiência alvo a alvo, por isso é o laboratório para quem passa do alvo ou serpenteia até ele. Erros comuns: sair rápido demais e passar do alvo, corrigir três vezes, clicar antes de a mira parar.",
+      "progress": "Os níveis só encolhem o alvo. Para curar overshoot, o nível certo é aquele em que dá para PARAR em cima; velocidade vem depois.",
+      "kovaaks": ["1w4ts", "ww5t"],
+      "sources": ["lakaim-catalogo", "lakaim-medidas", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:trilho",
+      "kind": "cenario",
+      "title": "Trilho: clicking linear (alvos em linha reta)",
+      "families": ["trilho"],
+      "measures": ["time_to_kill_ms", "reaction_ms", "direction_error_deg"],
+      "tags": ["clicking", "linear", "trajetoria previsivel", "ler a trajetoria", "clicar na frente", "frogtagon", "floating heads"],
+      "body": "Dois alvos andando em linha reta e quicando nas bordas. A trajetória é previsível, então treina LER o movimento e clicar onde o alvo vai estar, em vez de perseguir. Erro comum: correr atrás do alvo e chegar sempre um pouco atrasado, quando dava para esperar na trajetória.",
+      "progress": "Os níveis encolhem o alvo e aceleram a linha.",
+      "kovaaks": ["Frogtagon", "Floating Heads"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:fio",
+      "kind": "cenario",
+      "title": "Fio: tracking preciso (alvo pequeno em curvas suaves)",
+      "families": ["fio"],
+      "measures": ["error_deg", "lead_deg", "tempo_na_mira"],
+      "tags": ["tracking", "preciso", "suavidade", "smoothness", "alvo pequeno", "curvas suaves", "pgt", "snake track"],
+      "body": "Um alvo pequeno em curvas suaves; segure o clique e não saia de cima. Treina suavidade e precisão de tracking: o movimento tem que ser contínuo, sem trancos. Erros comuns: ficar atrás do alvo nas curvas, dar trancos para alcançá-lo, soltar o clique sem querer.",
+      "progress": "Os níveis encolhem o alvo, aceleram e fecham as curvas. Para quem tem tracking tremido ou com trancos, comece no novato mesmo que pareça fácil.",
+      "kovaaks": ["PGT", "Snake Track"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:vespa",
+      "kind": "cenario",
+      "title": "Vespa: tracking reativo (muda de direção de repente)",
+      "families": ["vespa"],
+      "measures": ["reversal_lag_ms", "error_deg", "lead_deg", "tempo_na_mira"],
+      "tags": ["tracking", "reativo", "reatividade", "mudanca de direcao", "realinhar", "erratico", "aether", "air angelic", "ground"],
+      "body": "Um alvo que muda de direção sem aviso. Treina reagir à virada e realinhar rápido, que é o tracking de um inimigo que dá ADAD. Erros comuns: tentar prever a próxima direção (e errar o lado), mão tensa que demora a mudar de sentido.",
+      "progress": "Os níveis encolhem o alvo, aceleram e encurtam o tempo entre as viradas.",
+      "kovaaks": ["Aether", "Air Angelic", "Ground"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:orbita",
+      "kind": "cenario",
+      "title": "Órbita: tracking de controle (alvo grande, parede inteira)",
+      "families": ["orbita"],
+      "measures": ["error_deg", "lead_deg", "tempo_na_mira"],
+      "tags": ["tracking", "controle", "braco", "movimento grande", "ritmo", "raw control", "controlsphere"],
+      "body": "Um alvo grande que percorre a parede inteira em curvas. Treina controle de movimentos grandes, de braço, mantendo o ritmo. Erros comuns: fazer o movimento grande só com o pulso e perder o alvo na curva, ficar atrás porque a mão parou para 'ajustar'.",
+      "progress": "Os níveis encolhem o alvo e aceleram.",
+      "kovaaks": ["Raw Control", "Controlsphere"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:relampago",
+      "kind": "cenario",
+      "title": "Relâmpago: switching de velocidade (3 alvos parados)",
+      "families": ["relampago"],
+      "measures": ["switch_ms", "time_to_kill_ms", "aproveitamento"],
+      "tags": ["switching", "target switching", "velocidade", "trocar de alvo", "alvos parados", "dotts", "voxts", "eddiets"],
+      "body": "Três alvos parados que morrem com a mira em cima segurando o clique. Treina trocar de alvo rápido e chegar estável no próximo. Erros comuns: parar e procurar o próximo alvo só depois do abate, chegar no próximo passando do ponto.",
+      "progress": "Os níveis encolhem o alvo (e a vida sobe um pouco).",
+      "kovaaks": ["DotTS", "voxTS", "EddieTS"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:esquiva",
+      "kind": "cenario",
+      "title": "Esquiva: switching evasivo (alvos em zigue-zague)",
+      "families": ["esquiva"],
+      "measures": ["switch_ms", "time_to_kill_ms", "aproveitamento"],
+      "tags": ["switching", "evasivo", "zigue-zague", "erratico", "trocar de alvo em movimento", "avasivets", "flyts"],
+      "body": "Três alvos fugindo em zigue-zague; segure até morrer e passe ao próximo. Junta tracking reativo com troca de alvo. Erros comuns: largar o alvo quando ele vira, segurar o clique com a mira fora dele.",
+      "progress": "Os níveis encolhem o alvo, aceleram e deixam as viradas mais curtas.",
+      "kovaaks": ["AvasiveTS", "FlyTS"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:ricochete",
+      "kind": "cenario",
+      "title": "Ricochete: switching de estabilidade (alvos quicando em linha reta)",
+      "families": ["ricochete"],
+      "measures": ["aproveitamento", "switch_ms", "time_to_kill_ms"],
+      "tags": ["switching", "estabilidade", "linear", "trajetoria previsivel", "segurar estavel", "controlts", "penta bounce"],
+      "body": "Três alvos quicando em linha reta. A trajetória é previsível, então o desafio é ficar ESTÁVEL em cima enquanto segura e trocar sem tremer. Erros comuns: segurar com a mira oscilando na borda do alvo, trocar cedo demais e deixar o alvo vivo.",
+      "progress": "Os níveis encolhem o alvo e aceleram.",
+      "kovaaks": ["ControlTS", "Penta Bounce"],
+      "sources": ["lakaim-catalogo", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:flick",
+      "kind": "cenario",
+      "title": "Flick de diagnóstico do Lakaim",
+      "families": ["flick"],
+      "measures": ["reaction_ms", "anticipated", "direction_error_deg", "overshoot_deg", "primary_end_error_deg", "corrections", "efficiency", "time_to_kill_ms"],
+      "tags": ["diagnostico", "flick", "raio-x", "por distancia", "perto medio longe"],
+      "body": "Um alvo por vez nascendo numa direção sorteada a partir da mira (versão 2 em diante). Mede o mecanismo inteiro do flick, separado por distância (perto, médio, longe). Serve para DIAGNOSTICAR e para conferir se um foco funcionou, não para o treino diário. Sessões da versão 1 nasciam num retângulo fixo e premiavam o chute: não compare antecipação entre as versões.",
+      "progress": "Repita de tempos em tempos (por exemplo, uma vez por semana) para ver a tendência das medidas.",
+      "kovaaks": [],
+      "sources": ["lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:tracking",
+      "kind": "cenario",
+      "title": "Tracking de diagnóstico do Lakaim",
+      "families": ["tracking"],
+      "measures": ["error_deg", "lead_deg", "reversal_lag_ms", "tempo_na_mira"],
+      "tags": ["diagnostico", "tracking", "raio-x", "inversao"],
+      "body": "Um alvo que vai e volta mudando de direção. Mede erro médio, se a mira anda à frente ou atrás do alvo e o atraso ao realinhar depois de cada inversão. Serve para diagnosticar o tipo de problema de tracking antes de escolher entre Fio, Vespa e Órbita.",
+      "progress": "Repita de tempos em tempos para ver a tendência.",
+      "kovaaks": [],
+      "sources": ["lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:faisca-adaptativo",
+      "kind": "cenario",
+      "title": "Faísca adaptativa (escada de dificuldade)",
+      "families": ["faisca"],
+      "measures": ["equilibrium"],
+      "tags": ["adaptativo", "escada", "equilibrio", "dificuldade automatica", "ponto certo"],
+      "body": "A escada ajusta a velocidade do strafe alvo a alvo: duas vitórias seguidas deixam mais difícil, uma derrota deixa mais fácil. O jogador acaba acertando ~70% POR CONSTRUÇÃO; o resultado é o equilíbrio (velocidade em que estabiliza). É treino sempre no ponto certo de dificuldade, bom para quem não sabe que nível escolher ou para quem estagnou no nível fixo. Não compare o equilíbrio com o placar da Faísca fixa.",
+      "progress": "Equilíbrio maior entre sessões adaptativas = evolução. Se a escada não convergiu, falta sessão, não há número.",
+      "kovaaks": [],
+      "sources": ["lakaim-catalogo", "challenge-point"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "cenario:gerado",
+      "kind": "cenario",
+      "title": "Cenários gerados das partidas de Valorant",
+      "families": ["gerado"],
+      "measures": ["reach_ms", "first_shot_on_body", "head_offset_pitch", "overshoot_deg", "equilibrium"],
+      "tags": ["gerado", "partida", "valorant", "duelos", "transferencia", "jogo real", "cabeca", "mapa gerado"],
+      "body": "Criado pelo coach a partir dos duelos de uma partida gravada: os alvos nascem nos ângulos em que os inimigos apareceram, com o movimento deles, e o tamanho do alvo encolhe até a cabeça real (raio de equilíbrio). É o cenário mais próximo do jogo do jogador e o que mais transfere. O foco é escolhido pelos duelos: 'lentos', 'primeiro_tiro', 'overshoot' ou 'todos'.",
+      "progress": "As estrelas do mapa sobem conforme o raio de equilíbrio se aproxima da cabeça real.",
+      "kovaaks": [],
+      "sources": ["lakaim-gerador"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:overshoot",
+      "kind": "fraqueza",
+      "title": "Passa do alvo (overshoot, overflick)",
+      "families": ["grade", "flick", "faisca"],
+      "measures": ["overshoot_deg", "overshoot_past_edge"],
+      "tags": ["overshoot", "overflick", "passar do alvo", "passou da borda", "frear", "parar no alvo"],
+      "body": "Sinal: overshoot alto e taxa 'passou da borda' alta, principalmente se cresce muito nos alvos longos. A mão acelera bem mas não freia: a velocidade continua no fim do movimento. Dica de mão (foco no efeito): 'pouse a mira no alvo como se ele fosse frágil'; a velocidade sai no começo e morre no fim.",
+      "recommend": [
+        {"scenario": "grade", "why": "alvos parados isolam a frenagem e é o único cenário que mede overshoot alvo a alvo"},
+        {"scenario": "flick", "why": "conferir depois, por distância, se o overshoot caiu nos alvos longos"}
+      ],
+      "check": "overshoot e 'passou da borda' caem; as correções não devem subir (se subirem, ele passou a frear cedo demais).",
+      "sources": ["lakaim-medidas", "wulf-revisao"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:correcoes",
+      "kind": "fraqueza",
+      "title": "Muitas correções, fica curto (underflick, serpentear)",
+      "families": ["grade", "flick"],
+      "measures": ["corrections", "undershoot", "primary_end_error_deg", "efficiency"],
+      "tags": ["correcoes", "micro-ajustes", "microajuste", "underflick", "ficar curto", "serpentear", "flick incompleto"],
+      "body": "Sinal: correções medianas em 2 ou mais, taxa 'ficou curto' alta, erro ao fim do flick grande, eficiência baixa. O primeiro movimento não resolve e a mira 'pesca' o alvo em vários ajustes. Dica de mão: um primeiro movimento decidido, mesmo que pare um pouco curto, e UMA correção limpa.",
+      "recommend": [
+        {"scenario": "grade", "why": "mede correções e 'ficou curto' alvo a alvo"},
+        {"scenario": "relampago", "why": "trocar de alvo obriga a chegar de uma vez no próximo"}
+      ],
+      "check": "correções perto de 1 e erro ao fim do flick menor, sem o overshoot subir.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:antecipacao",
+      "kind": "fraqueza",
+      "title": "Chuta antes de ver o alvo (antecipação alta)",
+      "families": ["flick", "grade", "faisca"],
+      "measures": ["anticipated", "wrong_direction", "direction_error_deg"],
+      "tags": ["antecipacao", "chutar", "chute", "prever", "adivinhar", "aposta", "sair antes"],
+      "body": "Sinal: taxa de antecipação alta (movimentos que começam antes de 100 ms, rápido demais para ter visto). Quase sempre vem junto com erro de direção. É aposta: em spawn sorteado sai para o lado errado. Dica de mão: espere ver o alvo; a reação honesta fica mais rápida com o tempo, o chute não. Atenção: sessões antigas do Flick (versão 1) premiavam o chute pelo spawn previsível.",
+      "recommend": [
+        {"scenario": "grade", "why": "alvos parados em posições variadas; dá para treinar esperar ver sem pressa"},
+        {"scenario": "flick", "why": "o spawn sorteado (versão 2) mostra se a aposta caiu"}
+      ],
+      "check": "antecipação cai e o erro de direção cai junto; a reação pode subir um pouco no começo, e isso é esperado.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:direcao",
+      "kind": "fraqueza",
+      "title": "Sai na direção errada (erro de direção)",
+      "families": ["grade", "faisca", "flick"],
+      "measures": ["direction_error_deg", "wrong_direction"],
+      "tags": ["direcao errada", "erro de direcao", "sair torto", "mao antes do olho"],
+      "body": "Sinal: erro de direção acima de ~10° ou taxa 'direção errada' alta. A mão sai antes de os olhos localizarem o alvo. Se a antecipação também está alta, a causa é o chute (ver o cartão de antecipação). Dica de mão: os olhos vão no alvo primeiro, a mão segue os olhos.",
+      "recommend": [
+        {"scenario": "grade", "why": "flick puro em alvos parados"},
+        {"scenario": "faisca", "why": "depois, com o alvo em movimento"}
+      ],
+      "check": "erro de direção abaixo de 10° e 'direção errada' perto de zero.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:reacao",
+      "kind": "fraqueza",
+      "title": "Reação lenta",
+      "families": ["faisca", "relampago", "flick"],
+      "measures": ["reaction_ms"],
+      "tags": ["reacao", "reflexo", "tempo de reacao", "lento para comecar"],
+      "body": "Sinal: reação acima de ~250 ms (200–250 é normal, abaixo de ~180 é rápido). A reação melhora menos com treino que a precisão: antes de atacar, confira se não é cansaço do dia e se o problema não está na chegada (correções), que costuma custar mais. Nunca 'melhore' a reação chutando. Dica: olhar relaxado no centro, sem caçar o alvo antes de ele aparecer.",
+      "recommend": [
+        {"scenario": "faisca", "why": "alvo que muda de lado pede reação a cada inversão"},
+        {"scenario": "relampago", "why": "várias decisões rápidas por minuto"}
+      ],
+      "check": "reação cai SEM a antecipação subir.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:tempo-ate-abate",
+      "kind": "fraqueza",
+      "title": "Demora para matar mesmo com boa precisão (clicking)",
+      "families": ["faisca", "grade", "trilho"],
+      "measures": ["time_to_kill_ms"],
+      "tags": ["tempo ate o abate", "hesitar", "demora para clicar", "confirmar demais", "lento"],
+      "body": "Sinal: tempo até o abate alto com acerto bom. Antes de prescrever, DECOMPONHA: reação + chegada (correções) + o tempo parado em cima antes do clique. Se reação e correções estão boas, sobra hesitação: o jogador confirma demais antes de clicar. Dica: clique quando a mira chega e para, sem a segunda 'conferida'.",
+      "recommend": [
+        {"scenario": "grade", "why": "mostra se o tempo vai nas correções ou na hesitação"},
+        {"scenario": "faisca-adaptativo", "why": "a escada pune a demora (teste de 2 s) sem punir o acerto"}
+      ],
+      "check": "tempo até o abate cai com o acerto estável.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:tracking-atras",
+      "kind": "fraqueza",
+      "title": "Fica atrás do alvo no tracking",
+      "families": ["fio", "orbita", "tracking"],
+      "measures": ["lead_deg", "error_deg", "tempo_na_mira"],
+      "tags": ["atras do alvo", "lag", "perseguir", "seguir atrasado", "tracking atrasado"],
+      "body": "Sinal: à frente/atrás negativo (a mira anda atrás) com erro médio alto. O jogador persegue o alvo em vez de acompanhá-lo. Dica de mão: olhe para o alvo, não para a mira, e mantenha a mira 'colada' no centro dele.",
+      "recommend": [
+        {"scenario": "fio", "why": "curvas suaves e previsíveis: dá para aprender a andar junto"},
+        {"scenario": "orbita", "why": "se o atraso aparece nos movimentos grandes (braço)"}
+      ],
+      "check": "à frente/atrás perto de zero e tempo na mira sobe.",
+      "sources": ["lakaim-medidas", "wulf-revisao"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:tracking-a-frente",
+      "kind": "fraqueza",
+      "title": "Adianta demais no tracking (passa à frente)",
+      "families": ["vespa", "fio", "tracking"],
+      "measures": ["lead_deg", "error_deg"],
+      "tags": ["a frente do alvo", "adiantar", "prever a trajetoria", "overtrack"],
+      "body": "Sinal: à frente/atrás positivo e alto. A mão prevê a trajetória e passa do alvo, e nas viradas fica do lado errado. Dica de mão: cole no centro do alvo e reaja ao que ele faz, não ao que você imagina que ele vai fazer.",
+      "recommend": [
+        {"scenario": "vespa", "why": "as viradas de repente punem quem prevê"},
+        {"scenario": "fio", "why": "para treinar andar junto sem adiantar"}
+      ],
+      "check": "à frente/atrás cai para perto de zero sem virar negativo.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:suavidade",
+      "kind": "fraqueza",
+      "title": "Tracking tremido ou com trancos (suavidade)",
+      "families": ["fio", "orbita", "tracking"],
+      "measures": ["error_deg", "tempo_na_mira"],
+      "tags": ["suavidade", "smoothness", "tremido", "trancos", "tremor", "mao tensa", "pegada"],
+      "body": "Sinal: erro médio alto e tempo na mira baixo mesmo com à frente/atrás perto de zero: a mira oscila em volta do alvo. Costuma ser tensão na mão ou pegada apertada. Aqui a dica de corpo é a exceção que vale: 'solte a pegada', 'ombro relaxado'. Depois, foco no efeito: um movimento contínuo, sem parar para ajustar.",
+      "recommend": [
+        {"scenario": "fio", "why": "alvo pequeno e curvas suaves denunciam cada tranco"},
+        {"scenario": "orbita", "why": "se os trancos aparecem nos movimentos grandes"}
+      ],
+      "check": "erro médio cai e tempo na mira sobe.",
+      "sources": ["lakaim-medidas", "wulf-revisao"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:realinhar",
+      "kind": "fraqueza",
+      "title": "Demora a realinhar quando o alvo vira (reatividade)",
+      "families": ["vespa", "esquiva", "tracking"],
+      "measures": ["reversal_lag_ms", "realinhamentos_perdidos"],
+      "tags": ["realinhar", "reatividade", "virada", "inversao", "adad", "mudanca de direcao"],
+      "body": "Sinal: atraso ao realinhar alto (acima de ~350 ms é realinhamento perdido). A mão demora a mudar de sentido, muitas vezes porque está tensa ou seguindo a trajetória imaginada. Dica de mão: mão solta para reagir à virada; não siga a trajetória que você imagina.",
+      "recommend": [
+        {"scenario": "vespa", "why": "viradas de repente, uma atrás da outra"},
+        {"scenario": "esquiva", "why": "a mesma reatividade, com troca de alvo"}
+      ],
+      "check": "atraso ao realinhar cai e menos realinhamentos perdidos.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:troca-lenta",
+      "kind": "fraqueza",
+      "title": "Troca de alvo lenta (switching)",
+      "families": ["relampago", "esquiva", "ricochete"],
+      "measures": ["switch_ms", "time_to_kill_ms"],
+      "tags": ["troca lenta", "target switching", "trocar de alvo", "procurar o proximo", "switch"],
+      "body": "Sinal: tempo de troca alto (do abate até começar a tirar vida do próximo). O jogador só procura o próximo alvo depois que o atual morre. Dica de mão: o olho já procura o próximo enquanto o atual está morrendo; a mão vai junto no instante do abate.",
+      "recommend": [
+        {"scenario": "relampago", "why": "alvos parados isolam a troca"},
+        {"scenario": "esquiva", "why": "depois, com os alvos fugindo"}
+      ],
+      "check": "tempo de troca cai sem o aproveitamento cair.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:aproveitamento",
+      "kind": "fraqueza",
+      "title": "Segura o clique fora do alvo (aproveitamento baixo)",
+      "families": ["ricochete", "esquiva", "relampago"],
+      "measures": ["aproveitamento"],
+      "tags": ["aproveitamento", "segurar fora", "estabilidade", "spray fora", "segurar o clique"],
+      "body": "Sinal: aproveitamento baixo (boa parte do tempo segurando o clique com a mira fora de um alvo). Falta estabilidade em cima do alvo ou o jogador segura o clique durante a troca. Dica: segure só com a mira em cima; na troca, a mira chega primeiro.",
+      "recommend": [
+        {"scenario": "ricochete", "why": "trajetória previsível: dá para focar em ficar estável em cima"},
+        {"scenario": "esquiva", "why": "depois, com os alvos imprevisíveis"}
+      ],
+      "check": "aproveitamento sobe com o tempo até o abate estável ou menor.",
+      "sources": ["lakaim-medidas"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:mira-baixa",
+      "kind": "fraqueza",
+      "title": "Mira baixa e primeiro tiro no corpo (partidas)",
+      "families": ["gerado"],
+      "measures": ["head_offset_pitch", "first_shot_on_body"],
+      "tags": ["crosshair placement", "mira baixa", "posicionamento de mira", "altura da cabeca", "primeiro tiro", "valorant"],
+      "body": "Sinal: nos duelos, a cabeça costuma ficar acima da mira (altura da cabeça em relação à mira positiva) e o primeiro tiro sai pouco no corpo. É o erro mais comum: a mira anda na altura do chão ou do peito. Dica: a mira anda na altura da cabeça e nos ângulos onde o inimigo aparece, ANTES de ele aparecer. Isso se corrige no jogo, e o cenário gerado treina os ângulos reais.",
+      "recommend": [
+        {"scenario": "gerado:primeiro_tiro", "why": "alvos nos ângulos dos duelos, focado nos primeiros tiros fora do corpo"}
+      ],
+      "check": "na próxima partida gravada, a altura da cabeça em relação à mira perto de zero e mais primeiros tiros no corpo.",
+      "sources": ["lakaim-gerador"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:chegada-lenta-partida",
+      "kind": "fraqueza",
+      "title": "A mira demora a chegar na cabeça (partidas)",
+      "families": ["gerado"],
+      "measures": ["reach_ms", "flick_deg"],
+      "tags": ["chegada lenta", "lento no duelo", "demora a mirar", "valorant", "flick no jogo"],
+      "body": "Sinal: tempo até a mira chegar na cabeça alto nos duelos. Veja se os flicks eram longos (posicionamento de mira ruim) ou curtos e mesmo assim lentos (mecânica). Se eram longos, o primeiro remédio é o posicionamento, não a mão.",
+      "recommend": [
+        {"scenario": "gerado:lentos", "why": "treina exatamente os ângulos dos duelos em que a mira demorou"},
+        {"scenario": "faisca", "why": "se o problema for chegar em alvo que se move"}
+      ],
+      "check": "na próxima partida gravada, o tempo até a cabeça cai.",
+      "sources": ["lakaim-gerador"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "fraqueza:overshoot-partida",
+      "kind": "fraqueza",
+      "title": "Passa da cabeça nos duelos (partidas)",
+      "families": ["gerado", "grade"],
+      "measures": ["overshoot_deg"],
+      "tags": ["overshoot", "overflick", "passar da cabeca", "valorant"],
+      "body": "Sinal: overshoot alto nos duelos, medido contra a cabeça daquele instante. Mesmo remédio do overshoot do trainer, nos ângulos reais. Dica: pouse a mira na cabeça; a velocidade sai no começo e morre no fim.",
+      "recommend": [
+        {"scenario": "gerado:overshoot", "why": "os ângulos e o movimento dos inimigos daquela partida"},
+        {"scenario": "grade", "why": "para isolar a frenagem em alvos parados"}
+      ],
+      "check": "overshoot dos duelos cai na próxima partida gravada.",
+      "sources": ["lakaim-gerador", "lakaim-medidas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:subir-de-nivel",
+      "kind": "metodo",
+      "title": "Quando subir ou descer de nível",
+      "families": [],
+      "measures": ["energy"],
+      "tags": ["subir de nivel", "descer de nivel", "progressao", "prova", "licao", "coroa", "nivel recomendado"],
+      "body": "No Lakaim, o nível recomendado sai da energia da habilidade: abaixo de 400 é novato, abaixo de 700 intermediário, a partir de 700 avançado. A prova libera depois de 3 lições e coroa quando a energia se mantém ou sobe. Na prática: suba quando o nível ficou confortável (acertando bem acima do ponto de desafio, sessão após sessão); desça sem drama quando está afundando, porque descer é estratégia, não derrota.",
+      "recommend": [],
+      "check": "",
+      "sources": ["lakaim-trilha", "challenge-point"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:ponto-de-desafio",
+      "kind": "metodo",
+      "title": "Dificuldade no ponto certo (~70%)",
+      "families": ["faisca"],
+      "measures": [],
+      "tags": ["dificuldade", "desafio", "challenge point", "70%", "frustracao", "facil demais"],
+      "body": "Aprende-se mais quando a tarefa é desconfortável sem ser frustrante. Fácil demais vira repetição; difícil demais vira ruído. Um alvo de referência é acertar perto de 70%. O modo adaptativo faz isso sozinho; nos níveis fixos, use o acerto e a sensação do jogador para ajustar.",
+      "recommend": [
+        {"scenario": "faisca-adaptativo", "why": "a escada mantém o jogador perto de 70% de acerto por construção"}
+      ],
+      "check": "",
+      "sources": ["challenge-point", "aimlabs-plato"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:prova-nao-e-treino",
+      "kind": "metodo",
+      "title": "Benchmark e avaliação são prova, não treino",
+      "families": [],
+      "measures": [],
+      "tags": ["benchmark", "avaliacao", "prova", "grind", "repetir benchmark", "score"],
+      "body": "Os benchmarks (e a avaliação do Lakaim) medem; o aprendizado acontece nos cenários de treino. Repetir a prova o dia inteiro atrás de score cansa, pode machucar e ensina pouco. Use a prova de tempos em tempos para medir, e o resto do tempo no foco da semana.",
+      "recommend": [],
+      "check": "",
+      "sources": ["voltaic-bench", "voltaic-rotinas"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:plato",
+      "kind": "metodo",
+      "title": "Platô: uma habilidade fraca puxando o resto",
+      "families": [],
+      "measures": ["energy"],
+      "tags": ["plato", "estagnado", "nao saio do lugar", "parado", "nao evoluo", "frustrado"],
+      "body": "Um platô raramente é o limite do jogador: quase sempre uma habilidade fraca segura o resto (no Lakaim, o Score é média harmônica, então a mais fraca pesa muito). Antes de mudar tudo: olhe a tendência de várias sessões, ache a habilidade mais fraca e treine com propósito nela. Desempenho do dia oscila; aprendizado aparece ao longo das semanas.",
+      "recommend": [
+        {"scenario": "flick", "why": "um diagnóstico novo mostra o que mudou desde o último"}
+      ],
+      "check": "",
+      "sources": ["aimlabs-plato", "lakaim-trilha"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:descanso",
+      "kind": "metodo",
+      "title": "Cansaço, descanso e dor",
+      "families": [],
+      "measures": ["fatigue"],
+      "tags": ["cansaco", "descanso", "fadiga", "dor no pulso", "lesao", "pausa", "parar"],
+      "body": "Sinais de cansaço: aquecimento ruim, reação mais lenta que o normal, mira 'pesada'. Nesses dias o melhor treino é parar: descansar consolida o que foi treinado. O Lakaim avisa o cansaço do dia e tem metas diárias curtas (10, 20 ou 30 minutos). Dor no pulso, na mão ou no antebraço: parar e, se continuar, procurar um profissional de saúde. O coach não diagnostica lesão.",
+      "recommend": [],
+      "check": "",
+      "sources": ["aimlabs-descanso", "lakaim-trilha", "voltaic-bench"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:sessao-do-dia",
+      "kind": "metodo",
+      "title": "Como montar a sessão do dia",
+      "families": [],
+      "measures": [],
+      "tags": ["rotina", "sessao", "aquecimento", "quanto tempo", "plano do dia", "playlist"],
+      "body": "Sessão curta e focada rende mais que maratona: treino distribuído em vários dias vence o mesmo tempo num dia só. Um formato simples: aquecer num cenário fácil, gastar a maior parte no foco principal da semana, terminar com um cenário de outra subcategoria. Qualidade de cada repetição importa mais que o volume.",
+      "recommend": [],
+      "check": "",
+      "sources": ["1hp-pratica", "voltaic-rotinas"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:variedade",
+      "kind": "metodo",
+      "title": "Variedade com estrutura",
+      "families": [],
+      "measures": [],
+      "tags": ["variedade", "rodar cenarios", "semana", "subcategorias", "transferencia"],
+      "body": "Treinar sempre os mesmos dois cenários leva a platô; variar sem plano espalha o esforço. O meio-termo: um foco principal na semana e as outras subcategorias em rodízio (há rotinas da comunidade que dedicam um dia a cada subcategoria). Quem treina um leque maior de tarefas costuma transferir melhor para o jogo.",
+      "recommend": [],
+      "check": "",
+      "sources": ["vdim", "aimlabs-plato"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:sensibilidade",
+      "kind": "metodo",
+      "title": "Sensibilidade: quando (não) mexer",
+      "families": [],
+      "measures": ["cm_per_360"],
+      "tags": ["sens", "sensibilidade", "dpi", "cm/360", "trocar a sens", "edpi"],
+      "body": "Trocar a sens por causa de uma sessão ruim atrapalha a memória do movimento. Só vale discutir se o mesmo padrão se repete por várias sessões e em vários cenários (por exemplo, overshoot sistemático em todas as distâncias, ou ficar curto sempre nos alvos longos), ou se o jogador perguntar. Se for mudar, uma mudança só e mantida por vários dias antes de julgar.",
+      "recommend": [],
+      "check": "",
+      "sources": ["lakaim-medidas"],
+      "confidence": "media",
+      "updated": "2026-11-24"
+    },
+    {
+      "id": "metodo:transferencia",
+      "kind": "metodo",
+      "title": "Levar o treino para o jogo",
+      "families": ["gerado"],
+      "measures": [],
+      "tags": ["transferencia", "jogo real", "valorant", "partida", "gravar partida", "ranked"],
+      "body": "O trainer treina o mecanismo; o jogo pede o mecanismo nos ângulos e movimentos dele. O caminho no Lakaim: gravar uma partida, deixar o coach gerar o cenário dos duelos e treinar nele. Posicionamento de mira se corrige no jogo, não no trainer.",
+      "recommend": [
+        {"scenario": "gerado", "why": "alvos nos ângulos reais dos duelos do jogador"}
+      ],
+      "check": "",
+      "sources": ["lakaim-gerador"],
+      "confidence": "alta",
+      "updated": "2026-11-24"
+    }
+  ]
+}
