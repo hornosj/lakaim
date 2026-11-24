@@ -1,7 +1,7 @@
 # Pacote do KovaaK's no trainer
 
-Status: **no código** desde 24/11/2026, conferido no navegador. Ainda não está
-publicado.
+Status: **publicado** em 24/11/2026 (commit `7f5b4e6`), no Sprite `lakaim-joao` e na Machine
+`lakaim.fly.dev`; conferido no navegador local e por HTTP no site público.
 
 O dono trouxe o pacote "KVK Settings 2025" (um `.zip` de settings do KovaaK's) e
 pediu os visuais, as miras e os sons dele no Lakaim.
