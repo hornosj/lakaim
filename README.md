@@ -95,6 +95,61 @@ sessão: 0,028°/count, tremor de ±4 counts e a mão ainda em movimento quando 
 alvo nasce. Depois de mudar uma medida, `python -m lakaim.reanalyze` refaz o
 histórico guardado.
 
+## Cenários
+
+`web/src/trainer/catalog.ts` define 9 famílias próprias, uma por subcategoria
+dos benchmarks da Voltaic (KovaaK's S5.5), cada uma com 3 níveis, mais o Flick
+e o Tracking de diagnóstico. Os cenários são do Lakaim; o campo `voltaic` só
+aponta o cenário do benchmark que treina a mesma habilidade.
+
+| Categoria | Família | Subcategoria | Interação | Treina como |
+|---|---|---|---|---|
+| Clicking | Faísca | Dinâmico | clicar | Pasu, Popcorn, domiClick |
+| Clicking | Grade | Estático | clicar | 1w4ts, ww5t |
+| Clicking | Trilho | Linear | clicar | Frogtagon, Floating Heads |
+| Tracking | Fio | Preciso | segurar | PGT, Snake Track |
+| Tracking | Vespa | Reativo | segurar | Aether, Air Angelic, Ground |
+| Tracking | Órbita | Controle | segurar | Raw Control, Controlsphere |
+| Switching | Relâmpago | Velocidade | segurar até matar | DotTS, voxTS, EddieTS |
+| Switching | Esquiva | Evasivo | segurar até matar | AvasiveTS, FlyTS |
+| Switching | Ricochete | Estabilidade | segurar até matar | ControlTS, Penta Bounce |
+
+Um motor paramétrico (`specScenario`) monta todas elas a partir da
+especificação: 5 tipos de movimento (parado, strafe, linear, curvas suaves,
+errático) e 3 interações. A especificação vai inteira na sessão, e a análise
+(`lakaim.spec_analysis`) lê dali o raio e a interação.
+
+Aparência (`appearance.ts`): 5 temas (Lakaim, Estático simples, Foco em
+tracking, Alto contraste, Céu) e ajuste de fundo, alvo, cor com a mira em cima,
+mira e anel de vida. Hitsounds (`sound.ts`): sintetizados com Web Audio, sem
+arquivos.
+
+O robô `web/scripts/bot.ts` (`npm run bot`) joga os 27 cenários com o motor
+real e grava sessões reais: é a prova de ponta a ponta motor → sessão → análise.
+
+**Adaptativo** (`docs/design-adaptativo.md`): a Faísca adaptativa ajusta a
+velocidade do alvo, alvo a alvo, com uma escada que leva a ~70% de acerto; o
+resultado é a velocidade de equilíbrio. O **harness** (`npm run harness`) põe 4
+jogadores simulados para jogar com o motor real e semente fixa, e prova que
+jogador melhor estabiliza mais rápido, sem sobreposição. A escada existe em
+TypeScript e em Python, e um teste confere que as duas concordam teste a teste.
+
+## Gravador e cenários gerados das suas partidas
+
+`recorder/` é o gravador Rust (evolução do gravador do aimscope): Raw Input a
+1000 Hz e tela por DXGI no mesmo relógio QPC, mais a detecção dos inimigos do
+Valorant pela cor do contorno, sem gravar vídeo. O `lakaim-recorder.exe` roda
+no PC e ouve em `127.0.0.1:47800`; o site (aba **Gravador**) manda gravar,
+parar e enviar. No Sprite, a partida vira duelos (`lakaim.recording`) e os
+duelos viram um cenário (`lakaim.generator`), que aparece em **Gerados para
+você**. O coach também gera pelo chat ("gera um cenário pro meu ponto fraco").
+Desenho e decisões em `docs/design-gerador.md`.
+
+```powershell
+.\recorder\docker-test.ps1          # testes da detecção (Linux, no Docker)
+.\recorder\docker-test.ps1 -Exe     # o .exe do Windows, em recorder\target-win\
+```
+
 ## Medidas
 
 | Cenário | Medida | O que é |

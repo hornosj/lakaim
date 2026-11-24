@@ -1,0 +1,19 @@
+# O gravador do Lakaim: evolução direta do gravador do aimscope (Raw Input a
+# 1000 Hz + tela por DXGI, os dois no relógio QPC). Novo no Lakaim: detecção
+# dos inimigos pela cor do contorno (enemies.parquet) e a API local que o site
+# usa para controlar a gravação.
+[workspace]
+resolver = "2"
+members = ["crates/vision", "crates/session", "crates/capture", "crates/cli", "crates/agent"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+
+[workspace.dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"

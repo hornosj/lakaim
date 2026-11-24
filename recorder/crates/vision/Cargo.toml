@@ -1,0 +1,9 @@
+# Visão do gravador, sem nada de Windows: compila e testa em qualquer sistema
+# (os testes rodam em Linux, no Docker, porque este PC não tem linker MSVC).
+[package]
+name = "vision"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true

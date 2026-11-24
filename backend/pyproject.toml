@@ -10,6 +10,7 @@ dependencies = [
     "uvicorn",
     "anthropic",
     "httpx",
+    "pyarrow",
 ]
 
 [project.optional-dependencies]

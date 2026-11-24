@@ -1,5 +1,6 @@
 import type { Analysis, Summary } from "../api";
 import { CoachChat, CoachReadingPanel } from "./Coach";
+import StaircaseChart from "./StaircaseChart";
 
 const LABELS: Record<string, { label: string; unit: string; digits?: number }> = {
   reaction_ms: { label: "Reação (sem as antecipadas)", unit: "ms", digits: 0 },
@@ -12,17 +13,35 @@ const LABELS: Record<string, { label: string; unit: string; digits?: number }> =
   error_deg: { label: "Erro médio de mira", unit: "°", digits: 2 },
   reversal_lag_ms: { label: "Atraso ao realinhar", unit: "ms", digits: 0 },
   lead_deg: { label: "À frente (+) ou atrás (−) do alvo", unit: "°", digits: 2 },
+  switch_ms: { label: "Tempo de troca", unit: "ms", digits: 0 },
 };
 
-const PERCENT = new Set(["acerto", "tempo_na_mira"]);
+const PERCENT = new Set(["acerto", "tempo_na_mira", "mira_no_alvo", "disparo", "aproveitamento", "sucesso"]);
+const PARAM_UNIT: Record<string, { label: string; unit: string }> = {
+  speed: { label: "Velocidade do alvo", unit: "°/s" },
+  radius: { label: "Tamanho do alvo (raio)", unit: "°" },
+};
 
 const SCORE_LABELS: Record<string, string> = {
   abates: "Abates",
   acerto: "Acerto",
   abates_por_minuto: "Abates por minuto",
   tempo_na_mira: "Tempo na mira",
+  mira_no_alvo: "Mira no alvo",
+  disparo: "Segurando o clique",
+  aproveitamento: "Aproveitamento",
   realinhamentos_perdidos: "Realinhamentos perdidos",
+  equilibrio: "Equilíbrio",
+  sucesso: "Sucesso",
+  testes: "Testes",
   mudancas_de_direcao: "Mudanças de direção",
+};
+
+const TIER_LABEL: Record<string, string> = {
+  novato: "Novato",
+  intermediario: "Intermediário",
+  avancado: "Avançado",
+  adaptativo: "Adaptativo",
 };
 
 function fmt(v: number | undefined | null, digits = 1) {
@@ -60,7 +79,18 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
   return (
     <main className="results">
       <section className="panel">
-        <h2>{analysis.scenario === "flick" ? "Flick" : "Tracking"}</h2>
+        <h2>
+          {analysis.spec
+            ? `${analysis.spec.name} · ${TIER_LABEL[analysis.spec.tier] ?? analysis.spec.tier}`
+            : analysis.scenario === "flick"
+              ? "Flick"
+              : "Tracking"}
+        </h2>
+        {analysis.spec && (
+          <p className="muted small">
+            {analysis.category} · {analysis.spec.subcategory} · treina como {analysis.spec.voltaic.join(", ")}
+          </p>
+        )}
         <div className="score-row">
           {Object.entries(score).map(([k, v]) => (
             <div key={k} className="score">
@@ -68,7 +98,9 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
               <strong>
                 {typeof v !== "number"
                   ? "—"
-                  : PERCENT.has(k)
+                  : k === "equilibrio" && analysis.adaptive
+                    ? `${v.toFixed(1)} ${PARAM_UNIT[analysis.adaptive.param]?.unit ?? ""}`
+                    : PERCENT.has(k)
                     ? `${Math.round(v * 100)}%`
                     : Number.isInteger(v)
                       ? v
@@ -88,13 +120,30 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
         ))}
       </section>
 
+      {analysis.adaptive && (
+        <section className="panel">
+          <h3>A escada</h3>
+          <p className="muted small">
+            {analysis.adaptive.converged
+              ? `A dificuldade se ajustou a você: o equilíbrio é onde você acerta ~70% dos alvos. Ele é o seu resultado neste modo (o placar fica perto de 70% de propósito). ${analysis.adaptive.reversals} inversões em ${analysis.adaptive.trials} testes; sucesso depois de assentar: ${Math.round((analysis.adaptive.success_rate_after_convergence ?? 0) * 100)}%.`
+              : `A escada ainda não assentou (${analysis.adaptive.reversals} inversões em ${analysis.adaptive.trials} testes): o equilíbrio precisa de pelo menos 6. Jogue de novo para ter o número.`}
+          </p>
+          <StaircaseChart
+            trace={analysis.adaptive.trace}
+            equilibrium={analysis.adaptive.equilibrium}
+            unit={PARAM_UNIT[analysis.adaptive.param]?.unit ?? ""}
+            label={PARAM_UNIT[analysis.adaptive.param]?.label ?? analysis.adaptive.param}
+          />
+        </section>
+      )}
+
       <section className="cards">
         {Object.entries(summary).map(([k, s]) => (
           <SummaryCard key={k} name={k} s={s} />
         ))}
       </section>
 
-      {analysis.rates && (
+      {analysis.rates && analysis.rates.anticipated !== undefined && (
         <section className="cards">
           <Rate
             label="Antecipação"

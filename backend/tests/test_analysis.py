@@ -100,6 +100,15 @@ def test_tracking_reversal_lag_is_recovered():
     assert res["summary"]["lead_deg"]["median"] < 0
 
 
+def test_smooth_curve_is_not_a_reversal():
+    # na senoide o alvo desacelera até parar: não há tranco para realinhar
+    smooth = analyze(tracking_session(lag_ms=120, shape="seno"))
+    assert smooth["score"]["mudancas_de_direcao"] == 0
+    assert smooth["score"]["realinhamentos_perdidos"] == 0
+    sharp = analyze(tracking_session(lag_ms=120))
+    assert sharp["score"]["mudancas_de_direcao"] == 11
+
+
 def test_tracking_lag_discriminates():
     # 30 ms a 40°/s = 1,2° de erro, dentro do alvo de 2,2°; 250 ms = 10°, fora
     fast = analyze(tracking_session(lag_ms=30))

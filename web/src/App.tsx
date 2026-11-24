@@ -5,10 +5,13 @@ import Setup from "./screens/Setup";
 import Trainer from "./screens/Trainer";
 import type { ScenarioId, SessionPayload, Settings } from "./trainer/types";
 import { degPerCount } from "./trainer/types";
+import { DEFAULT_APPEARANCE, type Appearance } from "./trainer/appearance";
+import { DEFAULT_SOUND, type SoundSettings } from "./trainer/sound";
+import type { ScenarioSpec } from "./trainer/catalog";
 
 type Screen =
   | { kind: "setup"; error?: string }
-  | { kind: "train"; scenario: ScenarioId }
+  | { kind: "train"; scenario: ScenarioId; spec?: ScenarioSpec }
   | { kind: "sending" }
   | { kind: "results"; analysis: Analysis };
 
@@ -71,8 +74,28 @@ export default function App() {
   );
 }
 
+function loadPref<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return { ...fallback, ...(JSON.parse(raw) as T) };
+  } catch {
+    /* sem storage: padrão */
+  }
+  return fallback;
+}
+
+function savePref(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* ignora */
+  }
+}
+
 function Main() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [appearance, setAppearance] = useState<Appearance>(() => loadPref("lakaim.appearance", DEFAULT_APPEARANCE));
+  const [sound, setSound] = useState<SoundSettings>(() => loadPref("lakaim.sound", DEFAULT_SOUND));
   const [screen, setScreen] = useState<Screen>({ kind: "setup" });
 
   // ?s=<id> reabre uma sessão já analisada (link de compartilhar, histórico)
@@ -115,15 +138,26 @@ function Main() {
       {screen.kind === "setup" && (
         <Setup
           settings={settings}
+          appearance={appearance}
+          sound={sound}
           error={screen.error}
           onChange={save}
-          onStart={(scenario) => setScreen({ kind: "train", scenario })}
+          onAppearance={(a) => {
+            setAppearance(a);
+            savePref("lakaim.appearance", a);
+          }}
+          onSound={(s) => {
+            setSound(s);
+            savePref("lakaim.sound", s);
+          }}
+          onStart={(scenario, spec) => setScreen({ kind: "train", scenario, spec })}
         />
       )}
       {screen.kind === "train" && (
         <Trainer
           scenario={screen.scenario}
           settings={settings}
+          prefs={{ appearance, sound, spec: screen.spec }}
           onDone={onDone}
           onAbort={(reason) => setScreen({ kind: "setup", error: reason })}
         />

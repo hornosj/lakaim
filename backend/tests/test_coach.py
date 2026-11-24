@@ -73,6 +73,51 @@ def test_compare_refuses_different_scenarios(store):
     assert "error" in tools.compare_sessions(store, "20261124-100000-aaaaaa", "20261124-120000-cccccc")
 
 
+def test_adaptive_sessions_compare_by_equilibrium(store):
+    from lakaim.synth import grid_click_session
+
+    spec = {"param": "speed", "start": 36, "min": 8, "max": 140, "harderIs": "up", "step": 1.15,
+            "fineStep": 1.06, "fineAfter": 4, "upAfter": 2, "trialTimeoutMs": 2000}
+    for sid, eq_trace in [("20261124-130000-dddddd", 0.8), ("20261124-140000-eeeeee", 1.0)]:
+        s = grid_click_session(YAWS)
+        s["spec"]["adaptive"] = spec
+        s["scenario"] = "faisca-adaptativo"
+        # escada sintética que oscila em volta de 30 * eq_trace
+        base = 30 * eq_trace
+        s["adaptive_trace"] = [[i * 500.0, base * (1.06 if i % 4 < 2 else 1.0), 1 if i % 3 else 0] for i in range(60)]
+        a = analyze(s)
+        a["session_id"] = sid
+        store.save_session(sid, s, a)
+    out = tools.compare_sessions(store, "20261124-130000-dddddd", "20261124-140000-eeeeee")
+    assert out["equilibrium"]["param"] == "speed"
+    head = tools.list_sessions(store, scenario="faisca-adaptativo")["sessions"][0]
+    assert "trace" not in head["adaptive"]
+    assert "trace" not in tools.get_session(store, "20261124-140000-eeeeee")["adaptive"]
+
+
+def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
+    from lakaim import recording
+    from lakaim.synth_recording import SynthDuel, write
+
+    ds = [SynthDuel(appear_ms=500 + 2000 * i, world_yaw=y, world_pitch=-1.0, overshoot_deg=2.0 if i % 2 else 0.0)
+          for i, y in enumerate([14, -6, 20, 3, -12, 9])]
+    rid = store.new_recording({"name": "partida"})
+    folder = store.recording_dir(rid)
+    write(folder, ds)
+    rep = recording.extract(recording.load(folder)).to_dict()
+    (folder / "duels.json").write_text(json.dumps(rep), encoding="utf-8")
+
+    assert tools.list_recordings(store)["recordings"][0]["summary"]["duels"] == 6
+    assert len(tools.get_duels(store, rid)["duels"]) == 6
+    content, is_error = tools.run_tool(store, "generate_scenario", {"recording_id": rid, "focus": "overshoot"})
+    out = json.loads(content)
+    assert not is_error and out["scenario_id"].startswith("gerado-")
+    assert store.generated()[0]["source"]["focus"] == "overshoot"
+    # gravação inexistente e foco inventado viram erro de ferramenta, não exceção
+    assert "error" in tools.generate_scenario(store, "rec-20990101-000000-abcdef")
+    assert tools.run_tool(store, "generate_scenario", {"recording_id": rid, "focus": "chute"})[1]
+
+
 def test_trials_filter_by_distance(store):
     out = tools.get_trials(store, "20261124-100000-aaaaaa", distance_bin="longe (> 25°)")
     assert out["total"] >= 1

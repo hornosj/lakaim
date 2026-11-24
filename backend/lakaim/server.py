@@ -22,6 +22,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import generator, recording
 from .analyze import InvalidSession, analyze
 from .coach import agent, llm
 from .coach.store import Store
@@ -29,6 +30,7 @@ from .coach.store import Store
 logging.basicConfig(level=logging.INFO)
 
 MAX_BODY = 8 * 1024 * 1024
+MAX_FILE = 96 * 1024 * 1024  # um parquet de gravação (mouse a 1 kHz numa partida inteira)
 MAX_CHAT = 2000
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("LAKAIM_DATA", ROOT / "backend" / "data"))
@@ -106,14 +108,15 @@ if UPSTREAM:
         timeout=httpx.Timeout(180.0, connect=15.0),
     )
 
-    @app.api_route("/api/{path:path}", methods=["GET", "POST"])
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT"])
     async def proxy(path: str, request: Request) -> Response:
         if path == "health":
             return JSONResponse(health())
         if path == "access":
             return JSONResponse(access(request))
         body = await request.body()
-        if len(body) > MAX_BODY:
+        limit = MAX_FILE if request.method == "PUT" else MAX_BODY
+        if len(body) > limit:
             raise HTTPException(413, "corpo grande demais")
         try:
             r = _client.request(
@@ -193,6 +196,89 @@ else:
     @app.get("/api/chat")
     def chat_history() -> list[dict]:
         return store().chat_history()[-50:]
+
+    # ---------------------------------------- gravações de partida (gravador Rust)
+
+    @app.post("/api/recordings")
+    async def create_recording(request: Request) -> JSONResponse:
+        body = await _json_body(request, 16 * 1024)
+        meta = body if isinstance(body, dict) else {}
+        meta = {k: meta.get(k) for k in ("name", "game", "local_session") if isinstance(meta.get(k), (str, type(None)))}
+        return JSONResponse({"id": store().new_recording(meta)})
+
+    @app.put("/api/recordings/{rid}/files/{name}")
+    async def put_recording_file(rid: str, name: str, request: Request) -> JSONResponse:
+        s = store()
+        d = s.recording_dir(rid)
+        if d is None or name not in s.REC_FILES:
+            raise HTTPException(404)
+        if int(request.headers.get("content-length") or 0) > MAX_FILE:
+            raise HTTPException(413, "arquivo grande demais")
+        data = await request.body()
+        if len(data) > MAX_FILE:
+            raise HTTPException(413, "arquivo grande demais")
+        (d / name).write_bytes(data)
+        return JSONResponse({"ok": True, "bytes": len(data)})
+
+    @app.post("/api/recordings/{rid}/process")
+    def process_recording(rid: str) -> JSONResponse:
+        s = store()
+        d = s.recording_dir(rid)
+        if d is None:
+            raise HTTPException(404)
+        missing = [f for f in ("manifest.json", "mouse.parquet") if not (d / f).exists()]
+        if missing:
+            raise HTTPException(422, f"faltam arquivos: {', '.join(missing)}")
+        try:
+            rep = recording.extract(recording.load(d)).to_dict()
+        except Exception as e:  # noqa: BLE001 — parquet corrompido, manifest torto: vira 422
+            raise HTTPException(422, f"gravação ilegível: {type(e).__name__}: {e}") from e
+        (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+        return JSONResponse({"id": rid, "summary": rep["summary"], "dropped_hud": rep["dropped_hud"],
+                             "dropped_short": rep["dropped_short"], "candidates": rep["candidates"],
+                             "quality": rep["quality"]})
+
+    @app.get("/api/recordings")
+    def list_recordings() -> list[dict]:
+        s = store()
+        out = []
+        for rid in s.recording_ids():
+            d = s.recording_dir(rid)
+            meta = json.loads((d / "meta.json").read_text(encoding="utf-8")) if (d / "meta.json").exists() else {}
+            duels = s.duels(rid)
+            out.append({"id": rid, **meta, "summary": duels["summary"] if duels else None})
+        return out
+
+    @app.post("/api/recordings/{rid}/generate")
+    async def generate_from_recording(rid: str, request: Request) -> JSONResponse:
+        body = await _json_body(request, 4 * 1024)
+        body = body if isinstance(body, dict) else {}
+        s = store()
+        duels = s.duels(rid)
+        if duels is None:
+            raise HTTPException(404, "processe a gravação antes")
+        try:
+            spec = generator.generate(
+                duels["duels"],
+                focus=str(body.get("focus") or "todos"),
+                scores={
+                    "faisca_equilibrium": s.faisca_equilibrium(),
+                    "first_shot_on_body_rate": duels["summary"].get("first_shot_on_body_rate"),
+                },
+                name=body.get("name") if isinstance(body.get("name"), str) else None,
+                recording_ids=[rid],
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        problems = generator.validate(spec)
+        if problems:
+            raise HTTPException(422, "cenário reprovado na validação: " + "; ".join(problems))
+        s.save_generated(spec)
+        return JSONResponse(spec)
+
+    @app.get("/api/scenarios/generated")
+    def generated_scenarios() -> list[dict]:
+        return store().generated()
 
     @app.get("/api/memory")
     def memory() -> list[dict]:

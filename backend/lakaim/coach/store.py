@@ -64,6 +64,65 @@ class Store:
         payload = {"status": status, "text": text, "error": error, "at": time.time()}
         (d / "coach.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
+    # ------------------------------------------------- gravações de partida
+
+    REC_RE = re.compile(r"^rec-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
+    REC_FILES = ("manifest.json", "mouse.parquet", "enemies.parquet", "screen.parquet", "screen_stats.json",
+                 "capture_stats.json")
+
+    @property
+    def recordings_dir(self) -> Path:
+        d = self.root / "recordings"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def recording_dir(self, rid: str) -> Path | None:
+        if not self.REC_RE.match(rid or ""):
+            return None
+        d = self.recordings_dir / rid
+        return d if d.exists() else None
+
+    def new_recording(self, meta: dict) -> str:
+        import secrets
+
+        rid = "rec-" + time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
+        d = self.recordings_dir / rid
+        d.mkdir()
+        (d / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        return rid
+
+    def recording_ids(self) -> list[str]:
+        return sorted((p.name for p in self.recordings_dir.iterdir() if self.REC_RE.match(p.name)), reverse=True)
+
+    def duels(self, rid: str) -> dict | None:
+        d = self.recording_dir(rid)
+        if d is None or not (d / "duels.json").exists():
+            return None
+        return json.loads((d / "duels.json").read_text(encoding="utf-8"))
+
+    # -------------------------------------------------- cenários gerados
+
+    @property
+    def generated_dir(self) -> Path:
+        d = self.root / "generated"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def save_generated(self, spec: dict) -> None:
+        (self.generated_dir / f"{spec['id']}.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+
+    def generated(self) -> list[dict]:
+        specs = [json.loads(p.read_text(encoding="utf-8")) for p in self.generated_dir.glob("gerado-*.json")]
+        return sorted(specs, key=lambda s: s.get("source", {}).get("created_at", ""), reverse=True)
+
+    def faisca_equilibrium(self) -> float | None:
+        """O equilíbrio da Faísca adaptativa mais recente (a 'pontuação' que o gerador usa)."""
+        for sid in self.session_ids():
+            a = self.analysis(sid)
+            if a and a.get("scenario") == "faisca-adaptativo" and (a.get("adaptive") or {}).get("equilibrium"):
+                return float(a["adaptive"]["equilibrium"])
+        return None
+
     # ---------------------------------------------------------- memória
 
     def _append(self, name: str, item: dict) -> None:

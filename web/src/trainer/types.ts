@@ -2,7 +2,11 @@
 // Tempos em ms, relativos ao início da sessão. Ângulos em graus.
 // Mundo: câmera na origem, parede em z = WALL_Z, x à direita, y para cima.
 
-export type ScenarioId = "flick" | "tracking";
+import type { ScenarioSpec } from "./catalog";
+
+// "flick" e "tracking" são o diagnóstico do Lakaim; o resto é "<família>-<nível>"
+// do catálogo (catalog.ts), com a especificação inteira em `spec` na sessão.
+export type ScenarioId = string;
 
 export type GameSens = "valorant" | "cs2" | "overwatch" | "cm360";
 
@@ -26,13 +30,14 @@ export interface TargetRecord {
 }
 
 // Versão do trainer que gravou a sessão. 2 = flick com spawn sorteado a partir
-// da mira (antes, num retângulo fixo, previsível).
-export const TRAINER_VERSION = 2;
+// da mira (antes, num retângulo fixo, previsível). 3 = catálogo paramétrico.
+export const TRAINER_VERSION = 3;
 
 export interface SessionPayload {
   schema: 1;
   trainer_version: number;
   scenario: ScenarioId;
+  spec: ScenarioSpec | null;
   started_at: string;
   duration_ms: number;
   settings: {
@@ -58,6 +63,8 @@ export interface SessionPayload {
   targets: TargetRecord[];
   // tracking: [t_ms, id, x, y] por quadro
   target_path: [number, number, number, number][];
+  // adaptativo: um teste por alvo, [t_ms, valor do parâmetro, 1 sucesso | 0 fracasso]
+  adaptive_trace: [number, number, number][];
 }
 
 export const YAW_PER_COUNT: Record<Exclude<GameSens, "cm360">, number> = {

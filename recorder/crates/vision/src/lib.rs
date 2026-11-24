@@ -1,0 +1,333 @@
+//! Detecção dos inimigos pela cor do contorno (Lakaim).
+//!
+//! No Valorant o inimigo tem um contorno de cor fixa, escolhida nas opções
+//! (vermelho, ou roxo e amarelo nos modos de daltonismo). Por quadro, varremos
+//! a área central da tela, marcamos as células com pixels dessa cor, juntamos
+//! as células vizinhas e devolvemos uma caixa por grupo. Não sai vídeo do PC:
+//! só caixas (posição e tamanho), carimbadas no relógio QPC do Raw Input.
+//!
+//! Observação externa, como o resto do gravador: lê a imagem da tela pelo
+//! Desktop Duplication (o mesmo que o OBS usa), nunca o processo do jogo.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EnemyColor {
+    Red,
+    Purple,
+    Yellow,
+}
+
+impl EnemyColor {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.to_ascii_lowercase().as_str() {
+            "red" | "vermelho" => Some(Self::Red),
+            "purple" | "roxo" => Some(Self::Purple),
+            "yellow" | "amarelo" => Some(Self::Yellow),
+            _ => None,
+        }
+    }
+
+    /// (faixa de matiz em graus, saturação mínima, brilho mínimo)
+    fn hsv_gate(self) -> (f32, f32, f32, f32) {
+        match self {
+            // vermelho cruza o zero da roda de cores: [345, 360) ∪ [0, 12]
+            Self::Red => (345.0, 12.0, 0.55, 0.50),
+            Self::Purple => (268.0, 305.0, 0.45, 0.50),
+            Self::Yellow => (48.0, 66.0, 0.55, 0.60),
+        }
+    }
+
+    #[inline]
+    pub fn matches(self, r: u8, g: u8, b: u8) -> bool {
+        let (h0, h1, smin, vmin) = self.hsv_gate();
+        let (r, g, b) = (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0);
+        let max = r.max(g).max(b);
+        let min = r.min(g).min(b);
+        if max < vmin {
+            return false;
+        }
+        let delta = max - min;
+        if delta <= 1e-6 || delta / max < smin {
+            return false;
+        }
+        let mut h = if max == r {
+            60.0 * ((g - b) / delta)
+        } else if max == g {
+            60.0 * ((b - r) / delta + 2.0)
+        } else {
+            60.0 * ((r - g) / delta + 4.0)
+        };
+        if h < 0.0 {
+            h += 360.0;
+        }
+        if h0 > h1 {
+            h >= h0 || h <= h1 // faixa que cruza o zero
+        } else {
+            h >= h0 && h <= h1
+        }
+    }
+}
+
+/// Uma caixa em pixels de TELA, relativa ao centro (a mira): +x direita, +y PARA BAIXO.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct EnemyBox {
+    pub cx: f32,
+    pub cy: f32,
+    pub w: f32,
+    pub h: f32,
+    /// topo da caixa (perto da cabeça), relativo ao centro
+    pub top: f32,
+    /// quantas células de cor o grupo tem (a "massa" do contorno)
+    pub cells: u32,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct DetectParams {
+    pub color: EnemyColor,
+    /// fração central da tela varrida (os duelos acontecem perto da mira)
+    pub roi: f32,
+    /// passo da amostragem em pixels
+    pub stride: usize,
+    /// lado da célula em pixels (múltiplo do passo)
+    pub cell: usize,
+    /// amostras de cor para a célula contar
+    pub min_hits: u32,
+    /// células para o grupo virar inimigo (corta faísca, número de dano, ícone)
+    pub min_cells: u32,
+    /// células vazias toleradas entre partes do mesmo contorno
+    pub bridge: usize,
+}
+
+impl Default for DetectParams {
+    fn default() -> Self {
+        Self { color: EnemyColor::Red, roi: 0.8, stride: 3, cell: 9, min_hits: 2, min_cells: 4, bridge: 1 }
+    }
+}
+
+/// Detector com buffers reaproveitados entre quadros (nada de alocação por quadro).
+pub struct Detector {
+    p: DetectParams,
+    grid: Vec<u32>,
+    seen: Vec<bool>,
+    stack: Vec<(usize, usize)>,
+}
+
+impl Detector {
+    pub fn new(p: DetectParams) -> Self {
+        Self { p, grid: Vec::new(), seen: Vec::new(), stack: Vec::new() }
+    }
+
+    /// `data` em BGRA, `pitch` em bytes por linha.
+    ///
+    /// # Safety
+    /// `data` tem de apontar para pelo menos `pitch * h` bytes válidos.
+    pub unsafe fn detect_raw(&mut self, data: *const u8, pitch: usize, w: usize, h: usize, out: &mut Vec<EnemyBox>) {
+        let slice = std::slice::from_raw_parts(data, pitch * h);
+        self.detect(slice, pitch, w, h, out);
+    }
+
+    pub fn detect(&mut self, frame: &[u8], pitch: usize, w: usize, h: usize, out: &mut Vec<EnemyBox>) {
+        out.clear();
+        let p = self.p;
+        let roi_w = (w as f32 * p.roi) as usize;
+        let roi_h = (h as f32 * p.roi) as usize;
+        let x0 = (w - roi_w) / 2;
+        let y0 = (h - roi_h) / 2;
+        let gw = roi_w / p.cell;
+        let gh = roi_h / p.cell;
+        if gw == 0 || gh == 0 {
+            return;
+        }
+        self.grid.clear();
+        self.grid.resize(gw * gh, 0);
+        let mut y = 0;
+        while y < gh * p.cell {
+            let row = (y0 + y) * pitch;
+            let gy = y / p.cell;
+            let mut x = 0;
+            while x < gw * p.cell {
+                let i = row + (x0 + x) * 4;
+                // BGRA
+                if p.color.matches(frame[i + 2], frame[i + 1], frame[i]) {
+                    self.grid[gy * gw + x / p.cell] += 1;
+                }
+                x += p.stride;
+            }
+            y += p.stride;
+        }
+
+        // grupos de células marcadas (vizinhança com ponte de `bridge` células vazias)
+        self.seen.clear();
+        self.seen.resize(gw * gh, false);
+        let on = |g: &Vec<u32>, i: usize| g[i] >= p.min_hits;
+        let reach = (p.bridge + 1) as isize;
+        let (cxw, cyh) = (w as f32 / 2.0, h as f32 / 2.0);
+        for start in 0..gw * gh {
+            if self.seen[start] || !on(&self.grid, start) {
+                continue;
+            }
+            let (mut minx, mut maxx, mut miny, mut maxy) = (usize::MAX, 0, usize::MAX, 0);
+            let mut n = 0u32;
+            self.stack.clear();
+            self.stack.push((start % gw, start / gw));
+            self.seen[start] = true;
+            while let Some((cx, cy)) = self.stack.pop() {
+                n += 1;
+                minx = minx.min(cx);
+                maxx = maxx.max(cx);
+                miny = miny.min(cy);
+                maxy = maxy.max(cy);
+                for dy in -reach..=reach {
+                    for dx in -reach..=reach {
+                        let nx = cx as isize + dx;
+                        let ny = cy as isize + dy;
+                        if nx < 0 || ny < 0 || nx >= gw as isize || ny >= gh as isize {
+                            continue;
+                        }
+                        let j = ny as usize * gw + nx as usize;
+                        if !self.seen[j] && on(&self.grid, j) {
+                            self.seen[j] = true;
+                            self.stack.push((nx as usize, ny as usize));
+                        }
+                    }
+                }
+            }
+            if n < p.min_cells {
+                continue;
+            }
+            let px0 = (x0 + minx * p.cell) as f32;
+            let px1 = (x0 + (maxx + 1) * p.cell) as f32;
+            let py0 = (y0 + miny * p.cell) as f32;
+            let py1 = (y0 + (maxy + 1) * p.cell) as f32;
+            out.push(EnemyBox {
+                cx: (px0 + px1) / 2.0 - cxw,
+                cy: (py0 + py1) / 2.0 - cyh,
+                w: px1 - px0,
+                h: py1 - py0,
+                top: py0 - cyh,
+                cells: n,
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const W: usize = 1920;
+    const H: usize = 1080;
+    const RED: (u8, u8, u8) = (235, 45, 60); // o contorno vermelho padrão, aproximado
+
+    fn frame() -> Vec<u8> {
+        // fundo de mapa: tons de areia e cinza, sem vermelho saturado
+        let mut f = vec![0u8; W * H * 4];
+        for y in 0..H {
+            for x in 0..W {
+                let i = (y * W + x) * 4;
+                let v = (90 + (x * 7 + y * 3) % 60) as u8;
+                f[i] = v.saturating_sub(20); // B
+                f[i + 1] = v; // G
+                f[i + 2] = v.saturating_add(15); // R
+                f[i + 3] = 255;
+            }
+        }
+        f
+    }
+
+    /// um "boneco" de contorno: retângulo vazado de 2 px, como um outline
+    fn outline(f: &mut [u8], x0: usize, y0: usize, w: usize, h: usize, c: (u8, u8, u8)) {
+        for y in y0..y0 + h {
+            for x in x0..x0 + w {
+                let edge = x < x0 + 2 || x >= x0 + w - 2 || y < y0 + 2 || y >= y0 + h - 2;
+                if edge {
+                    let i = (y * W + x) * 4;
+                    f[i] = c.2;
+                    f[i + 1] = c.1;
+                    f[i + 2] = c.0;
+                }
+            }
+        }
+    }
+
+    fn run(f: &[u8], color: EnemyColor) -> Vec<EnemyBox> {
+        let mut d = Detector::new(DetectParams { color, ..Default::default() });
+        let mut out = Vec::new();
+        d.detect(f, W * 4, W, H, &mut out);
+        out
+    }
+
+    #[test]
+    fn finds_one_outlined_enemy_where_it_is() {
+        let mut f = frame();
+        // inimigo à direita e um pouco acima da mira: 40 x 110 px
+        outline(&mut f, 1200, 420, 40, 110, RED);
+        let boxes = run(&f, EnemyColor::Red);
+        assert_eq!(boxes.len(), 1, "{boxes:?}");
+        let b = boxes[0];
+        let (ecx, ecy) = (1220.0 - 960.0, 475.0 - 540.0);
+        assert!((b.cx - ecx).abs() < 12.0, "cx {}", b.cx);
+        assert!((b.cy - ecy).abs() < 12.0, "cy {}", b.cy);
+        assert!((b.h - 110.0).abs() < 20.0, "h {}", b.h);
+        assert!((b.top - (420.0 - 540.0)).abs() < 10.0, "top {}", b.top);
+    }
+
+    #[test]
+    fn two_enemies_are_two_boxes() {
+        let mut f = frame();
+        outline(&mut f, 700, 450, 30, 90, RED);
+        outline(&mut f, 1250, 470, 30, 80, RED);
+        assert_eq!(run(&f, EnemyColor::Red).len(), 2);
+    }
+
+    #[test]
+    fn small_red_specks_are_ignored() {
+        let mut f = frame();
+        // número de dano / faísca: 6 x 6 px
+        for y in 500..506 {
+            for x in 1000..1006 {
+                let i = (y * W + x) * 4;
+                f[i] = RED.2;
+                f[i + 1] = RED.1;
+                f[i + 2] = RED.0;
+            }
+        }
+        assert!(run(&f, EnemyColor::Red).is_empty());
+    }
+
+    #[test]
+    fn other_colors_do_not_trigger_red() {
+        let mut f = frame();
+        outline(&mut f, 1200, 420, 40, 110, (60, 200, 90)); // verde (aliado/HUD)
+        outline(&mut f, 800, 420, 40, 110, (240, 200, 40)); // amarelo
+        assert!(run(&f, EnemyColor::Red).is_empty());
+        assert_eq!(run(&f, EnemyColor::Yellow).len(), 1);
+    }
+
+    #[test]
+    fn outside_the_roi_is_ignored() {
+        let mut f = frame();
+        outline(&mut f, 20, 20, 40, 110, RED); // canto: HUD, minimapa
+        assert!(run(&f, EnemyColor::Red).is_empty());
+    }
+
+    #[test]
+    fn fast_enough_for_high_refresh() {
+        let mut f = frame();
+        outline(&mut f, 1200, 420, 40, 110, RED);
+        let mut d = Detector::new(DetectParams::default());
+        let mut out = Vec::new();
+        let t = std::time::Instant::now();
+        for _ in 0..50 {
+            d.detect(&f, W * 4, W, H, &mut out);
+        }
+        let per = t.elapsed().as_secs_f64() / 50.0 * 1000.0;
+        // em debug é lento; o limite vale para o build de release
+        if !cfg!(debug_assertions) {
+            assert!(per < 4.0, "{per:.2} ms por quadro");
+        }
+        eprintln!("detecção: {per:.2} ms por quadro (1080p)");
+    }
+}

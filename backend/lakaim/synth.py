@@ -144,19 +144,138 @@ def flick_session(
     }
 
 
+def _spec(interaction: str, kind: str, radius: float, hp: float = 0.0, name: str = "teste") -> dict:
+    return {
+        "id": f"{name}-novato",
+        "family": name,
+        "name": name,
+        "category": {"click": "clicking", "track": "tracking", "hold-kill": "switching"}[interaction],
+        "subcategory": "teste",
+        "tier": "novato",
+        "durationMs": 0,
+        "interaction": interaction,
+        "targets": 3,
+        "radiusDeg": radius,
+        "hpMs": hp,
+        "box": {"yaw": 40, "pitch": 15},
+        "minSpawnSepDeg": 8,
+        "motion": {"kind": kind},
+        "voltaic": [],
+        "blurb": "",
+    }
+
+
+def grid_click_session(
+    yaws: list[float],
+    reaction_ms: float = 180.0,
+    move_ms: float = 200.0,
+    overshoot_deg: float = 0.0,
+    on_screen: int = 3,
+    dpc: float = 0.01,
+) -> dict:
+    """Clicking estático com vários alvos na tela: o k-ésimo alvo nasce no abate
+    do (k - on_screen)-ésimo, e o jogador mata em ordem."""
+    cam, trace, kills, targets, clicks = 0.0, [], [], [], []
+    for i, ty in enumerate(yaws):
+        trace.extend([cam] * int(reaction_ms))
+        aim = ty + (overshoot_deg if ty > cam else -overshoot_deg)
+        trace.extend(list(cam + (aim - cam) * _min_jerk(int(move_ms))))
+        cam = aim
+        if overshoot_deg:
+            trace.extend(list(cam + (ty - cam) * _min_jerk(140)))
+            cam = ty
+        trace.extend([cam] * 100)
+        t = float(len(trace))
+        kills.append(t)
+        spawn = 0.0 if i < on_screen else kills[i - on_screen]
+        targets.append(_target(i + 1, ty, 0.0, 1.5, spawn, t))
+        clicks += [[t, "down", i + 1], [t + 30, "up", -1]]
+    trace.extend([cam] * 400)
+    yaw = np.array(trace)
+    return {
+        "schema": 1,
+        "trainer_version": 3,
+        "scenario": "grade-novato",
+        "spec": _spec("click", "static", 1.5, name="grade"),
+        "started_at": "2026-11-24T00:00:00Z",
+        "duration_ms": float(len(yaw)),
+        "settings": _settings(dpc),
+        "client": _client(),
+        "mouse": _to_mouse(yaw, np.zeros_like(yaw), dpc),
+        "clicks": clicks,
+        "targets": targets,
+        "target_path": [],
+    }
+
+
+def track_spec_session(lag_ms: float = 120.0, hold: bool = True) -> dict:
+    """O vaivém do tracking_session como cenário do catálogo, segurando o clique."""
+    s = tracking_session(lag_ms=lag_ms)
+    s["scenario"] = "vespa-novato"
+    s["trainer_version"] = 3
+    s["spec"] = _spec("track", "erratic", 2.2, name="vespa")
+    s["clicks"] = [[0.0, "down", -1], [s["duration_ms"], "up", -1]] if hold else []
+    return s
+
+
+def switching_session(
+    yaws: list[float],
+    hp_ms: float = 300.0,
+    reaction_ms: float = 150.0,
+    move_ms: float = 200.0,
+    dpc: float = 0.01,
+) -> dict:
+    """Switching com alvos parados: segura o clique a sessão inteira, vai a cada
+    alvo e fica em cima dele até a vida acabar."""
+    cam, trace, targets, kills = 0.0, [], [], []
+    for i, ty in enumerate(yaws):
+        trace.extend([cam] * int(reaction_ms))
+        trace.extend(list(cam + (ty - cam) * _min_jerk(int(move_ms))))
+        cam = ty
+        trace.extend([cam] * int(hp_ms))
+        t = float(len(trace))
+        spawn = 0.0 if i < 3 else kills[i - 3]
+        kills.append(t)
+        targets.append(_target(i + 1, ty, 0.0, 1.5, spawn, t))
+    trace.extend([cam] * 300)
+    yaw = np.array(trace)
+    return {
+        "schema": 1,
+        "trainer_version": 3,
+        "scenario": "relampago-novato",
+        "spec": _spec("hold-kill", "static", 1.5, hp=hp_ms, name="relampago"),
+        "started_at": "2026-11-24T00:00:00Z",
+        "duration_ms": float(len(yaw)),
+        "settings": _settings(dpc),
+        "client": _client(),
+        "mouse": _to_mouse(yaw, np.zeros_like(yaw), dpc),
+        "clicks": [[0.0, "down", -1], [float(len(yaw)), "up", -1]],
+        "targets": targets,
+        "target_path": [],
+    }
+
+
 def tracking_session(
     lag_ms: float = 120.0,
     speed_deg_s: float = 40.0,
     segment_ms: int = 800,
     segments: int = 12,
     dpc: float = 0.01,
+    shape: str = "vaivem",
 ) -> dict:
-    """Alvo em vaivém de velocidade constante; a câmera segue com atraso fixo."""
+    """Alvo em vaivém de velocidade constante (inversões bruscas) ou em senoide
+    suave ("seno": o alvo desacelera até parar, sem tranco); a câmera segue com
+    atraso fixo."""
     n = segment_ms * segments
-    v = np.empty(n)
-    for k in range(segments):
-        v[k * segment_ms : (k + 1) * segment_ms] = speed_deg_s * (1 if k % 2 == 0 else -1)
-    target_yaw = np.concatenate([[0.0], np.cumsum(v / 1000.0)])[:n]
+    if shape == "seno":
+        t = np.arange(n) / 1000.0
+        w = math.pi / (segment_ms / 1000.0)  # meio ciclo por segmento
+        target_yaw = (speed_deg_s / w) * np.sin(w * t)
+    else:
+        v = np.empty(n)
+        for k in range(segments):
+            v[k * segment_ms : (k + 1) * segment_ms] = speed_deg_s * (1 if k % 2 == 0 else -1)
+        target_yaw = np.concatenate([[0.0], np.cumsum(v / 1000.0)])[:n]
     lag = int(lag_ms)
     cam_yaw = np.concatenate([np.zeros(lag), target_yaw[: n - lag]])
     path = []

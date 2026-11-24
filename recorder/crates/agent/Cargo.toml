@@ -1,0 +1,20 @@
+[package]
+name = "agent"
+version.workspace = true
+edition.workspace = true
+
+# O gravador do Lakaim rodando como serviço local: o site (lakaim.fly.dev)
+# conversa com ele em http://127.0.0.1:47800 para gravar, parar, listar e
+# baixar as gravações.
+[[bin]]
+name = "lakaim-recorder"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+capture = { path = "../capture" }
+session = { path = "../session" }
+vision = { path = "../vision" }
+tiny_http = "0.12"

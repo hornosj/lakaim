@@ -22,6 +22,10 @@ export function setCode(code: string) {
 
 let memoryCode = "";
 
+export function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  return api(url, init);
+}
+
 function api(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   const code = getCode() || memoryCode;
@@ -60,7 +64,10 @@ export interface FlickTrial {
 
 export interface Analysis {
   session_id: string;
-  scenario: "flick" | "tracking";
+  scenario: string;
+  scenario_name?: string;
+  category?: string;
+  spec?: { name: string; tier: string; subcategory: string; voltaic: string[] } | null;
   quality: {
     input_event: string;
     unadjusted_movement: boolean;
@@ -77,6 +84,17 @@ export interface Analysis {
     wrong_direction: number | null;
   };
   trials?: FlickTrial[];
+  adaptive?: {
+    param: string;
+    start: number;
+    trials: number;
+    reversals: number;
+    equilibrium: number | null;
+    converged: boolean;
+    success_rate: number | null;
+    success_rate_after_convergence: number | null;
+    trace: [number, number, number][];
+  };
   tremor?: { band_power_ratio: number; peak_freq_hz: number; total_quiet_s: number } | null;
 }
 

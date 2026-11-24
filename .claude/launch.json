@@ -12,6 +12,12 @@
       "port": 8000
     },
     {
+      "name": "lakaim-recorder",
+      "runtimeExecutable": "recorder\\target-win\\lakaim-recorder.exe",
+      "runtimeArgs": [],
+      "port": 47800
+    },
+    {
       "name": "lakaim-via-sprite",
       "runtimeExecutable": "powershell",
       "runtimeArgs": [

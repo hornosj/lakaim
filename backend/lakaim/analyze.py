@@ -11,8 +11,10 @@ from . import trials
 from .kinematics import from_mouse
 from .measures import summary, tremor
 from .segments import movement_bouts, quiet_windows
+from .spec_analysis import adaptive_summary, analyze_spec
 
 SUPPORTED_SCHEMA = 1
+SPEC_INTERACTIONS = ("click", "track", "hold-kill")
 
 
 class InvalidSession(ValueError):
@@ -54,7 +56,13 @@ def analyze(session: dict) -> dict:
     if session.get("schema") != SUPPORTED_SCHEMA:
         raise InvalidSession(f"schema desconhecido: {session.get('schema')!r}")
     scenario = session.get("scenario")
-    if scenario not in ("flick", "tracking"):
+    spec = session.get("spec")
+    if spec is not None:
+        if not isinstance(spec, dict) or spec.get("interaction") not in SPEC_INTERACTIONS:
+            raise InvalidSession("especificação de cenário inválida")
+        if not (0.05 <= float(spec.get("radiusDeg", 0)) <= 10):
+            raise InvalidSession("raio do alvo fora da faixa")
+    elif scenario not in ("flick", "tracking"):
         raise InvalidSession(f"cenário desconhecido: {scenario!r}")
     settings = session["settings"]
     dpc = float(settings["deg_per_count"])
@@ -85,6 +93,21 @@ def analyze(session: dict) -> dict:
             "total_quiet_s": tr.total_quiet_s,
         },
     }
+
+    if spec is not None:
+        out.update(analyze_spec(session, kin, bouts, duration))
+        out["category"] = spec.get("category")
+        if spec.get("adaptive"):
+            ad = adaptive_summary(spec, session.get("adaptive_trace") or [])
+            out["adaptive"] = ad
+            # no adaptativo, o placar é o equilíbrio (o acerto fica perto de 70% de propósito)
+            out["score"] = {
+                "equilibrio": ad["equilibrium"],
+                "sucesso": ad["success_rate"],
+                "testes": ad["trials"],
+                **{k: v for k, v in out["score"].items() if k in ("abates", "abates_por_minuto")},
+            }
+        return out
 
     if scenario == "flick":
         targets = [t for t in session["targets"] if t.get("spawn_ms") is not None]

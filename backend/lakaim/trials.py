@@ -238,6 +238,35 @@ class Tracking:
     lost_reversals: int  # realinhou depois de 350 ms ou não realinhou
 
 
+REVERSAL_SIDE_MS = 40
+REVERSAL_MIN_SPEED = 12.0  # deg/s dos dois lados: abaixo disso é curva, não tranco
+
+
+def _reversals(vt: np.ndarray, fs: float, min_speed: float = REVERSAL_MIN_SPEED) -> np.ndarray:
+    """Inversões BRUSCAS do alvo: rápido para um lado 40 ms antes e rápido para o
+    outro 40 ms depois. Numa curva suave o alvo desacelera até parar (não há
+    tranco para realinhar). E não depende de o pico cair numa amostra: com a
+    velocidade calculada exatamente zero no pico, a regra antiga (troca de sinal
+    sem zeros) perdia metade das inversões."""
+    k = max(1, int(REVERSAL_SIDE_MS * fs / 1000.0))
+    if len(vt) <= 2 * k:
+        return np.array([], dtype=int)
+    before, after = vt[:-2 * k], vt[2 * k :]
+    sharp = (np.abs(before) >= min_speed) & (np.abs(after) >= min_speed) & (
+        np.sign(before) != np.sign(after)
+    )
+    idx = np.nonzero(sharp)[0] + k  # o centro da janela
+    out: list[int] = []
+    for i in idx:
+        if out and i - out[-1] <= 2 * k:
+            # mesma inversão vista por várias janelas: fica o ponto onde a velocidade cruza o zero
+            continue
+        seg = vt[i - k : i + k + 1]
+        cross = np.nonzero(np.sign(seg[1:]) != np.sign(seg[:-1]))[0]
+        out.append(int(i - k + (cross[0] + 1 if len(cross) else k)))
+    return np.array(out, dtype=int)
+
+
 def tracking(kin: Kinematics, target: dict, path: np.ndarray, duration_ms: float) -> Tracking:
     """path: matriz (n, 4) de [t_ms, id, x, y] na parede z = target['z']."""
     z = float(target["z"])
@@ -256,14 +285,16 @@ def tracking(kin: Kinematics, target: dict, path: np.ndarray, duration_ms: float
     vt = np.gradient(yaw_t, 1.0 / kin.fs)
     lead = (kin.yaw[sel] - yaw_t) * np.sign(vt)
 
+    flips = _reversals(vt, kin.fs)
     sign = np.sign(vt)
-    flips = np.nonzero((sign[1:] != sign[:-1]) & (sign[1:] != 0) & (sign[:-1] != 0))[0] + 1
     lags: list[float] = []
     lost = 0
     vcam = kin.vyaw[sel]
     max_k = int(REALIGN_MAX_MS * kin.fs / 1000.0)
+    side = int(REVERSAL_SIDE_MS * kin.fs / 1000.0)
     for f in flips:
-        new_dir = sign[f]
+        # o sentido novo é lido depois da inversão: no cruzamento a velocidade pode ser 0
+        new_dir = sign[min(f + side, len(sign) - 1)]
         seg = vcam[f : f + max_k] * new_dir
         ok = np.nonzero(seg >= REALIGN_MIN_SPEED)[0]
         if len(ok) == 0:

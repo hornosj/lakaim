@@ -252,6 +252,264 @@ th {
   cursor: pointer;
 }
 
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab.on {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tiers,
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chip {
+  background: #0e131d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chip.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.cat {
+  margin-bottom: 18px;
+}
+
+.cat-head h3 {
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.rec-row {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+
+.rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.rec-actions,
+.rec-start,
+.rec-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.rec-start {
+  align-items: flex-end;
+  margin: 8px 0 14px;
+}
+
+.rec-live {
+  margin: 8px 0 14px;
+}
+
+.dot-live {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--err);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.gen {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid #5a4421;
+  border-radius: 10px;
+  background: #1a1710;
+}
+
+.gen ul {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+h4 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+code {
+  background: #0e131d;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.scenario.adaptive {
+  border-color: #5a4421;
+  background: linear-gradient(180deg, #1a1710, var(--panel));
+}
+
+.scenario small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.preview {
+  width: 100%;
+  height: 150px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: block;
+  margin-bottom: 10px;
+}
+
+input[type="color"] {
+  padding: 2px;
+  height: 38px;
+  cursor: pointer;
+}
+
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.stair {
+  margin: 8px 0 0;
+}
+
+.stair figcaption {
+  margin-bottom: 6px;
+}
+
+.stair-box {
+  position: relative;
+}
+
+.stair svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: none;
+}
+
+.stair .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.stair .tick {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.stair .step {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.stair .mk {
+  stroke: var(--panel); /* anel de 2px da superfície separando marcadores */
+  stroke-width: 2;
+}
+
+.stair .mk.ok {
+  fill: var(--accent);
+}
+
+.stair .mk.fail {
+  fill: var(--panel);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.stair .eq {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  opacity: 0.7;
+}
+
+.stair .eq-label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  /* halo da superfície: o rótulo fica legível por cima dos marcadores */
+  stroke: var(--panel);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.stair .cross {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.stair .tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: #0e131d;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.key-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  vertical-align: middle;
+}
+
+.key-dot.filled {
+  background: var(--accent);
+}
+
 .md p {
   margin: 0 0 10px;
   line-height: 1.5;

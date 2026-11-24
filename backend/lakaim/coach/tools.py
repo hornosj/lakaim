@@ -31,19 +31,35 @@ def _round(v: Any, nd: int = 3) -> Any:
     return v
 
 
+def _keys(a: dict) -> list[str]:
+    if a["scenario"] == "flick":
+        return FLICK_KEYS
+    if a["scenario"] == "tracking":
+        return TRACKING_KEYS
+    return list(a.get("summary", {}).keys())  # cenário do catálogo: o que a análise mediu
+
+
 def _headline(sid: str, a: dict) -> dict:
-    keys = FLICK_KEYS if a["scenario"] == "flick" else TRACKING_KEYS
-    med = {k: a["summary"].get(k, {}).get("median") for k in keys}
+    med = {k: a["summary"].get(k, {}).get("median") for k in _keys(a)}
     out = {
         "session_id": sid,
         "scenario": a["scenario"],
+        "scenario_name": a.get("scenario_name") or a["scenario"],
+        "category": a.get("category") or "diagnostico",
         "trainer_version": a.get("trainer_version") or 1,
         "score": a["score"],
         "medians": med,
     }
     if a.get("rates"):
         out["rates"] = a["rates"]
+    if a.get("adaptive"):
+        out["adaptive"] = _adaptive_brief(a["adaptive"])
     return _round(out)
+
+
+def _adaptive_brief(ad: dict) -> dict:
+    """O adaptativo sem o traço inteiro (o modelo não precisa de cada teste)."""
+    return {k: v for k, v in ad.items() if k not in ("trace", "replay_ok")}
 
 
 def list_sessions(store: Store, limit: int = 10, scenario: str | None = None) -> dict:
@@ -64,9 +80,23 @@ def get_session(store: Store, session_id: str) -> dict:
         return {"error": f"sessão {session_id} não existe"}
     keep = {
         k: a.get(k)
-        for k in ("scenario", "trainer_version", "score", "summary", "rates", "by_distance", "quality", "tremor")
+        for k in (
+            "scenario",
+            "scenario_name",
+            "category",
+            "spec",
+            "trainer_version",
+            "score",
+            "summary",
+            "rates",
+            "by_distance",
+            "quality",
+            "tremor",
+        )
     }
     keep["trainer_version"] = keep["trainer_version"] or 1
+    if a.get("adaptive"):
+        keep["adaptive"] = _adaptive_brief(a["adaptive"])
     keep["settings"] = {k: a["settings"].get(k) for k in ("dpi", "game", "sens", "cm_per_360", "fov_h")}
     keep["session_id"] = session_id
     return _round(keep)
@@ -77,7 +107,7 @@ def get_trials(store: Store, session_id: str, distance_bin: str | None = None, l
     if a is None:
         return {"error": f"sessão {session_id} não existe"}
     if a["scenario"] != "flick":
-        return {"error": "só o flick tem alvos individuais"}
+        return {"error": "só o Flick de diagnóstico tem alvos individuais; nos outros, use get_session"}
     trials = [t for t in a.get("trials", []) if t.get("killed")]
     if distance_bin:
         from ..trials import distance_bin as bin_of
@@ -106,14 +136,81 @@ def compare_sessions(store: Store, older_id: str, newer_id: str) -> dict:
         return {"error": "uma das sessões não existe"}
     if a["scenario"] != b["scenario"]:
         return {"error": "sessões de cenários diferentes não se comparam"}
-    keys = FLICK_KEYS if a["scenario"] == "flick" else TRACKING_KEYS
+    keys = _keys(b)
     delta = {}
     for k in keys:
         x = a["summary"].get(k, {}).get("median")
         y = b["summary"].get(k, {}).get("median")
         delta[k] = {"antes": x, "depois": y, "diferenca": (y - x) if x is not None and y is not None else None}
     score = {k: {"antes": a["score"].get(k), "depois": b["score"].get(k)} for k in b["score"]}
-    return _round({"scenario": a["scenario"], "medians": delta, "score": score})
+    out = {"scenario": a["scenario"], "medians": delta, "score": score}
+    if a.get("adaptive") and b.get("adaptive"):
+        x, y = a["adaptive"].get("equilibrium"), b["adaptive"].get("equilibrium")
+        out["equilibrium"] = {
+            "param": b["adaptive"]["param"],
+            "antes": x,
+            "depois": y,
+            "variacao_pct": ((y / x - 1) * 100) if x and y else None,
+        }
+    return _round(out)
+
+
+def list_recordings(store: Store, limit: int = 10) -> dict:
+    out = []
+    for rid in store.recording_ids()[:limit]:
+        duels = store.duels(rid)
+        out.append({"recording_id": rid, "processed": duels is not None, "summary": duels["summary"] if duels else None})
+    return _round({"recordings": out, "note": "partidas de Valorant gravadas pelo gravador do Lakaim, da mais nova"})
+
+
+def get_duels(store: Store, recording_id: str, limit: int = 30) -> dict:
+    duels = store.duels(recording_id)
+    if duels is None:
+        return {"error": f"gravação {recording_id} não existe ou não foi processada"}
+    keep = ["t_appear_ms", "offset_yaw", "head_offset_pitch", "flick_deg", "enemy_speed_deg_s", "reaction_ms",
+            "anticipated", "reach_ms", "first_shot_ms", "first_shot_on_body", "overshoot_deg", "likely_kill"]
+    rows = [{k: d.get(k) for k in keep} for d in duels["duels"][:limit]]
+    return _round({
+        "recording_id": recording_id,
+        "summary": duels["summary"],
+        "dropped_hud": duels.get("dropped_hud"),
+        "total": len(duels["duels"]),
+        "duels": rows,
+    }, 2)
+
+
+def generate_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:
+    from .. import generator
+
+    duels = store.duels(recording_id)
+    if duels is None:
+        return {"error": f"gravação {recording_id} não existe ou não foi processada"}
+    try:
+        spec = generator.generate(
+            duels["duels"],
+            focus=focus,
+            scores={
+                "faisca_equilibrium": store.faisca_equilibrium(),
+                "first_shot_on_body_rate": duels["summary"].get("first_shot_on_body_rate"),
+            },
+            name=name,
+            recording_ids=[recording_id],
+        )
+    except ValueError as e:
+        return {"error": str(e)}
+    problems = generator.validate(spec)
+    if problems:
+        return {"error": "o cenário foi reprovado na validação: " + "; ".join(problems)}
+    store.save_generated(spec)
+    return _round({
+        "scenario_id": spec["id"],
+        "name": spec["name"],
+        "rules": spec["source"]["rules"],
+        "head_radius_deg": spec["radiusDeg"],
+        "start_radius_deg": spec["adaptive"]["start"],
+        "motion": spec["motion"],
+        "note": "o cenário já aparece para o jogador em Cenários → Gerados para você",
+    })
 
 
 def read_memory(store: Store) -> dict:
@@ -144,7 +241,10 @@ TOOLS: list[dict] = [
         "input_schema": _schema(
             {
                 "limit": {"type": "integer", "description": "quantas sessões (1 a 30)"},
-                "scenario": {"type": "string", "enum": ["flick", "tracking"]},
+                "scenario": {
+                    "type": "string",
+                    "description": "id do cenário: 'flick', 'tracking' ou '<família>-<nível>' (ex.: 'grade-novato')",
+                },
             },
             [],
         ),
@@ -176,6 +276,35 @@ TOOLS: list[dict] = [
         ),
     },
     {
+        "name": "list_recordings",
+        "description": "Lista as partidas de Valorant gravadas pelo gravador do Lakaim, com o resumo dos duelos "
+        "(reação, flick, altura da cabeça em relação à mira, primeiro tiro no corpo, overshoot, velocidade dos inimigos).",
+        "input_schema": _schema({"limit": {"type": "integer"}}, []),
+    },
+    {
+        "name": "get_duels",
+        "description": "Os duelos de uma partida gravada, um por linha: onde o inimigo apareceu em relação à mira, "
+        "quanto a mira levou para chegar na cabeça, o primeiro tiro, overshoot e se provavelmente matou.",
+        "input_schema": _schema(
+            {"recording_id": {"type": "string"}, "limit": {"type": "integer"}}, ["recording_id"]
+        ),
+    },
+    {
+        "name": "generate_scenario",
+        "description": "Gera um cenário de treino a partir dos duelos de uma partida e publica para o jogador. "
+        "Os alvos nascem nos ângulos dos duelos, com o movimento dos inimigos medidos, e o tamanho se adapta "
+        "até a cabeça real. Escolha o FOCO pelos números dos duelos: 'lentos' (a mira demora a chegar), "
+        "'primeiro_tiro' (primeiro tiro fora do corpo), 'overshoot' (passa da cabeça) ou 'todos'.",
+        "input_schema": _schema(
+            {
+                "recording_id": {"type": "string"},
+                "focus": {"type": "string", "enum": ["todos", "lentos", "primeiro_tiro", "overshoot"]},
+                "name": {"type": "string", "description": "nome curto do cenário (opcional)"},
+            },
+            ["recording_id", "focus"],
+        ),
+    },
+    {
         "name": "read_memory",
         "description": "Lê as notas duráveis que você guardou sobre este jogador em conversas anteriores.",
         "input_schema": _schema({}, []),
@@ -193,6 +322,9 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "get_session": get_session,
     "get_trials": get_trials,
     "compare_sessions": compare_sessions,
+    "list_recordings": list_recordings,
+    "get_duels": get_duels,
+    "generate_scenario": generate_scenario,
     "read_memory": read_memory,
     "remember": remember,
 }
@@ -204,7 +336,7 @@ def run_tool(store: Store, name: str, args: dict) -> tuple[str, bool]:
     if fn is None:
         return json.dumps({"error": f"ferramenta desconhecida: {name}"}), True
     try:
-        if name == "list_sessions" and "limit" in args:
+        if name in ("list_sessions", "list_recordings", "get_duels") and "limit" in args:
             args = {**args, "limit": max(1, min(30, int(args["limit"])))}
         out = fn(store, **args)
     except TypeError as e:
