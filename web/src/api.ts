@@ -1,5 +1,39 @@
 import type { SessionPayload } from "./trainer/types";
 
+// O código de acesso do site público fica no navegador e vai em toda chamada.
+const CODE_KEY = "lakaim.code";
+
+export function getCode(): string {
+  try {
+    return localStorage.getItem(CODE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setCode(code: string) {
+  try {
+    localStorage.setItem(CODE_KEY, code);
+  } catch {
+    /* sem storage: vale só nesta aba */
+  }
+  memoryCode = code;
+}
+
+let memoryCode = "";
+
+function api(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const code = getCode() || memoryCode;
+  if (code) headers.set("x-lakaim-code", code);
+  return fetch(url, { ...init, headers });
+}
+
+export async function checkAccess(): Promise<{ required: boolean; ok: boolean }> {
+  const res = await api("/api/access");
+  return res.ok ? res.json() : { required: false, ok: true };
+}
+
 export interface Summary {
   n: number;
   median?: number;
@@ -46,14 +80,53 @@ export interface Analysis {
   tremor?: { band_power_ratio: number; peak_freq_hz: number; total_quiet_s: number } | null;
 }
 
+export interface CoachReading {
+  status: "pending" | "done" | "error" | "off" | "none";
+  text?: string | null;
+  error?: string | null;
+}
+
+export async function fetchCoach(id: string): Promise<CoachReading> {
+  const res = await api(`/api/sessions/${encodeURIComponent(id)}/coach`);
+  if (!res.ok) throw new Error(`coach indisponível (${res.status})`);
+  return res.json();
+}
+
+export async function retryCoach(id: string): Promise<CoachReading> {
+  const res = await api(`/api/sessions/${encodeURIComponent(id)}/coach`, { method: "POST" });
+  if (!res.ok) throw new Error(`coach indisponível (${res.status})`);
+  return res.json();
+}
+
+export interface ChatLine {
+  role: "player" | "coach";
+  text: string;
+  at?: string;
+}
+
+export async function fetchChat(): Promise<ChatLine[]> {
+  const res = await api("/api/chat");
+  return res.ok ? res.json() : [];
+}
+
+export async function sendChat(message: string, sessionId?: string): Promise<string> {
+  const res = await api("/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message, session_id: sessionId }),
+  });
+  if (!res.ok) throw new Error(res.status === 503 ? "o coach está desligado" : `o coach não respondeu (${res.status})`);
+  return (await res.json()).reply as string;
+}
+
 export async function fetchSession(id: string): Promise<Analysis> {
-  const res = await fetch(`/api/sessions/${encodeURIComponent(id)}`);
+  const res = await api(`/api/sessions/${encodeURIComponent(id)}`);
   if (!res.ok) throw new Error(`sessão ${id} não encontrada`);
   return res.json();
 }
 
 export async function uploadSession(payload: SessionPayload): Promise<Analysis> {
-  const res = await fetch("/api/sessions", {
+  const res = await api("/api/sessions", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),

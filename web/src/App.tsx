@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchSession, uploadSession, type Analysis } from "./api";
+import { checkAccess, fetchSession, setCode, uploadSession, type Analysis } from "./api";
 import Results from "./screens/Results";
 import Setup from "./screens/Setup";
 import Trainer from "./screens/Trainer";
@@ -24,7 +24,54 @@ function loadSettings(): Settings {
   return { dpi: 800, game: "valorant", sens: 0.4, degPerCount: degPerCount("valorant", 0.4, 800), fovH: 103 };
 }
 
+// Portão do site público: sem contas ainda, o código de acesso protege os
+// créditos do Claude e a memória do coach.
 export default function App() {
+  const [state, setState] = useState<"checking" | "need" | "ok">("checking");
+  const [draft, setDraft] = useState("");
+  const [wrong, setWrong] = useState(false);
+
+  useEffect(() => {
+    checkAccess()
+      .then((a) => setState(!a.required || a.ok ? "ok" : "need"))
+      .catch(() => setState("ok"));
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setCode(draft.trim());
+    const a = await checkAccess();
+    setWrong(!a.ok);
+    if (a.ok) setState("ok");
+  }
+
+  if (state === "ok") return <Main />;
+  return (
+    <div className="app">
+      <header className="top">
+        <span className="brand">Lakaim</span>
+        <span className="tag">seu coach de mira</span>
+      </header>
+      {state === "need" && (
+        <main>
+          <form className="panel gate" onSubmit={submit}>
+            <h2>Código de acesso</h2>
+            <p className="muted">O Lakaim está em demonstração fechada. Digite o código que você recebeu.</p>
+            <div className="chat-form">
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus aria-label="Código de acesso" />
+              <button className="primary" disabled={!draft.trim()}>
+                Entrar
+              </button>
+            </div>
+            {wrong && <p className="error small">Código errado.</p>}
+          </form>
+        </main>
+      )}
+    </div>
+  );
+}
+
+function Main() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [screen, setScreen] = useState<Screen>({ kind: "setup" });
 

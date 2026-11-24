@@ -25,8 +25,13 @@ export interface TargetRecord {
   r: number; // raio da esfera
 }
 
+// Versão do trainer que gravou a sessão. 2 = flick com spawn sorteado a partir
+// da mira (antes, num retângulo fixo, previsível).
+export const TRAINER_VERSION = 2;
+
 export interface SessionPayload {
   schema: 1;
+  trainer_version: number;
   scenario: ScenarioId;
   started_at: string;
   duration_ms: number;

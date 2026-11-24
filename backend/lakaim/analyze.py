@@ -73,6 +73,8 @@ def analyze(session: dict) -> dict:
 
     out: dict = {
         "scenario": scenario,
+        # 1 = flick num retângulo fixo (previsível); 2 = spawn sorteado a partir da mira
+        "trainer_version": int(session.get("trainer_version") or 1),
         "settings": settings,
         "quality": _quality(session, mouse),
         "tremor": None

@@ -1,4 +1,5 @@
 import type { Analysis, Summary } from "../api";
+import { CoachChat, CoachReadingPanel } from "./Coach";
 
 const LABELS: Record<string, { label: string; unit: string; digits?: number }> = {
   reaction_ms: { label: "Reação (sem as antecipadas)", unit: "ms", digits: 0 },
@@ -136,12 +137,10 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
         </section>
       )}
 
-      <section className="panel coach">
-        <h3>Leitura do coach</h3>
-        <p className="muted">O agente do Lakaim entra aqui: ele lê estes números e o seu histórico e diz o que treinar.</p>
-      </section>
+      <CoachReadingPanel sessionId={analysis.session_id} />
+      <CoachChat sessionId={analysis.session_id} />
 
-      <button className="primary" onClick={onAgain}>
+      <button className="primary" onClick={onAgain} style={{ marginTop: 4 }}>
         Treinar de novo
       </button>
     </main>

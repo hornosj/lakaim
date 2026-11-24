@@ -3,7 +3,7 @@
 
 import { makeScenario, type Scenario } from "./scenarios";
 import type { ScenarioId, SessionPayload, Settings } from "./types";
-import { cmPer360 } from "./types";
+import { TRAINER_VERSION, cmPer360 } from "./types";
 import { type Camera, WALL_Z, project } from "./world";
 
 const COUNTDOWN_MS = 3000;
@@ -220,6 +220,7 @@ export function runSession(
     scenario.finish(duration);
     cb.onDone({
       schema: 1,
+      trainer_version: TRAINER_VERSION,
       scenario: scenarioId,
       started_at: new Date(Date.now() - duration).toISOString(),
       duration_ms: duration,

@@ -3,9 +3,23 @@
   "configurations": [
     {
       "name": "lakaim",
-      "runtimeExecutable": "backend\\.venv\\Scripts\\python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "lakaim.server:app", "--port", "8000", "--app-dir", "backend"],
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:CLAUDE_API_KEY = [Environment]::GetEnvironmentVariable('CLAUDE_API_KEY','User'); & 'backend\\.venv\\Scripts\\python.exe' -m uvicorn lakaim.server:app --port 8000 --app-dir backend"
+      ],
       "port": 8000
+    },
+    {
+      "name": "lakaim-via-sprite",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:LAKAIM_UPSTREAM = 'https://lakaim-joao-bvqjr.sprites.app'; $env:LAKAIM_UPSTREAM_TOKEN = [Environment]::GetEnvironmentVariable('SPRITE_API_KEY','User'); $env:LAKAIM_ACCESS_CODE = [Environment]::GetEnvironmentVariable('LAKAIM_ACCESS_CODE','User'); &'backend\\.venv\\Scripts\\python.exe' -m uvicorn lakaim.server:app --port 8001 --app-dir backend"
+      ],
+      "port": 8001
     }
   ]
 }

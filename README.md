@@ -12,13 +12,57 @@ são novos, feitos para a Hacksgiving 2026 da Fly.io.
 ## Como funciona
 
 ```
-navegador (aim trainer, Pointer Lock cru) ──POST /api/sessions──▶ backend Python
-                                                                   └─ análise por alvo
+navegador (aim trainer) ──▶ Fly Machine (site + repasse) ──Bearer──▶ Sprite do jogador
+                                                                      ├─ análise por alvo
+                                                                      ├─ disco: sessões, memória, chat
+                                                                      └─ coach (laço de ferramentas)
+                                                                           │ connector Anthropic
+                                                                           ▼
+                                                              api.sprites.dev/v1/gateway/anthropic/<id>
 ```
 
-Próximo passo: o backend roda numa Fly Machine e cada jogador ganha um Sprite
-onde o agente analisa, guarda o histórico e escreve a leitura do coach, com o
-LLM chamado pelo connector do Sprite (a chave nunca entra no código).
+- **O Sprite é o computador do agente.** O serviço `lakaim` (porta 8080) analisa
+  a sessão, guarda tudo no disco persistente (`/home/sprite/lakaim-data`) e o
+  coach escreve a leitura em segundo plano. O Claude chega pelo **connector
+  Anthropic** do gateway: o Sprite não guarda chave nenhuma, e a política do
+  connector só libera sprites com o label `lakaim`.
+- **O coach** (`lakaim.coach`) é um laço sobre a Messages API com ferramentas
+  que só leem números reais (`list_sessions`, `get_session`, `get_trials`,
+  `compare_sessions`) e uma memória durável (`read_memory`, `remember`). O
+  modelo redige; a medição é do sensor.
+- **O servidor** (`lakaim.server`) tem dois modos: motor (no Sprite) e repasse
+  (`LAKAIM_UPSTREAM` + `LAKAIM_UPSTREAM_TOKEN`, na Machine).
+
+### Sprite
+
+```powershell
+sprite create --skip-console --label lakaim lakaim-<jogador>
+.\sprite\deploy.ps1 -Sprite lakaim-<jogador> -Connection <id do connector anthropic>
+```
+
+O `deploy.ps1` compila o front, empacota o que o git conhece e roda o
+`sprite/setup.sh` lá dentro (troca o código, mantém o venv e os dados, recria o
+serviço). `sprite/smoke.sh` e `sprite/chat_smoke.sh` testam de dentro.
+
+### Machine pública (https://lakaim.fly.dev)
+
+O `Dockerfile` compila o front e roda o servidor em modo repasse. O `fly.toml`
+aponta `LAKAIM_UPSTREAM` para o Sprite, e a máquina dorme sem tráfego. Dois
+secrets:
+
+- `LAKAIM_UPSTREAM_TOKEN`: o token da org de Sprites, INTEIRO
+  (`org/id/token-id/valor`); só a última parte dá 401.
+- `LAKAIM_ACCESS_CODE`: o código de acesso do site. Enquanto não houver contas,
+  todo visitante cai no mesmo Sprite, e sem o código qualquer um gastaria os
+  créditos do Claude e escreveria na memória do coach.
+
+```powershell
+fly deploy --app lakaim --remote-only --ha=false
+```
+
+No Windows, mande os secrets por arquivo (`cmd /c "fly secrets import < arquivo"`):
+pelo pipe do PowerShell 5.1 o texto chega com BOM e o nome do primeiro secret
+é recusado.
 
 - `web/`: React + TypeScript. O trainer é um canvas com Pointer Lock
   (`unadjustedMovement`, o count cru do mouse) lido por `pointerrawupdate`.
