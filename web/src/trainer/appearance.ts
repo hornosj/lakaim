@@ -16,6 +16,7 @@ export interface Appearance {
   crosshairColor: string;
   crosshairSize: number; // px
   showHp: boolean; // anel de vida nos alvos de switching
+  room: boolean; // a sala (chão, teto e paredes) em volta da área dos alvos
 }
 
 export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: string; hint: string }> = {
@@ -32,6 +33,7 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     crosshairColor: "#e8f0ff",
     crosshairSize: 7,
     showHp: true,
+    room: true,
   },
   estatico: {
     label: "Estático simples",
@@ -46,6 +48,7 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     crosshairColor: "#ffffff",
     crosshairSize: 3,
     showHp: false,
+    room: true,
   },
   tracking: {
     label: "Foco em tracking",
@@ -60,6 +63,7 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     crosshairColor: "#ffffff",
     crosshairSize: 3,
     showHp: true,
+    room: true,
   },
   contraste: {
     label: "Alto contraste",
@@ -74,6 +78,7 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     crosshairColor: "#00ff6a",
     crosshairSize: 8,
     showHp: true,
+    room: true,
   },
   ceu: {
     label: "Céu",
@@ -88,6 +93,7 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     crosshairColor: "#101010",
     crosshairSize: 7,
     showHp: true,
+    room: true,
   },
 };
 

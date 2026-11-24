@@ -11,10 +11,11 @@ import { degPerCount } from "./trainer/types";
 import { DEFAULT_APPEARANCE, type Appearance } from "./trainer/appearance";
 import { DEFAULT_SOUND, type SoundSettings } from "./trainer/sound";
 import type { ScenarioSpec } from "./trainer/catalog";
+import { type Controls, enterFullscreen, normalizeControls } from "./trainer/keys";
 
 type Screen =
   | { kind: "setup"; error?: string }
-  | { kind: "train"; scenario: ScenarioId; spec?: ScenarioSpec; ctx?: SessionKind; queue?: string[]; total?: number }
+  | { kind: "train"; scenario: ScenarioId; spec?: ScenarioSpec; ctx?: SessionKind; queue?: string[]; total?: number; run?: number }
   | { kind: "sending" }
   | { kind: "between"; analysis: Analysis; queue: string[]; total: number }
   | { kind: "reveal" }
@@ -115,6 +116,7 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [appearance, setAppearance] = useState<Appearance>(() => loadPref("lakaim.appearance", DEFAULT_APPEARANCE));
   const [sound, setSound] = useState<SoundSettings>(() => loadPref("lakaim.sound", DEFAULT_SOUND));
+  const [controls, setControls] = useState<Controls>(() => normalizeControls(loadPref<Partial<Controls>>("lakaim.controls", {})));
   // #revelacao reabre a revelação do Score (para mostrar de novo, ou na demo)
   const [screen, setScreen] = useState<Screen>(() => (location.hash === "#revelacao" ? { kind: "reveal" } : { kind: "setup" }));
 
@@ -158,7 +160,14 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
     }
   }
 
+  // tela cheia no PRÓPRIO clique que abre o cenário (o requestFullscreen
+  // consome o gesto; o clique na arena fica só para travar o mouse)
+  function fullscreenNow() {
+    if (controls.fullscreen) enterFullscreen();
+  }
+
   function startPlacement(families: string[], total = 9) {
+    fullscreenNow();
     if (!families.length) return setScreen({ kind: "reveal" });
     const [first, ...rest] = families;
     const spec = placementSpec(first);
@@ -198,17 +207,27 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
             setSound(s);
             savePref("lakaim.sound", s);
           }}
-          onStart={(scenario, spec, ctx) => setScreen({ kind: "train", scenario, spec, ctx })}
+          controls={controls}
+          onControls={(c) => {
+            setControls(c);
+            savePref("lakaim.controls", c);
+          }}
+          onStart={(scenario, spec, ctx) => {
+            fullscreenNow();
+            setScreen({ kind: "train", scenario, spec, ctx });
+          }}
           onPlacement={(families) => startPlacement(families)}
         />
       )}
       {screen.kind === "train" && (
         <Trainer
+          key={screen.run ?? 0}
           scenario={screen.scenario}
           settings={settings}
-          prefs={{ appearance, sound, spec: screen.spec }}
+          prefs={{ appearance, sound, spec: screen.spec, controls }}
           onDone={onDone}
           onAbort={(reason) => setScreen({ kind: "setup", error: reason })}
+          onRestart={() => setScreen({ ...screen, run: (screen.run ?? 0) + 1 })}
         />
       )}
       {screen.kind === "sending" && <main className="center">Analisando a sessão…</main>}

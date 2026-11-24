@@ -1111,3 +1111,42 @@ label.check {
 .reveal .radar {
   margin: 8px 0 18px;
 }
+
+/* ------------------------------------------------------------ controles */
+
+.binds {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.4fr) 1fr 1fr;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.bind {
+  background: #0e131d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 42px;
+}
+
+.bind:hover {
+  border-color: var(--muted);
+}
+
+.bind.on {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.controls .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}

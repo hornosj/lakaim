@@ -1,13 +1,15 @@
 // O laço da sessão: trava o ponteiro, lê o movimento cru do mouse, move a
 // câmera, desenha e grava tudo no formato da sessão (types.ts).
 
-import { type Appearance, drawBackground, drawCrosshair, drawTarget, withAlpha } from "./appearance";
+import { type Appearance, drawCrosshair, drawTarget, withAlpha } from "./appearance";
 import type { ScenarioSpec } from "./catalog";
 import { makeScenario, type Scenario } from "./scenarios";
 import { Sounds, type SoundSettings } from "./sound";
 import type { ScenarioId, SessionPayload, Settings } from "./types";
 import { TRAINER_VERSION, cmPer360 } from "./types";
-import { type Camera, WALL_Z, project } from "./world";
+import { type Bind, type Controls, DEFAULT_CONTROLS, actionOf, bindLabel, keyBind, mouseBind } from "./keys";
+import { drawScene, roomFor } from "./room";
+import { type Camera, project } from "./world";
 
 const COUNTDOWN_MS = 3000;
 const FLASH_MS = 90;
@@ -19,6 +21,8 @@ export interface RunHandle {
 export interface RunCallbacks {
   onDone(payload: SessionPayload): void;
   onAbort(reason: string): void;
+  /** o jogador apertou o bind de recomeçar */
+  onRestart?(): void;
 }
 
 export interface Prefs {
@@ -26,6 +30,7 @@ export interface Prefs {
   sound: SoundSettings;
   /** cenário gerado: a especificação inteira (o id sozinho não está no catálogo) */
   spec?: ScenarioSpec | null;
+  controls?: Controls;
 }
 
 type LockOpts = { unadjustedMovement?: boolean };
@@ -64,6 +69,10 @@ export function runSession(
   const mouse: [number, number, number][] = [];
   const clicks: [number, "down" | "up", number][] = [];
   const hudColor = isLight(look.bgColor) ? "#101418" : "#e8f0ff";
+  const controls = prefs.controls ?? DEFAULT_CONTROLS;
+  // a sala em volta da área dos alvos (o Flick de diagnóstico sorteia em ±55° × ±20°)
+  const room = roomFor(scenario.spec?.box ?? (scenarioId === "flick" ? { yaw: 55, pitch: 20 } : { yaw: 40, pitch: 14 }));
+  const pressed = new Set<Bind>(); // binds de atirar seguros agora
 
   let unadjusted = false;
   let t0 = 0; // início da sessão (relógio do performance.now)
@@ -97,10 +106,71 @@ export function runSession(
     }
   }
 
-  function onDown(e: MouseEvent) {
-    if (e.button !== 0 || phase !== "live") return;
+  // atirar: qualquer um dos dois binds. O disparo acontece quando o PRIMEIRO
+  // aperta; soltar só conta quando o último solta (segurar no tracking).
+  function press(b: Bind, ts: number) {
+    if (pressed.has(b)) return;
+    pressed.add(b);
+    if (pressed.size === 1) fireDown(ts);
+  }
+
+  function release(b: Bind, ts: number) {
+    if (!pressed.delete(b)) return;
+    if (pressed.size === 0) fireUp(ts);
+  }
+
+  function onInput(b: Bind, ts: number, down: boolean, ev: Event) {
+    const act = actionOf(controls, b);
+    if (!act) return;
+    if (phase === "live" || phase === "countdown") ev.preventDefault();
+    if (act === "restart") {
+      if (down && phase !== "done" && cb.onRestart) {
+        phase = "done";
+        cleanup();
+        cb.onRestart();
+      }
+      return;
+    }
+    if (down) press(b, ts);
+    else release(b, ts);
+  }
+
+  function onMouseDown(e: MouseEvent) {
+    onInput(mouseBind(e.button), e.timeStamp, true, e);
+  }
+
+  function onMouseUp(e: MouseEvent) {
+    onInput(mouseBind(e.button), e.timeStamp, false, e);
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    const b = keyBind(e);
+    if (!b) return;
+    if (e.repeat) {
+      if (actionOf(controls, b)) e.preventDefault();
+      return;
+    }
+    onInput(b, e.timeStamp, true, e);
+  }
+
+  function onKeyUp(e: KeyboardEvent) {
+    const b = keyBind(e);
+    if (b) onInput(b, e.timeStamp, false, e);
+  }
+
+  function onWheel(e: WheelEvent) {
+    // com o Ctrl como tiro, Ctrl + roda daria zoom na página no meio da sessão
+    if (phase === "live" || phase === "countdown") e.preventDefault();
+  }
+
+  function onContextMenu(e: Event) {
+    if (phase !== "done") e.preventDefault(); // clique direito pode ser bind
+  }
+
+  function fireDown(ts: number) {
+    if (phase !== "live") return;
     holding = true;
-    const t = rel(e.timeStamp);
+    const t = rel(ts);
     const hit = scenario.fire(t, cam);
     if (hit >= 0) {
       flash = performance.now();
@@ -111,10 +181,10 @@ export function runSession(
     clicks.push([t, "down", hit]);
   }
 
-  function onUp(e: MouseEvent) {
-    if (e.button !== 0 || phase !== "live") return;
+  function fireUp(ts: number) {
+    if (phase !== "live" || !holding) return;
     holding = false;
-    clicks.push([rel(e.timeStamp), "up", -1]);
+    clicks.push([rel(ts), "up", -1]);
   }
 
   function onLockChange() {
@@ -128,35 +198,8 @@ export function runSession(
     const h = canvas.height;
     const fov = settings.fovH;
     const dpr = window.devicePixelRatio || 1;
-    const span = 40;
 
-    drawBackground(
-      ctx,
-      look,
-      w,
-      h,
-      (line) => {
-        // grade da parede: referência de movimento ao girar a câmera
-        for (let x = -span; x <= span; x += 2) {
-          const a = project({ x, y: -span / 2, z: WALL_Z }, cam, w, h, fov);
-          const b = project({ x, y: span / 2, z: WALL_Z }, cam, w, h, fov);
-          if (a && b) line(a.sx, a.sy, b.sx, b.sy);
-        }
-        for (let y = -span / 2; y <= span / 2; y += 2) {
-          const a = project({ x: -span, y, z: WALL_Z }, cam, w, h, fov);
-          const b = project({ x: span, y, z: WALL_Z }, cam, w, h, fov);
-          if (a && b) line(a.sx, a.sy, b.sx, b.sy);
-        }
-      },
-      (dot) => {
-        for (let x = -span; x <= span; x += 2.5) {
-          for (let y = -span / 2; y <= span / 2; y += 2.5) {
-            const p = project({ x, y, z: WALL_Z }, cam, w, h, fov);
-            if (p) dot(p.sx, p.sy);
-          }
-        }
-      },
-    );
+    drawScene(ctx, look, cam, w, h, fov, room, dpr);
 
     if (phase === "live") {
       const tracky = scenario.interaction !== "click";
@@ -193,6 +236,11 @@ export function runSession(
       ctx.fillText(`${hud.detail} · ${(left / 1000).toFixed(1)} s`, cx, 66 * dpr);
     } else if (phase === "lock") {
       ctx.fillText(`${scenario.title}: clique para travar o mouse e começar`, cx, cy - 40 * dpr);
+      ctx.font = `${500} ${13 * dpr}px system-ui, sans-serif`;
+      ctx.fillStyle = withAlpha(hudColor, 0.7);
+      const fire = controls.fire.filter(Boolean).map(bindLabel).join(" ou ");
+      const again = controls.restart.filter(Boolean).map(bindLabel).join(" ou ");
+      ctx.fillText(`Atirar: ${fire}${again ? ` · Recomeçar: ${again}` : ""} · Esc sai`, cx, cy - 14 * dpr);
     }
   }
 
@@ -290,8 +338,12 @@ export function runSession(
     cancelAnimationFrame(raf);
     sounds.close();
     document.removeEventListener(moveEvent, onMove as EventListener);
-    document.removeEventListener("mousedown", onDown);
-    document.removeEventListener("mouseup", onUp);
+    document.removeEventListener("mousedown", onMouseDown);
+    document.removeEventListener("mouseup", onMouseUp);
+    document.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("keyup", onKeyUp);
+    document.removeEventListener("contextmenu", onContextMenu);
+    document.removeEventListener("wheel", onWheel);
     document.removeEventListener("pointerlockchange", onLockChange);
     canvas.removeEventListener("click", onCanvasClick);
     window.removeEventListener("resize", resize);
@@ -300,8 +352,12 @@ export function runSession(
   resize();
   window.addEventListener("resize", resize);
   document.addEventListener(moveEvent, onMove as EventListener);
-  document.addEventListener("mousedown", onDown);
-  document.addEventListener("mouseup", onUp);
+  document.addEventListener("mousedown", onMouseDown);
+  document.addEventListener("mouseup", onMouseUp);
+  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("keyup", onKeyUp);
+  document.addEventListener("contextmenu", onContextMenu);
+  document.addEventListener("wheel", onWheel, { passive: false });
   document.addEventListener("pointerlockchange", onLockChange);
   canvas.addEventListener("click", onCanvasClick);
   raf = requestAnimationFrame(loop);

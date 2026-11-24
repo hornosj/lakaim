@@ -4,7 +4,6 @@ import {
   type Background,
   type CrosshairStyle,
   type TargetStyle,
-  drawBackground,
   drawCrosshair,
   drawTarget,
   PRESETS,
@@ -13,6 +12,10 @@ import {
 import { CATEGORIES, TIERS, families, familiesOf, type Category, type ScenarioSpec, type Tier } from "../trainer/catalog";
 import { generatedScenarios } from "../recorder";
 import Journey from "./Journey";
+import ControlsPanel from "./ControlsPanel";
+import type { Controls } from "../trainer/keys";
+import { drawScene, roomFor } from "../trainer/room";
+import { project, wallPoint as wallPointOf } from "../trainer/world";
 import PlayersPanel from "./PlayersPanel";
 import type { SessionKind } from "../api";
 import RecorderPanel from "./RecorderPanel";
@@ -32,7 +35,7 @@ const DIAGNOSTIC: { id: ScenarioId; title: string; text: string }[] = [
   { id: "tracking", title: "Tracking", text: "Um alvo que muda de direção. Mede tempo na mira, erro e atraso ao realinhar." },
 ];
 
-type Tab = "trilha" | "cenarios" | "gravador" | "aparencia" | "som" | "jogadores";
+type Tab = "trilha" | "cenarios" | "gravador" | "aparencia" | "som" | "controles" | "jogadores";
 
 interface Props {
   isOwner: boolean;
@@ -43,6 +46,8 @@ interface Props {
   onChange(s: Settings): void;
   onAppearance(a: Appearance): void;
   onSound(s: SoundSettings): void;
+  controls: Controls;
+  onControls(c: Controls): void;
   onStart(s: ScenarioId, spec?: ScenarioSpec, ctx?: SessionKind): void;
   onPlacement(families: string[]): void;
 }
@@ -102,6 +107,7 @@ export default function Setup(p: Props) {
             ["gravador", "Gravador"],
             ["aparencia", "Aparência"],
             ["som", "Som"],
+            ["controles", "Controles"],
             ...(p.isOwner ? [["jogadores", "Jogadores"]] : []),
           ] as [Tab, string][]
         ).map(([id, label]) => (
@@ -118,6 +124,7 @@ export default function Setup(p: Props) {
       {tab === "gravador" && <RecorderPanel settings={settings} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "aparencia" && <AppearancePanel value={p.appearance} onChange={p.onAppearance} />}
       {tab === "som" && <SoundPanel value={p.sound} onChange={p.onSound} />}
+      {tab === "controles" && <ControlsPanel value={p.controls} onChange={p.onControls} />}
       {tab === "jogadores" && p.isOwner && <PlayersPanel />}
 
       <p className="muted small">
@@ -239,22 +246,18 @@ function Preview({ a }: { a: Appearance }) {
     const ctx = c.getContext("2d")!;
     const w = c.width;
     const h = c.height;
-    drawBackground(
-      ctx,
-      a,
-      w,
-      h,
-      (line) => {
-        for (let x = 0; x <= w; x += 28 * dpr) line(x, 0, x, h);
-        for (let y = 0; y <= h; y += 28 * dpr) line(0, y, w, y);
-      },
-      (dot) => {
-        for (let x = 14 * dpr; x <= w; x += 28 * dpr) for (let y = 14 * dpr; y <= h; y += 28 * dpr) dot(x, y);
-      },
-    );
-    drawTarget(ctx, a, w * 0.25, h * 0.45, 18 * dpr, false, undefined, dpr);
-    drawTarget(ctx, a, w * 0.5, h * 0.5, 18 * dpr, true, 0.6, dpr);
-    drawTarget(ctx, a, w * 0.78, h * 0.4, 12 * dpr, false, undefined, dpr);
+    // a sala do Fio intermediário vista com a câmera virada para a quina da direita e um pouco para baixo
+    const cam = { yaw: 22, pitch: -12 };
+    const fov = 115;
+    const room = roomFor({ yaw: 22, pitch: 10 });
+    drawScene(ctx, a, cam, w, h, fov, room, dpr);
+    const dot = (yaw: number, pitch: number, on: boolean, hp?: number) => {
+      const wp = project(wallPointOf(yaw, pitch), cam, w, h, fov);
+      if (wp) drawTarget(ctx, a, wp.sx, wp.sy, (wp.focal * 0.7) / wp.depth, on, hp, dpr);
+    };
+    dot(6, -9, false);
+    dot(22, -12, true, 0.6);
+    dot(14, -4, false);
     drawCrosshair(ctx, a, w * 0.5, h * 0.5, dpr, false);
   }, [a]);
   return <canvas ref={ref} className="preview" aria-label="Prévia da aparência" />;
@@ -328,6 +331,10 @@ function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a
         <label className="check">
           <input type="checkbox" checked={a.showHp} onChange={(e) => set({ showHp: e.target.checked })} />
           Anel de vida no switching
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={a.room} onChange={(e) => set({ room: e.target.checked })} />
+          Paredes da sala (chão, teto e laterais)
         </label>
       </div>
     </section>

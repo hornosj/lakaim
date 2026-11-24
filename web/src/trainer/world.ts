@@ -76,3 +76,59 @@ export function wallPoint(yaw: number, pitch: number): Vec3 {
 export function radiusForAngle(p: Vec3, deg: number): number {
   return Math.hypot(p.x, p.y, p.z) * Math.sin(deg * D2R);
 }
+
+// -------------------------------------------------------------- a sala
+// Para desenhar polígonos (chão, teto, paredes) que passam por trás da
+// câmera, o ponto vai para o espaço da câmera (x direita, y cima, z frente),
+// é recortado no plano perto e só depois projetado.
+
+const NEAR = 0.05;
+
+export function toCam(p: Vec3, c: Camera): Vec3 {
+  const { f, r, u } = basis(c);
+  return { x: dot(p, r), y: dot(p, u), z: dot(p, f) };
+}
+
+export function camToScreen(q: Vec3, w: number, h: number, fovH: number): [number, number] {
+  const focal = w / 2 / Math.tan((fovH * D2R) / 2);
+  return [w / 2 + (focal * q.x) / q.z, h / 2 - (focal * q.y) / q.z];
+}
+
+function cut(a: Vec3, b: Vec3): Vec3 {
+  const t = (NEAR - a.z) / (b.z - a.z);
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: NEAR };
+}
+
+/** Polígono do mundo -> pontos na tela (recortado no plano perto). */
+export function projectPoly(pts: Vec3[], c: Camera, w: number, h: number, fovH: number): [number, number][] {
+  const q = pts.map((p) => toCam(p, c));
+  const out: Vec3[] = [];
+  for (let i = 0; i < q.length; i++) {
+    const a = q[i];
+    const b = q[(i + 1) % q.length];
+    const ain = a.z >= NEAR;
+    const bin = b.z >= NEAR;
+    if (ain) out.push(a);
+    if (ain !== bin) out.push(cut(a, b));
+  }
+  return out.map((p) => camToScreen(p, w, h, fovH));
+}
+
+/** Segmento do mundo -> segmento na tela, ou null se todo atrás da câmera. */
+export function projectSeg(
+  a: Vec3,
+  b: Vec3,
+  c: Camera,
+  w: number,
+  h: number,
+  fovH: number,
+): [number, number, number, number] | null {
+  let p = toCam(a, c);
+  let q = toCam(b, c);
+  if (p.z < NEAR && q.z < NEAR) return null;
+  if (p.z < NEAR) p = cut(q, p);
+  if (q.z < NEAR) q = cut(p, q);
+  const [x1, y1] = camToScreen(p, w, h, fovH);
+  const [x2, y2] = camToScreen(q, w, h, fovH);
+  return [x1, y1, x2, y2];
+}
