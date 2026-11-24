@@ -12,6 +12,16 @@
       "port": 8000
     },
     {
+      "name": "lakaim-8010",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "& 'backend\\.venv\\Scripts\\python.exe' -m uvicorn lakaim.server:app --port 8010 --app-dir backend"
+      ],
+      "port": 8010
+    },
+    {
       "name": "lakaim-recorder",
       "runtimeExecutable": "recorder\\target-win\\lakaim-recorder.exe",
       "runtimeArgs": [],

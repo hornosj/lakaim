@@ -82,6 +82,7 @@ export function runSession(
   let raf = 0;
   let stopped = false;
   let flash = 0;
+  let lastSpawnId = 0; // o maior id de alvo já visto: id novo = alvo nasceu (som de spawn)
   let holding = false;
   let onTarget = false;
 
@@ -263,6 +264,12 @@ export function runSession(
         sounds.kill();
       } else if (onTarget && holding && scenario.interaction !== "click") {
         sounds.tick(now);
+      }
+      let newest = lastSpawnId;
+      for (const tg of scenario.targets()) newest = Math.max(newest, tg.rec.id);
+      if (newest > lastSpawnId) {
+        lastSpawnId = newest;
+        sounds.spawn();
       }
       if (t >= scenario.durationMs) {
         finish(true);

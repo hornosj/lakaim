@@ -36,6 +36,7 @@ Machine. O Sprite recebe apenas o sha256 do código do dono.
 | Jogadores | código pessoal, pastas separadas, painel do dono, teto de 30 leituras por dia para convidados | dois jogadores no site público: isolamento total, 401 depois de revogar |
 | Gamificação | avaliação, Score e estrela, trilha, XP, ofensiva, missões, conquistas, liga por evolução, estrelas dos mapas gerados, âncora do KovaaK's | testes de `game.py` e das rotas; telas conferidas no navegador com dados do harness |
 | Sala e controles | sala 3D do tamanho da área dos alvos, tela cheia ao abrir o cenário, 2 teclas por ação | sala conferida na prévia e na arena; captura das teclas conferida |
+| Pacote do KovaaK's | aba KovaaK's: 138 temas, 73 miras e 480 sons do "KVK Settings 2025" em `/kvk`, mais o botão que aplica as settings do autor ([design](design-kovaaks.md)) | 480 sons decodificam e 73 miras carregam no navegador; sessão renderiza o tema e a mira em imagem; ainda não publicado |
 
 ## O que falta (por prioridade)
 

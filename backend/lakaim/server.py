@@ -464,6 +464,8 @@ else:
 
 if WEB.exists():
     app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
+    if (WEB / "kvk").exists():  # o pacote do KovaaK's (temas, miras e sons), de web/public/kvk
+        app.mount("/kvk", StaticFiles(directory=WEB / "kvk"), name="kvk")
 
     @app.get("/{path:path}")
     def spa(path: str) -> FileResponse:

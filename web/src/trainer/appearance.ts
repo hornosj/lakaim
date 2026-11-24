@@ -1,8 +1,10 @@
 // Aparência do trainer: temas prontos e ajuste fino.
 
+import { crosshairImage } from "./kvk";
+
 export type Background = "grade" | "liso" | "ceu" | "pontos";
 export type TargetStyle = "esfera" | "plano" | "anel" | "contorno";
-export type CrosshairStyle = "cruz" | "ponto" | "circulo" | "cruz-ponto";
+export type CrosshairStyle = "cruz" | "ponto" | "circulo" | "cruz-ponto" | "imagem";
 
 export interface Appearance {
   preset: string;
@@ -17,6 +19,14 @@ export interface Appearance {
   crosshairSize: number; // px
   showHp: boolean; // anel de vida nos alvos de switching
   room: boolean; // a sala (chão, teto e paredes) em volta da área dos alvos
+  // tema do KovaaK's (aba KovaaK's): cores sólidas de chão, teto e laterais
+  kvkTheme?: string;
+  floorColor?: string;
+  ceilColor?: string;
+  sideColor?: string;
+  // mira "imagem": um PNG do pacote, desenhado no tamanho nativo × escala
+  crosshairImage?: string;
+  crosshairScale?: number;
 }
 
 export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: string; hint: string }> = {
@@ -187,6 +197,22 @@ export function drawTarget(
 }
 
 export function drawCrosshair(ctx: CanvasRenderingContext2D, a: Appearance, cx: number, cy: number, dpr: number, flash: boolean) {
+  if (a.crosshair === "imagem" && a.crosshairImage) {
+    // como no KovaaK's: o PNG em pixels de tela, centrado, sem suavizar as miras pequenas
+    const img = crosshairImage(a.crosshairImage);
+    if (img) {
+      const k = a.crosshairScale ?? 1;
+      const w = img.naturalWidth * k;
+      const h = img.naturalHeight * k;
+      const smooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = k !== 1 && Math.max(img.naturalWidth, img.naturalHeight) > 128;
+      ctx.drawImage(img, Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(w), Math.round(h));
+      ctx.imageSmoothingEnabled = smooth;
+      return;
+    }
+    // ainda carregando: um ponto no lugar, para nunca ficar sem mira
+    a = { ...a, crosshair: "ponto", crosshairSize: 2 };
+  }
   const c = flash ? a.onTargetColor : a.crosshairColor;
   const s = a.crosshairSize * dpr;
   ctx.strokeStyle = c;

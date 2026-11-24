@@ -1,25 +1,16 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  type Appearance,
-  type Background,
-  type CrosshairStyle,
-  type TargetStyle,
-  drawCrosshair,
-  drawTarget,
-  PRESETS,
-  preset,
-} from "../trainer/appearance";
+import { useEffect, useState } from "react";
+import { type Appearance, type Background, type CrosshairStyle, type TargetStyle, PRESETS, preset } from "../trainer/appearance";
 import { CATEGORIES, TIERS, families, familiesOf, type Category, type ScenarioSpec, type Tier } from "../trainer/catalog";
 import { generatedScenarios } from "../recorder";
 import Journey from "./Journey";
 import ControlsPanel from "./ControlsPanel";
 import type { Controls } from "../trainer/keys";
-import { drawScene, roomFor } from "../trainer/room";
-import { project, wallPoint as wallPointOf } from "../trainer/world";
+import Preview from "./Preview";
+import KvkPanel from "./KvkPanel";
 import PlayersPanel from "./PlayersPanel";
 import type { SessionKind } from "../api";
 import RecorderPanel from "./RecorderPanel";
-import { KILL_SOUNDS, Sounds, type KillSound, type SoundSettings } from "../trainer/sound";
+import { KILL_SOUNDS, Sounds, kvkFile, soundLabel, type KillSound, type SoundSettings } from "../trainer/sound";
 import type { GameSens, ScenarioId, Settings } from "../trainer/types";
 import { cmPer360, degPerCount } from "../trainer/types";
 
@@ -35,7 +26,7 @@ const DIAGNOSTIC: { id: ScenarioId; title: string; text: string }[] = [
   { id: "tracking", title: "Tracking", text: "Um alvo que muda de direção. Mede tempo na mira, erro e atraso ao realinhar." },
 ];
 
-type Tab = "trilha" | "cenarios" | "gravador" | "aparencia" | "som" | "controles" | "jogadores";
+type Tab = "trilha" | "cenarios" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
 
 interface Props {
   isOwner: boolean;
@@ -107,6 +98,7 @@ export default function Setup(p: Props) {
             ["gravador", "Gravador"],
             ["aparencia", "Aparência"],
             ["som", "Som"],
+            ["kovaaks", "KovaaK's"],
             ["controles", "Controles"],
             ...(p.isOwner ? [["jogadores", "Jogadores"]] : []),
           ] as [Tab, string][]
@@ -124,6 +116,16 @@ export default function Setup(p: Props) {
       {tab === "gravador" && <RecorderPanel settings={settings} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "aparencia" && <AppearancePanel value={p.appearance} onChange={p.onAppearance} />}
       {tab === "som" && <SoundPanel value={p.sound} onChange={p.onSound} />}
+      {tab === "kovaaks" && (
+        <KvkPanel
+          settings={settings}
+          onSettings={update}
+          appearance={p.appearance}
+          onAppearance={p.onAppearance}
+          sound={p.sound}
+          onSound={p.onSound}
+        />
+      )}
       {tab === "controles" && <ControlsPanel value={p.controls} onChange={p.onControls} />}
       {tab === "jogadores" && p.isOwner && <PlayersPanel />}
 
@@ -236,33 +238,6 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
 
 // ----------------------------------------------------------- aparência
 
-function Preview({ a }: { a: Appearance }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!;
-    const dpr = window.devicePixelRatio || 1;
-    c.width = c.clientWidth * dpr;
-    c.height = c.clientHeight * dpr;
-    const ctx = c.getContext("2d")!;
-    const w = c.width;
-    const h = c.height;
-    // a sala do Fio intermediário vista com a câmera virada para a quina da direita e um pouco para baixo
-    const cam = { yaw: 22, pitch: -12 };
-    const fov = 115;
-    const room = roomFor({ yaw: 22, pitch: 10 });
-    drawScene(ctx, a, cam, w, h, fov, room, dpr);
-    const dot = (yaw: number, pitch: number, on: boolean, hp?: number) => {
-      const wp = project(wallPointOf(yaw, pitch), cam, w, h, fov);
-      if (wp) drawTarget(ctx, a, wp.sx, wp.sy, (wp.focal * 0.7) / wp.depth, on, hp, dpr);
-    };
-    dot(6, -9, false);
-    dot(22, -12, true, 0.6);
-    dot(14, -4, false);
-    drawCrosshair(ctx, a, w * 0.5, h * 0.5, dpr, false);
-  }, [a]);
-  return <canvas ref={ref} className="preview" aria-label="Prévia da aparência" />;
-}
-
 function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a: Appearance): void }) {
   const set = (patch: Partial<Appearance>) => onChange({ ...a, ...patch, preset: "custom" });
   return (
@@ -274,6 +249,7 @@ function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a
           </button>
         ))}
         {a.preset === "custom" && <span className="chip on">Personalizado</span>}
+        {a.preset.startsWith("kvk:") && <span className="chip on">KovaaK's: {a.preset.slice(4)}</span>}
       </div>
       <Preview a={a} />
       <div className="fields">
@@ -318,6 +294,7 @@ function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a
             <option value="ponto">Ponto</option>
             <option value="cruz-ponto">Cruz com ponto</option>
             <option value="circulo">Círculo</option>
+            {a.crosshairImage && <option value="imagem">Do pacote: {a.crosshairImage.replace(/\.png$/i, "")}</option>}
           </select>
         </label>
         <label>
@@ -355,6 +332,7 @@ function SoundPanel({ value: s, onChange }: { value: SoundSettings; onChange(s: 
     <section className="panel">
       <h3>Hitsound do abate</h3>
       <div className="presets">
+        {kvkFile(s.kill) && <span className="chip on">Do pacote: {soundLabel(s.kill)}</span>}
         {KILL_SOUNDS.map((k) => (
           <button
             key={k.id}
@@ -385,6 +363,7 @@ function SoundPanel({ value: s, onChange }: { value: SoundSettings; onChange(s: 
       <button className="ghost" onClick={() => test()}>
         Testar
       </button>
+      <p className="muted small">Mais de 400 sons do KovaaK's (abate, spawn, erro e tique) estão na aba KovaaK's.</p>
     </section>
   );
 }

@@ -1,0 +1,2378 @@
+{
+ "name": "KVK Settings 2025",
+ "sounds": [
+  {
+   "name": "01_saya_spawn",
+   "file": "01_saya_spawn.ogg"
+  },
+  {
+   "name": "02_waterdrop_trimmed",
+   "file": "02_waterdrop_trimmed.ogg"
+  },
+  {
+   "name": "119415__joedeshon__rocker-switch",
+   "file": "119415__joedeshon__rocker-switch.ogg"
+  },
+  {
+   "name": "171697__nenadsimic__menu-selection-click",
+   "file": "171697__nenadsimic__menu-selection-click.ogg"
+  },
+  {
+   "name": "4",
+   "file": "4.ogg"
+  },
+  {
+   "name": "5",
+   "file": "5.ogg"
+  },
+  {
+   "name": "505_-_Arctic_Monkeys__getmp3-_mp3cut.net_-_2_",
+   "file": "505_-_Arctic_Monkeys__getmp3-_mp3cut.net_-_2_.ogg"
+  },
+  {
+   "name": "505_-_Arctic_Monkeys_getmp3_mp3cut.net_1_1",
+   "file": "505_-_Arctic_Monkeys_getmp3_mp3cut.net_1_1.ogg"
+  },
+  {
+   "name": "63531__florian-reinke__click1",
+   "file": "63531__florian-reinke__click1.ogg"
+  },
+  {
+   "name": "808 perc",
+   "file": "808 perc.ogg"
+  },
+  {
+   "name": "8Bit1",
+   "file": "8Bit1.ogg"
+  },
+  {
+   "name": "8Bit2",
+   "file": "8Bit2.ogg"
+  },
+  {
+   "name": "8Bit3",
+   "file": "8Bit3.ogg"
+  },
+  {
+   "name": "9",
+   "file": "9.ogg"
+  },
+  {
+   "name": "ABFailing",
+   "file": "ABFailing.ogg"
+  },
+  {
+   "name": "ABMiss",
+   "file": "ABMiss.ogg"
+  },
+  {
+   "name": "ABshot",
+   "file": "ABshot.ogg"
+  },
+  {
+   "name": "Acoustic Drum Bass",
+   "file": "Acoustic Drum Bass.ogg"
+  },
+  {
+   "name": "aimbooster_hit",
+   "file": "aimbooster_hit.ogg"
+  },
+  {
+   "name": "Aimgod_Hitsound",
+   "file": "Aimgod_Hitsound.ogg"
+  },
+  {
+   "name": "ak47_01",
+   "file": "ak47_01.ogg"
+  },
+  {
+   "name": "ak47-1",
+   "file": "ak47-1.ogg"
+  },
+  {
+   "name": "Anime01",
+   "file": "Anime01.ogg"
+  },
+  {
+   "name": "Anime02",
+   "file": "Anime02.ogg"
+  },
+  {
+   "name": "Anime03",
+   "file": "Anime03.ogg"
+  },
+  {
+   "name": "Anime04",
+   "file": "Anime04.ogg"
+  },
+  {
+   "name": "Anime05",
+   "file": "Anime05.ogg"
+  },
+  {
+   "name": "Anime06",
+   "file": "Anime06.ogg"
+  },
+  {
+   "name": "Anime07",
+   "file": "Anime07.ogg"
+  },
+  {
+   "name": "Anime08",
+   "file": "Anime08.ogg"
+  },
+  {
+   "name": "Anime09",
+   "file": "Anime09.ogg"
+  },
+  {
+   "name": "Anime10",
+   "file": "Anime10.ogg"
+  },
+  {
+   "name": "Anime11",
+   "file": "Anime11.ogg"
+  },
+  {
+   "name": "Anime12",
+   "file": "Anime12.ogg"
+  },
+  {
+   "name": "Anime13",
+   "file": "Anime13.ogg"
+  },
+  {
+   "name": "anime2",
+   "file": "anime2.ogg"
+  },
+  {
+   "name": "apa-hit-1",
+   "file": "apa-hit-1.ogg"
+  },
+  {
+   "name": "apa-hit-2",
+   "file": "apa-hit-2.ogg"
+  },
+  {
+   "name": "apa-hit-3",
+   "file": "apa-hit-3.ogg"
+  },
+  {
+   "name": "apa-hit-4",
+   "file": "apa-hit-4.ogg"
+  },
+  {
+   "name": "apa-hit-5",
+   "file": "apa-hit-5.ogg"
+  },
+  {
+   "name": "apa-hit-6",
+   "file": "apa-hit-6.ogg"
+  },
+  {
+   "name": "apa-hit-7",
+   "file": "apa-hit-7.ogg"
+  },
+  {
+   "name": "apa-kill",
+   "file": "apa-kill.ogg"
+  },
+  {
+   "name": "apa-spawn",
+   "file": "apa-spawn.ogg"
+  },
+  {
+   "name": "apahebe13",
+   "file": "apahebe13.ogg"
+  },
+  {
+   "name": "arrow_bowstretch_A",
+   "file": "arrow_bowstretch_A.ogg"
+  },
+  {
+   "name": "arrow_bowstretch_B",
+   "file": "arrow_bowstretch_B.ogg"
+  },
+  {
+   "name": "arrow_bowstretch_C",
+   "file": "arrow_bowstretch_C.ogg"
+  },
+  {
+   "name": "arrow_shoot_A",
+   "file": "arrow_shoot_A.ogg"
+  },
+  {
+   "name": "arrow_shoot_B",
+   "file": "arrow_shoot_B.ogg"
+  },
+  {
+   "name": "arrow_shoot_C",
+   "file": "arrow_shoot_C.ogg"
+  },
+  {
+   "name": "auto_reload",
+   "file": "auto_reload.ogg"
+  },
+  {
+   "name": "auto_shoot_02_A",
+   "file": "auto_shoot_02_A.ogg"
+  },
+  {
+   "name": "auto_shoot_02_B",
+   "file": "auto_shoot_02_B.ogg"
+  },
+  {
+   "name": "auto_shoot_02_C",
+   "file": "auto_shoot_02_C.ogg"
+  },
+  {
+   "name": "Ball1",
+   "file": "Ball1.ogg"
+  },
+  {
+   "name": "Ball2",
+   "file": "Ball2.ogg"
+  },
+  {
+   "name": "Ball3",
+   "file": "Ball3.ogg"
+  },
+  {
+   "name": "Bass Drum",
+   "file": "Bass Drum.ogg"
+  },
+  {
+   "name": "beam_reload",
+   "file": "beam_reload.ogg"
+  },
+  {
+   "name": "beam_shoot_a_start",
+   "file": "beam_shoot_a_start.ogg"
+  },
+  {
+   "name": "beam_shoot_b",
+   "file": "beam_shoot_b.ogg"
+  },
+  {
+   "name": "beam_shoot_c_lastpart",
+   "file": "beam_shoot_c_lastpart.ogg"
+  },
+  {
+   "name": "beep1",
+   "file": "beep1.ogg"
+  },
+  {
+   "name": "Beep2",
+   "file": "Beep2.ogg"
+  },
+  {
+   "name": "Bell1",
+   "file": "Bell1.ogg"
+  },
+  {
+   "name": "Bell2",
+   "file": "Bell2.ogg"
+  },
+  {
+   "name": "Bell3",
+   "file": "Bell3.ogg"
+  },
+  {
+   "name": "Bell4",
+   "file": "Bell4.ogg"
+  },
+  {
+   "name": "Bell5",
+   "file": "Bell5.ogg"
+  },
+  {
+   "name": "blip 1",
+   "file": "blip 1.ogg"
+  },
+  {
+   "name": "blip 2",
+   "file": "blip 2.ogg"
+  },
+  {
+   "name": "blip 3",
+   "file": "blip 3.ogg"
+  },
+  {
+   "name": "blip 4",
+   "file": "blip 4.ogg"
+  },
+  {
+   "name": "blop 1",
+   "file": "blop 1.ogg"
+  },
+  {
+   "name": "blop 2",
+   "file": "blop 2.ogg"
+  },
+  {
+   "name": "blop 3",
+   "file": "blop 3.ogg"
+  },
+  {
+   "name": "blop 4",
+   "file": "blop 4.ogg"
+  },
+  {
+   "name": "bodyShot01",
+   "file": "bodyShot01.ogg"
+  },
+  {
+   "name": "bodyShot02",
+   "file": "bodyShot02.ogg"
+  },
+  {
+   "name": "bodyShot03",
+   "file": "bodyShot03.ogg"
+  },
+  {
+   "name": "bodyShot04",
+   "file": "bodyShot04.ogg"
+  },
+  {
+   "name": "bodyShot05",
+   "file": "bodyShot05.ogg"
+  },
+  {
+   "name": "bodyShot06",
+   "file": "bodyShot06.ogg"
+  },
+  {
+   "name": "bodyShotOomph_A",
+   "file": "bodyShotOomph_A.ogg"
+  },
+  {
+   "name": "bodyShotOomph_B",
+   "file": "bodyShotOomph_B.ogg"
+  },
+  {
+   "name": "bodyShotOomph_C",
+   "file": "bodyShotOomph_C.ogg"
+  },
+  {
+   "name": "bodyShotOomph_D",
+   "file": "bodyShotOomph_D.ogg"
+  },
+  {
+   "name": "boop 1",
+   "file": "boop 1.ogg"
+  },
+  {
+   "name": "boop 2",
+   "file": "boop 2.ogg"
+  },
+  {
+   "name": "boop 3",
+   "file": "boop 3.ogg"
+  },
+  {
+   "name": "Brick1",
+   "file": "Brick1.ogg"
+  },
+  {
+   "name": "Brick2",
+   "file": "Brick2.ogg"
+  },
+  {
+   "name": "bubble pop 1",
+   "file": "bubble pop 1.ogg"
+  },
+  {
+   "name": "bubble pop 2",
+   "file": "bubble pop 2.ogg"
+  },
+  {
+   "name": "bubble pop 3",
+   "file": "bubble pop 3.ogg"
+  },
+  {
+   "name": "Bubble pop 4",
+   "file": "Bubble pop 4.ogg"
+  },
+  {
+   "name": "bubble pop 5",
+   "file": "bubble pop 5.ogg"
+  },
+  {
+   "name": "bubble pop 6",
+   "file": "bubble pop 6.ogg"
+  },
+  {
+   "name": "Bubble_pop_4_fixed",
+   "file": "Bubble_pop_4_fixed.ogg"
+  },
+  {
+   "name": "Button_Navigation_Select_Team_13",
+   "file": "Button_Navigation_Select_Team_13.ogg"
+  },
+  {
+   "name": "clap-808",
+   "file": "clap-808.ogg"
+  },
+  {
+   "name": "clap-analog",
+   "file": "clap-analog.ogg"
+  },
+  {
+   "name": "clap-slapper",
+   "file": "clap-slapper.ogg"
+  },
+  {
+   "name": "clap-tape",
+   "file": "clap-tape.ogg"
+  },
+  {
+   "name": "Clap1",
+   "file": "Clap1.ogg"
+  },
+  {
+   "name": "Clap2",
+   "file": "Clap2.ogg"
+  },
+  {
+   "name": "Clap3",
+   "file": "Clap3.ogg"
+  },
+  {
+   "name": "Click1",
+   "file": "Click1.ogg"
+  },
+  {
+   "name": "Click2",
+   "file": "Click2.ogg"
+  },
+  {
+   "name": "clippy_headshot",
+   "file": "clippy_headshot.ogg"
+  },
+  {
+   "name": "cod",
+   "file": "cod.ogg"
+  },
+  {
+   "name": "combobreak_1_1",
+   "file": "combobreak_1_1.ogg"
+  },
+  {
+   "name": "count",
+   "file": "count.ogg"
+  },
+  {
+   "name": "cowbell-808",
+   "file": "cowbell-808.ogg"
+  },
+  {
+   "name": "cq25",
+   "file": "cq25.ogg"
+  },
+  {
+   "name": "crash-808",
+   "file": "crash-808.ogg"
+  },
+  {
+   "name": "crash-acoustic",
+   "file": "crash-acoustic.ogg"
+  },
+  {
+   "name": "crash-noise",
+   "file": "crash-noise.ogg"
+  },
+  {
+   "name": "crash-tape",
+   "file": "crash-tape.ogg"
+  },
+  {
+   "name": "CritOW",
+   "file": "CritOW.ogg"
+  },
+  {
+   "name": "cronch (1)",
+   "file": "cronch (1).ogg"
+  },
+  {
+   "name": "deeppop",
+   "file": "deeppop.ogg"
+  },
+  {
+   "name": "despawn",
+   "file": "despawn.ogg"
+  },
+  {
+   "name": "dok4_02",
+   "file": "dok4_02.ogg"
+  },
+  {
+   "name": "drum-hitclap",
+   "file": "drum-hitclap.ogg"
+  },
+  {
+   "name": "drum-hitfinish",
+   "file": "drum-hitfinish.ogg"
+  },
+  {
+   "name": "drum-hitnormal",
+   "file": "drum-hitnormal.ogg"
+  },
+  {
+   "name": "drum-hitwhistle",
+   "file": "drum-hitwhistle.ogg"
+  },
+  {
+   "name": "drum-sliderslide",
+   "file": "drum-sliderslide.ogg"
+  },
+  {
+   "name": "drum-slidertick",
+   "file": "drum-slidertick.ogg"
+  },
+  {
+   "name": "drum-sliderwhistle",
+   "file": "drum-sliderwhistle.ogg"
+  },
+  {
+   "name": "Ender_Eye_Place1_clean",
+   "file": "Ender_Eye_Place1_clean.ogg"
+  },
+  {
+   "name": "Ender_Eye_Place2_clean",
+   "file": "Ender_Eye_Place2_clean.ogg"
+  },
+  {
+   "name": "Ender_Eye_Place3_clean",
+   "file": "Ender_Eye_Place3_clean.ogg"
+  },
+  {
+   "name": "Final_Fight_Big_Pop",
+   "file": "Final_Fight_Big_Pop.ogg"
+  },
+  {
+   "name": "flux-kick",
+   "file": "flux-kick.ogg"
+  },
+  {
+   "name": "FMperc",
+   "file": "FMperc.ogg"
+  },
+  {
+   "name": "forever-kick",
+   "file": "forever-kick.ogg"
+  },
+  {
+   "name": "Glass1",
+   "file": "Glass1.ogg"
+  },
+  {
+   "name": "gos",
+   "file": "gos.ogg"
+  },
+  {
+   "name": "headShot01",
+   "file": "headShot01.ogg"
+  },
+  {
+   "name": "headShot02",
+   "file": "headShot02.ogg"
+  },
+  {
+   "name": "headShot03",
+   "file": "headShot03.ogg"
+  },
+  {
+   "name": "headShot04",
+   "file": "headShot04.ogg"
+  },
+  {
+   "name": "headShot05",
+   "file": "headShot05.ogg"
+  },
+  {
+   "name": "headShot06",
+   "file": "headShot06.ogg"
+  },
+  {
+   "name": "Health Hit 3",
+   "file": "Health Hit 3.ogg"
+  },
+  {
+   "name": "Health Hit 3",
+   "file": "Health Hit 3.wav"
+  },
+  {
+   "name": "hebesounds1",
+   "file": "hebesounds1.ogg"
+  },
+  {
+   "name": "hebesounds12",
+   "file": "hebesounds12.ogg"
+  },
+  {
+   "name": "hebesounds13",
+   "file": "hebesounds13.ogg"
+  },
+  {
+   "name": "hebesounds3",
+   "file": "hebesounds3.ogg"
+  },
+  {
+   "name": "hebesounds5",
+   "file": "hebesounds5.ogg"
+  },
+  {
+   "name": "hebesounds8",
+   "file": "hebesounds8.ogg"
+  },
+  {
+   "name": "hihat-acoustic02",
+   "file": "hihat-acoustic02.ogg"
+  },
+  {
+   "name": "hihat-dist02",
+   "file": "hihat-dist02.ogg"
+  },
+  {
+   "name": "Hit1",
+   "file": "Hit1.ogg"
+  },
+  {
+   "name": "Hit10",
+   "file": "Hit10.ogg"
+  },
+  {
+   "name": "Hit2",
+   "file": "Hit2.ogg"
+  },
+  {
+   "name": "Hit3",
+   "file": "Hit3.ogg"
+  },
+  {
+   "name": "Hit4",
+   "file": "Hit4.ogg"
+  },
+  {
+   "name": "Hit5",
+   "file": "Hit5.ogg"
+  },
+  {
+   "name": "Hit6",
+   "file": "Hit6.ogg"
+  },
+  {
+   "name": "Hit7",
+   "file": "Hit7.ogg"
+  },
+  {
+   "name": "Hit8",
+   "file": "Hit8.ogg"
+  },
+  {
+   "name": "Hit9",
+   "file": "Hit9.ogg"
+  },
+  {
+   "name": "HitBody",
+   "file": "HitBody.ogg"
+  },
+  {
+   "name": "HitHead",
+   "file": "HitHead.ogg"
+  },
+  {
+   "name": "HitOW",
+   "file": "HitOW.ogg"
+  },
+  {
+   "name": "hitsound_1",
+   "file": "hitsound_1.ogg"
+  },
+  {
+   "name": "hitsound_adysky",
+   "file": "hitsound_adysky.ogg"
+  },
+  {
+   "name": "hitsound_alt",
+   "file": "hitsound_alt.ogg"
+  },
+  {
+   "name": "hitsound_Bdonski",
+   "file": "hitsound_Bdonski.ogg"
+  },
+  {
+   "name": "hitsound_Beep",
+   "file": "hitsound_Beep.ogg"
+  },
+  {
+   "name": "hitsound_Bunt",
+   "file": "hitsound_Bunt.ogg"
+  },
+  {
+   "name": "hitsound_Def",
+   "file": "hitsound_Def.ogg"
+  },
+  {
+   "name": "hitsound_GeaR",
+   "file": "hitsound_GeaR.ogg"
+  },
+  {
+   "name": "hitsound_idk",
+   "file": "hitsound_idk.ogg"
+  },
+  {
+   "name": "hitsound_Neotokyo",
+   "file": "hitsound_Neotokyo.ogg"
+  },
+  {
+   "name": "hitsound_Osu",
+   "file": "hitsound_Osu.ogg"
+  },
+  {
+   "name": "hitsound_painkiller",
+   "file": "hitsound_painkiller.ogg"
+  },
+  {
+   "name": "hitsound_reflex",
+   "file": "hitsound_reflex.ogg"
+  },
+  {
+   "name": "hitsound_soft",
+   "file": "hitsound_soft.ogg"
+  },
+  {
+   "name": "hitsound_thalash",
+   "file": "hitsound_thalash.ogg"
+  },
+  {
+   "name": "hitsound_UT",
+   "file": "hitsound_UT.ogg"
+  },
+  {
+   "name": "hitsound_warsow",
+   "file": "hitsound_warsow.ogg"
+  },
+  {
+   "name": "icegun_shoot_A",
+   "file": "icegun_shoot_A.ogg"
+  },
+  {
+   "name": "icegun_shoot_B",
+   "file": "icegun_shoot_B.ogg"
+  },
+  {
+   "name": "icegun_shoot_C",
+   "file": "icegun_shoot_C.ogg"
+  },
+  {
+   "name": "idk",
+   "file": "idk.ogg"
+  },
+  {
+   "name": "kick-808",
+   "file": "kick-808.ogg"
+  },
+  {
+   "name": "kick-acoustic01",
+   "file": "kick-acoustic01.ogg"
+  },
+  {
+   "name": "kick-cultivator",
+   "file": "kick-cultivator.ogg"
+  },
+  {
+   "name": "kick-deep",
+   "file": "kick-deep.ogg"
+  },
+  {
+   "name": "kick-electro02",
+   "file": "kick-electro02.ogg"
+  },
+  {
+   "name": "kick-floppy",
+   "file": "kick-floppy.ogg"
+  },
+  {
+   "name": "kick-heavy",
+   "file": "kick-heavy.ogg"
+  },
+  {
+   "name": "kick-newwave",
+   "file": "kick-newwave.ogg"
+  },
+  {
+   "name": "kick-slapback",
+   "file": "kick-slapback.ogg"
+  },
+  {
+   "name": "kick-softy",
+   "file": "kick-softy.ogg"
+  },
+  {
+   "name": "kick-stomp",
+   "file": "kick-stomp.ogg"
+  },
+  {
+   "name": "kick-tape",
+   "file": "kick-tape.ogg"
+  },
+  {
+   "name": "kick-tron",
+   "file": "kick-tron.ogg"
+  },
+  {
+   "name": "KillConfirmed",
+   "file": "KillConfirmed.ogg"
+  },
+  {
+   "name": "killConfirmed01",
+   "file": "killConfirmed01.ogg"
+  },
+  {
+   "name": "killConfirmed02",
+   "file": "killConfirmed02.ogg"
+  },
+  {
+   "name": "killConfirmed03",
+   "file": "killConfirmed03.ogg"
+  },
+  {
+   "name": "killConfirmed04",
+   "file": "killConfirmed04.ogg"
+  },
+  {
+   "name": "killConfirmed05",
+   "file": "killConfirmed05.ogg"
+  },
+  {
+   "name": "killConfirmed06",
+   "file": "killConfirmed06.ogg"
+  },
+  {
+   "name": "killConfirmed07",
+   "file": "killConfirmed07.ogg"
+  },
+  {
+   "name": "killGibbing_A",
+   "file": "killGibbing_A.ogg"
+  },
+  {
+   "name": "killGibbing_B",
+   "file": "killGibbing_B.ogg"
+  },
+  {
+   "name": "killGibbing_C",
+   "file": "killGibbing_C.ogg"
+  },
+  {
+   "name": "killGibbing_D",
+   "file": "killGibbing_D.ogg"
+  },
+  {
+   "name": "KillOW",
+   "file": "KillOW.ogg"
+  },
+  {
+   "name": "killsound_quake",
+   "file": "killsound_quake.ogg"
+  },
+  {
+   "name": "knucklecrackwithfx",
+   "file": "knucklecrackwithfx.ogg"
+  },
+  {
+   "name": "menuback",
+   "file": "menuback.ogg"
+  },
+  {
+   "name": "MenuClick",
+   "file": "MenuClick.ogg"
+  },
+  {
+   "name": "menuhit",
+   "file": "menuhit.ogg"
+  },
+  {
+   "name": "MenuHover",
+   "file": "MenuHover.ogg"
+  },
+  {
+   "name": "metalorb_shoot_A",
+   "file": "metalorb_shoot_A.ogg"
+  },
+  {
+   "name": "metalorb_shoot_B",
+   "file": "metalorb_shoot_B.ogg"
+  },
+  {
+   "name": "metalorb_shoot_C",
+   "file": "metalorb_shoot_C.ogg"
+  },
+  {
+   "name": "metalorb_shoot_D",
+   "file": "metalorb_shoot_D.ogg"
+  },
+  {
+   "name": "milkteagarfield1",
+   "file": "milkteagarfield1.ogg"
+  },
+  {
+   "name": "milkteagarfield2",
+   "file": "milkteagarfield2.ogg"
+  },
+  {
+   "name": "milkteagarfield3",
+   "file": "milkteagarfield3.ogg"
+  },
+  {
+   "name": "milkteagarfield4",
+   "file": "milkteagarfield4.ogg"
+  },
+  {
+   "name": "milkteagarfield5",
+   "file": "milkteagarfield5.ogg"
+  },
+  {
+   "name": "milkteaping1",
+   "file": "milkteaping1.ogg"
+  },
+  {
+   "name": "milkteaping2",
+   "file": "milkteaping2.ogg"
+  },
+  {
+   "name": "milkteaping3",
+   "file": "milkteaping3.ogg"
+  },
+  {
+   "name": "milkteaping4",
+   "file": "milkteaping4.ogg"
+  },
+  {
+   "name": "milkteatrackv2",
+   "file": "milkteatrackv2.ogg"
+  },
+  {
+   "name": "miss",
+   "file": "miss.ogg"
+  },
+  {
+   "name": "missRicochet_A",
+   "file": "missRicochet_A.ogg"
+  },
+  {
+   "name": "missRicochet_B",
+   "file": "missRicochet_B.ogg"
+  },
+  {
+   "name": "missRicochet_C",
+   "file": "missRicochet_C.ogg"
+  },
+  {
+   "name": "missRicochet_D",
+   "file": "missRicochet_D.ogg"
+  },
+  {
+   "name": "missRicochet_E",
+   "file": "missRicochet_E.ogg"
+  },
+  {
+   "name": "missRicochet_F",
+   "file": "missRicochet_F.ogg"
+  },
+  {
+   "name": "mouseclick_2",
+   "file": "mouseclick_2.ogg"
+  },
+  {
+   "name": "Mouth1",
+   "file": "Mouth1.ogg"
+  },
+  {
+   "name": "Mouth2",
+   "file": "Mouth2.ogg"
+  },
+  {
+   "name": "neotokyo-hit",
+   "file": "neotokyo-hit.ogg"
+  },
+  {
+   "name": "Neptune",
+   "file": "Neptune.ogg"
+  },
+  {
+   "name": "NoAmmo",
+   "file": "NoAmmo.ogg"
+  },
+  {
+   "name": "none",
+   "file": "none.ogg"
+  },
+  {
+   "name": "normal-hitclap",
+   "file": "normal-hitclap.ogg"
+  },
+  {
+   "name": "normal-hitfinish",
+   "file": "normal-hitfinish.ogg"
+  },
+  {
+   "name": "normal-hitnormal",
+   "file": "normal-hitnormal.ogg"
+  },
+  {
+   "name": "normal-hitwhistle",
+   "file": "normal-hitwhistle.ogg"
+  },
+  {
+   "name": "normal-sliderslide",
+   "file": "normal-sliderslide.ogg"
+  },
+  {
+   "name": "normal-slidertick",
+   "file": "normal-slidertick.ogg"
+  },
+  {
+   "name": "normal-sliderwhistle",
+   "file": "normal-sliderwhistle.ogg"
+  },
+  {
+   "name": "null",
+   "file": "null.ogg"
+  },
+  {
+   "name": "nya",
+   "file": "nya.ogg"
+  },
+  {
+   "name": "oblivity",
+   "file": "oblivity.ogg"
+  },
+  {
+   "name": "one",
+   "file": "one.ogg"
+  },
+  {
+   "name": "openhat-808",
+   "file": "openhat-808.ogg"
+  },
+  {
+   "name": "openhat-acoustic01",
+   "file": "openhat-acoustic01.ogg"
+  },
+  {
+   "name": "openhat-analog",
+   "file": "openhat-analog.ogg"
+  },
+  {
+   "name": "OWbodyshot",
+   "file": "OWbodyshot.ogg"
+  },
+  {
+   "name": "OWheadshot",
+   "file": "OWheadshot.ogg"
+  },
+  {
+   "name": "parry",
+   "file": "parry.ogg"
+  },
+  {
+   "name": "Personal Favorite",
+   "file": "Personal Favorite.ogg"
+  },
+  {
+   "name": "pew",
+   "file": "pew.ogg"
+  },
+  {
+   "name": "pop-mono",
+   "file": "pop-mono.ogg"
+  },
+  {
+   "name": "pop",
+   "file": "pop.ogg"
+  },
+  {
+   "name": "Pop1",
+   "file": "Pop1.ogg"
+  },
+  {
+   "name": "Pop2",
+   "file": "Pop2.ogg"
+  },
+  {
+   "name": "Pop3",
+   "file": "Pop3.ogg"
+  },
+  {
+   "name": "Pop4",
+   "file": "Pop4.ogg"
+  },
+  {
+   "name": "Pop5",
+   "file": "Pop5.ogg"
+  },
+  {
+   "name": "Pop6",
+   "file": "Pop6.ogg"
+  },
+  {
+   "name": "Porphyr1",
+   "file": "Porphyr1.ogg"
+  },
+  {
+   "name": "Porphyr2",
+   "file": "Porphyr2.ogg"
+  },
+  {
+   "name": "Porphyr3",
+   "file": "Porphyr3.ogg"
+  },
+  {
+   "name": "Porphyr4",
+   "file": "Porphyr4.ogg"
+  },
+  {
+   "name": "Punch1",
+   "file": "Punch1.ogg"
+  },
+  {
+   "name": "Punch2",
+   "file": "Punch2.ogg"
+  },
+  {
+   "name": "Q3BFG10K",
+   "file": "Q3BFG10K.ogg"
+  },
+  {
+   "name": "Q3Buzzer",
+   "file": "Q3Buzzer.ogg"
+  },
+  {
+   "name": "Q3Gauntlet",
+   "file": "Q3Gauntlet.ogg"
+  },
+  {
+   "name": "Q3Grenadelauncher",
+   "file": "Q3Grenadelauncher.ogg"
+  },
+  {
+   "name": "Q3Hit",
+   "file": "Q3Hit.ogg"
+  },
+  {
+   "name": "Q3Machinegun",
+   "file": "Q3Machinegun.ogg"
+  },
+  {
+   "name": "Q3Menu1",
+   "file": "Q3Menu1.ogg"
+  },
+  {
+   "name": "Q3Menu2",
+   "file": "Q3Menu2.ogg"
+  },
+  {
+   "name": "Q3Menu3",
+   "file": "Q3Menu3.ogg"
+  },
+  {
+   "name": "Q3MenuError",
+   "file": "Q3MenuError.ogg"
+  },
+  {
+   "name": "Q3Plasmagun",
+   "file": "Q3Plasmagun.ogg"
+  },
+  {
+   "name": "Q3Railgun",
+   "file": "Q3Railgun.ogg"
+  },
+  {
+   "name": "Q3Rocketlauncher",
+   "file": "Q3Rocketlauncher.ogg"
+  },
+  {
+   "name": "Q3Shotgun",
+   "file": "Q3Shotgun.ogg"
+  },
+  {
+   "name": "Q3Spawn",
+   "file": "Q3Spawn.ogg"
+  },
+  {
+   "name": "Q3SpawnItem",
+   "file": "Q3SpawnItem.ogg"
+  },
+  {
+   "name": "q4",
+   "file": "q4.ogg"
+  },
+  {
+   "name": "readys",
+   "file": "readys.ogg"
+  },
+  {
+   "name": "ride-acoustic01",
+   "file": "ride-acoustic01.ogg"
+  },
+  {
+   "name": "ride-acoustic02",
+   "file": "ride-acoustic02.ogg"
+  },
+  {
+   "name": "rocket_shoot_A",
+   "file": "rocket_shoot_A.ogg"
+  },
+  {
+   "name": "rocket_shoot_B",
+   "file": "rocket_shoot_B.ogg"
+  },
+  {
+   "name": "rocket_shoot_C",
+   "file": "rocket_shoot_C.ogg"
+  },
+  {
+   "name": "rust-headshot-sound",
+   "file": "rust-headshot-sound.ogg"
+  },
+  {
+   "name": "rx4",
+   "file": "rx4.ogg"
+  },
+  {
+   "name": "rxSound1",
+   "file": "rxSound1.ogg"
+  },
+  {
+   "name": "rxSound10",
+   "file": "rxSound10.ogg"
+  },
+  {
+   "name": "rxSound11",
+   "file": "rxSound11.ogg"
+  },
+  {
+   "name": "rxSound12",
+   "file": "rxSound12.ogg"
+  },
+  {
+   "name": "rxSound13",
+   "file": "rxSound13.ogg"
+  },
+  {
+   "name": "rxSound14",
+   "file": "rxSound14.ogg"
+  },
+  {
+   "name": "rxSound15",
+   "file": "rxSound15.ogg"
+  },
+  {
+   "name": "rxSound17",
+   "file": "rxSound17.ogg"
+  },
+  {
+   "name": "rxSound18",
+   "file": "rxSound18.ogg"
+  },
+  {
+   "name": "rxSound2",
+   "file": "rxSound2.ogg"
+  },
+  {
+   "name": "rxSound22",
+   "file": "rxSound22.ogg"
+  },
+  {
+   "name": "rxSound23",
+   "file": "rxSound23.ogg"
+  },
+  {
+   "name": "rxSound25",
+   "file": "rxSound25.ogg"
+  },
+  {
+   "name": "rxSound26",
+   "file": "rxSound26.ogg"
+  },
+  {
+   "name": "rxSound27",
+   "file": "rxSound27.ogg"
+  },
+  {
+   "name": "rxSound28",
+   "file": "rxSound28.ogg"
+  },
+  {
+   "name": "rxSound29",
+   "file": "rxSound29.ogg"
+  },
+  {
+   "name": "rxSound29amped",
+   "file": "rxSound29amped.ogg"
+  },
+  {
+   "name": "rxSound3",
+   "file": "rxSound3.ogg"
+  },
+  {
+   "name": "rxSound30",
+   "file": "rxSound30.ogg"
+  },
+  {
+   "name": "rxSound31",
+   "file": "rxSound31.ogg"
+  },
+  {
+   "name": "rxSound3echo",
+   "file": "rxSound3echo.ogg"
+  },
+  {
+   "name": "rxSound4",
+   "file": "rxSound4.ogg"
+  },
+  {
+   "name": "rxSound5",
+   "file": "rxSound5.ogg"
+  },
+  {
+   "name": "rxSound6",
+   "file": "rxSound6.ogg"
+  },
+  {
+   "name": "rxSound7",
+   "file": "rxSound7.ogg"
+  },
+  {
+   "name": "rxSound8",
+   "file": "rxSound8.ogg"
+  },
+  {
+   "name": "saya_cute_1",
+   "file": "saya_cute_1.ogg"
+  },
+  {
+   "name": "saya_cute",
+   "file": "saya_cute.ogg"
+  },
+  {
+   "name": "saya_kick_deeper",
+   "file": "saya_kick_deeper.ogg"
+  },
+  {
+   "name": "saya_water_drop_popcorn",
+   "file": "saya_water_drop_popcorn.ogg"
+  },
+  {
+   "name": "saya_water_drop",
+   "file": "saya_water_drop.ogg"
+  },
+  {
+   "name": "semi_shoot_A",
+   "file": "semi_shoot_A.ogg"
+  },
+  {
+   "name": "semi_shoot_B",
+   "file": "semi_shoot_B.ogg"
+  },
+  {
+   "name": "semi_shoot_C",
+   "file": "semi_shoot_C.ogg"
+  },
+  {
+   "name": "shaker-shuffle",
+   "file": "shaker-shuffle.ogg"
+  },
+  {
+   "name": "shine",
+   "file": "shine.ogg"
+  },
+  {
+   "name": "shoot01",
+   "file": "shoot01.ogg"
+  },
+  {
+   "name": "shoot02",
+   "file": "shoot02.ogg"
+  },
+  {
+   "name": "shoot03",
+   "file": "shoot03.ogg"
+  },
+  {
+   "name": "shoot04",
+   "file": "shoot04.ogg"
+  },
+  {
+   "name": "shoot05",
+   "file": "shoot05.ogg"
+  },
+  {
+   "name": "shoot06",
+   "file": "shoot06.ogg"
+  },
+  {
+   "name": "shotgun_reload",
+   "file": "shotgun_reload.ogg"
+  },
+  {
+   "name": "shotgun_shoot_A",
+   "file": "shotgun_shoot_A.ogg"
+  },
+  {
+   "name": "shotgun_shoot_B",
+   "file": "shotgun_shoot_B.ogg"
+  },
+  {
+   "name": "shotgun_shoot_C",
+   "file": "shotgun_shoot_C.ogg"
+  },
+  {
+   "name": "skeet",
+   "file": "skeet.ogg"
+  },
+  {
+   "name": "snap",
+   "file": "snap.ogg"
+  },
+  {
+   "name": "snare-acoustic01",
+   "file": "snare-acoustic01.ogg"
+  },
+  {
+   "name": "snare-acoustic02",
+   "file": "snare-acoustic02.ogg"
+  },
+  {
+   "name": "snare-analog",
+   "file": "snare-analog.ogg"
+  },
+  {
+   "name": "snare-big",
+   "file": "snare-big.ogg"
+  },
+  {
+   "name": "snare-brute",
+   "file": "snare-brute.ogg"
+  },
+  {
+   "name": "snare-dist01",
+   "file": "snare-dist01.ogg"
+  },
+  {
+   "name": "snare-dist02",
+   "file": "snare-dist02.ogg"
+  },
+  {
+   "name": "snare-dist03",
+   "file": "snare-dist03.ogg"
+  },
+  {
+   "name": "snare-modular",
+   "file": "snare-modular.ogg"
+  },
+  {
+   "name": "snare-smasher",
+   "file": "snare-smasher.ogg"
+  },
+  {
+   "name": "snare-vinyl02",
+   "file": "snare-vinyl02.ogg"
+  },
+  {
+   "name": "soft-hitclap",
+   "file": "soft-hitclap.ogg"
+  },
+  {
+   "name": "soft-hitfinish",
+   "file": "soft-hitfinish.ogg"
+  },
+  {
+   "name": "soft-hitnormal",
+   "file": "soft-hitnormal.ogg"
+  },
+  {
+   "name": "soft-hitwhistle",
+   "file": "soft-hitwhistle.ogg"
+  },
+  {
+   "name": "soft-sliderslide",
+   "file": "soft-sliderslide.ogg"
+  },
+  {
+   "name": "soft-slidertick",
+   "file": "soft-slidertick.ogg"
+  },
+  {
+   "name": "soft-sliderwhistle",
+   "file": "soft-sliderwhistle.ogg"
+  },
+  {
+   "name": "Soft1",
+   "file": "Soft1.ogg"
+  },
+  {
+   "name": "Soft2",
+   "file": "Soft2.ogg"
+  },
+  {
+   "name": "something",
+   "file": "something.ogg"
+  },
+  {
+   "name": "soundgun_shoot_A",
+   "file": "soundgun_shoot_A.ogg"
+  },
+  {
+   "name": "soundgun_shoot_B",
+   "file": "soundgun_shoot_B.ogg"
+  },
+  {
+   "name": "soundgun_shoot_C",
+   "file": "soundgun_shoot_C.ogg"
+  },
+  {
+   "name": "soyanshoot02",
+   "file": "soyanshoot02.ogg"
+  },
+  {
+   "name": "Spawn",
+   "file": "Spawn.ogg"
+  },
+  {
+   "name": "spawn01",
+   "file": "spawn01.ogg"
+  },
+  {
+   "name": "spawn02",
+   "file": "spawn02.ogg"
+  },
+  {
+   "name": "spawn03",
+   "file": "spawn03.ogg"
+  },
+  {
+   "name": "spawn04",
+   "file": "spawn04.ogg"
+  },
+  {
+   "name": "spawn05",
+   "file": "spawn05.ogg"
+  },
+  {
+   "name": "spawn06",
+   "file": "spawn06.ogg"
+  },
+  {
+   "name": "spawn07",
+   "file": "spawn07.ogg"
+  },
+  {
+   "name": "spinnerbonus",
+   "file": "spinnerbonus.ogg"
+  },
+  {
+   "name": "spinnerspin",
+   "file": "spinnerspin.ogg"
+  },
+  {
+   "name": "SPOILER_perc-808",
+   "file": "SPOILER_perc-808.ogg"
+  },
+  {
+   "name": "SPOILER_water_drop",
+   "file": "SPOILER_water_drop.ogg"
+  },
+  {
+   "name": "star_shoot_A",
+   "file": "star_shoot_A.ogg"
+  },
+  {
+   "name": "star_shoot_B",
+   "file": "star_shoot_B.ogg"
+  },
+  {
+   "name": "star_shoot_C",
+   "file": "star_shoot_C.ogg"
+  },
+  {
+   "name": "taiko-normal-hitclap",
+   "file": "taiko-normal-hitclap.ogg"
+  },
+  {
+   "name": "taiko-normal-hitfinish",
+   "file": "taiko-normal-hitfinish.ogg"
+  },
+  {
+   "name": "taiko-normal-hitnormal",
+   "file": "taiko-normal-hitnormal.ogg"
+  },
+  {
+   "name": "taiko-normal-hitwhistle",
+   "file": "taiko-normal-hitwhistle.ogg"
+  },
+  {
+   "name": "taiko-soft-hitclap",
+   "file": "taiko-soft-hitclap.ogg"
+  },
+  {
+   "name": "taiko-soft-hitfinish",
+   "file": "taiko-soft-hitfinish.ogg"
+  },
+  {
+   "name": "taiko-soft-hitnormal",
+   "file": "taiko-soft-hitnormal.ogg"
+  },
+  {
+   "name": "taiko-soft-hitwhistle",
+   "file": "taiko-soft-hitwhistle.ogg"
+  },
+  {
+   "name": "tap 1",
+   "file": "tap 1.ogg"
+  },
+  {
+   "name": "tap 2",
+   "file": "tap 2.ogg"
+  },
+  {
+   "name": "tap 3",
+   "file": "tap 3.ogg"
+  },
+  {
+   "name": "tap 4",
+   "file": "tap 4.ogg"
+  },
+  {
+   "name": "tap 5",
+   "file": "tap 5.ogg"
+  },
+  {
+   "name": "tap 6",
+   "file": "tap 6.ogg"
+  },
+  {
+   "name": "TBell",
+   "file": "TBell.ogg"
+  },
+  {
+   "name": "thatonemenusoundfrommelee",
+   "file": "thatonemenusoundfrommelee.ogg"
+  },
+  {
+   "name": "Tick1",
+   "file": "Tick1.ogg"
+  },
+  {
+   "name": "Tick2",
+   "file": "Tick2.ogg"
+  },
+  {
+   "name": "Tick3",
+   "file": "Tick3.ogg"
+  },
+  {
+   "name": "Tick4",
+   "file": "Tick4.ogg"
+  },
+  {
+   "name": "Tok1",
+   "file": "Tok1.ogg"
+  },
+  {
+   "name": "Tok10",
+   "file": "Tok10.ogg"
+  },
+  {
+   "name": "Tok2",
+   "file": "Tok2.ogg"
+  },
+  {
+   "name": "Tok3",
+   "file": "Tok3.ogg"
+  },
+  {
+   "name": "Tok4 vtm Quiet",
+   "file": "Tok4 vtm Quiet.ogg"
+  },
+  {
+   "name": "Tok4",
+   "file": "Tok4.ogg"
+  },
+  {
+   "name": "tok4quiet",
+   "file": "tok4quiet.ogg"
+  },
+  {
+   "name": "Tok5",
+   "file": "Tok5.ogg"
+  },
+  {
+   "name": "Tok6",
+   "file": "Tok6.ogg"
+  },
+  {
+   "name": "Tok7",
+   "file": "Tok7.ogg"
+  },
+  {
+   "name": "Tok8",
+   "file": "Tok8.ogg"
+  },
+  {
+   "name": "Tok9",
+   "file": "Tok9.ogg"
+  },
+  {
+   "name": "tom 1",
+   "file": "tom 1.ogg"
+  },
+  {
+   "name": "tom 2",
+   "file": "tom 2.ogg"
+  },
+  {
+   "name": "tom-808",
+   "file": "tom-808.ogg"
+  },
+  {
+   "name": "tom-acoustic01",
+   "file": "tom-acoustic01.ogg"
+  },
+  {
+   "name": "tom-acoustic02",
+   "file": "tom-acoustic02.ogg"
+  },
+  {
+   "name": "tom-analog",
+   "file": "tom-analog.ogg"
+  },
+  {
+   "name": "tom-fm",
+   "file": "tom-fm.ogg"
+  },
+  {
+   "name": "tom-lofi",
+   "file": "tom-lofi.ogg"
+  },
+  {
+   "name": "tom-rototom",
+   "file": "tom-rototom.ogg"
+  },
+  {
+   "name": "Tommy Shot 1",
+   "file": "Tommy Shot 1.ogg"
+  },
+  {
+   "name": "Tommy Shot 1",
+   "file": "Tommy Shot 1.wav"
+  },
+  {
+   "name": "ut2",
+   "file": "ut2.ogg"
+  },
+  {
+   "name": "Uwu01",
+   "file": "Uwu01.ogg"
+  },
+  {
+   "name": "Uwu02",
+   "file": "Uwu02.ogg"
+  },
+  {
+   "name": "Vice Hit 1",
+   "file": "Vice Hit 1.ogg"
+  },
+  {
+   "name": "Vice Hit 10",
+   "file": "Vice Hit 10.ogg"
+  },
+  {
+   "name": "Vice Hit 11",
+   "file": "Vice Hit 11.ogg"
+  },
+  {
+   "name": "Vice Hit 12",
+   "file": "Vice Hit 12.ogg"
+  },
+  {
+   "name": "Vice Hit 13",
+   "file": "Vice Hit 13.ogg"
+  },
+  {
+   "name": "Vice Hit 14",
+   "file": "Vice Hit 14.ogg"
+  },
+  {
+   "name": "Vice Hit 15",
+   "file": "Vice Hit 15.ogg"
+  },
+  {
+   "name": "Vice Hit 16",
+   "file": "Vice Hit 16.ogg"
+  },
+  {
+   "name": "Vice Hit 17",
+   "file": "Vice Hit 17.ogg"
+  },
+  {
+   "name": "Vice Hit 18",
+   "file": "Vice Hit 18.ogg"
+  },
+  {
+   "name": "Vice Hit 19",
+   "file": "Vice Hit 19.ogg"
+  },
+  {
+   "name": "Vice Hit 2",
+   "file": "Vice Hit 2.ogg"
+  },
+  {
+   "name": "Vice Hit 20",
+   "file": "Vice Hit 20.ogg"
+  },
+  {
+   "name": "Vice hit 21",
+   "file": "Vice hit 21.ogg"
+  },
+  {
+   "name": "Vice Hit 22",
+   "file": "Vice Hit 22.ogg"
+  },
+  {
+   "name": "Vice Hit 23",
+   "file": "Vice Hit 23.ogg"
+  },
+  {
+   "name": "Vice Hit 3",
+   "file": "Vice Hit 3.ogg"
+  },
+  {
+   "name": "Vice Hit 4",
+   "file": "Vice Hit 4.ogg"
+  },
+  {
+   "name": "Vice Hit 5",
+   "file": "Vice Hit 5.ogg"
+  },
+  {
+   "name": "Vice Hit 6",
+   "file": "Vice Hit 6.ogg"
+  },
+  {
+   "name": "Vice Hit 7",
+   "file": "Vice Hit 7.ogg"
+  },
+  {
+   "name": "Vice Hit 8",
+   "file": "Vice Hit 8.ogg"
+  },
+  {
+   "name": "Vice Hit 9",
+   "file": "Vice Hit 9.ogg"
+  },
+  {
+   "name": "water drop",
+   "file": "water drop.ogg"
+  },
+  {
+   "name": "water_drop",
+   "file": "water_drop.ogg"
+  },
+  {
+   "name": "waterdrop_trimmed",
+   "file": "waterdrop_trimmed.ogg"
+  },
+  {
+   "name": "WeaponFire",
+   "file": "WeaponFire.ogg"
+  },
+  {
+   "name": "wolfhit",
+   "file": "wolfhit.ogg"
+  },
+  {
+   "name": "wolfhithead",
+   "file": "wolfhithead.ogg"
+  },
+  {
+   "name": "wood-tap-click",
+   "file": "wood-tap-click.ogg"
+  },
+  {
+   "name": "Yaya01",
+   "file": "Yaya01.ogg"
+  },
+  {
+   "name": "Yaya02",
+   "file": "Yaya02.ogg"
+  },
+  {
+   "name": "zeeqpop1",
+   "file": "zeeqpop1.ogg"
+  },
+  {
+   "name": "zeeqpop2",
+   "file": "zeeqpop2.ogg"
+  },
+  {
+   "name": "zeeqpop3",
+   "file": "zeeqpop3.ogg"
+  }
+ ],
+ "crosshairs": [
+  {
+   "name": "0_snowi_sharpdotx",
+   "file": "0_snowi_sharpdotx.png",
+   "w": 64,
+   "h": 64
+  },
+  {
+   "name": "01_CircleOutline",
+   "file": "01_CircleOutline.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "01_diamond",
+   "file": "01_diamond.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "01_plus",
+   "file": "01_plus.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "0snowi_nicedot",
+   "file": "0snowi_nicedot.png",
+   "w": 32,
+   "h": 32
+  },
+  {
+   "name": "0snowi_softcross",
+   "file": "0snowi_softcross.png",
+   "w": 32,
+   "h": 32
+  },
+  {
+   "name": "0snowi_xdot",
+   "file": "0snowi_xdot.png",
+   "w": 32,
+   "h": 32
+  },
+  {
+   "name": "1scoutbright",
+   "file": "1scoutbright.png",
+   "w": 64,
+   "h": 64
+  },
+  {
+   "name": "aimbeast",
+   "file": "aimbeast.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "animegirl",
+   "file": "animegirl.png",
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "name": "animegirlblue",
+   "file": "animegirlblue.png",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "name": "ascended",
+   "file": "ascended.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "bigplus",
+   "file": "bigplus.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "blank",
+   "file": "blank.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "boxdot",
+   "file": "boxdot.png",
+   "w": 66,
+   "h": 66
+  },
+  {
+   "name": "bullseye",
+   "file": "bullseye.png",
+   "w": 52,
+   "h": 52
+  },
+  {
+   "name": "bullseyethick",
+   "file": "bullseyethick.png",
+   "w": 52,
+   "h": 52
+  },
+  {
+   "name": "CircleOpen",
+   "file": "CircleOpen.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "CircleWithOutline",
+   "file": "CircleWithOutline.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "cw_glowdot",
+   "file": "cw_glowdot.png",
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "name": "default",
+   "file": "default.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "dfjfd",
+   "file": "dfjfd.png",
+   "w": 8,
+   "h": 8
+  },
+  {
+   "name": "diamond",
+   "file": "diamond.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "DoorsBlackRing1",
+   "file": "DoorsBlackRing1.png",
+   "w": 10,
+   "h": 10
+  },
+  {
+   "name": "DoorsBorderCircle2",
+   "file": "DoorsBorderCircle2.png",
+   "w": 14,
+   "h": 14
+  },
+  {
+   "name": "dot-8x8",
+   "file": "dot-8x8.png",
+   "w": 32,
+   "h": 32
+  },
+  {
+   "name": "dot",
+   "file": "dot.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "emptyplus",
+   "file": "emptyplus.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "Freak",
+   "file": "Freak.png",
+   "w": 16,
+   "h": 16
+  },
+  {
+   "name": "gap4px",
+   "file": "gap4px.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "gap4pxtransp",
+   "file": "gap4pxtransp.png",
+   "w": 32,
+   "h": 32
+  },
+  {
+   "name": "gap4pxtransp2",
+   "file": "gap4pxtransp2.png",
+   "w": 32,
+   "h": 32
+  },
+  {
+   "name": "glowdotcyan",
+   "file": "glowdotcyan.png",
+   "w": 128,
+   "h": 128
+  },
+  {
+   "name": "glowdotpink",
+   "file": "glowdotpink.png",
+   "w": 128,
+   "h": 128
+  },
+  {
+   "name": "hash",
+   "file": "hash.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "interxhair",
+   "file": "interxhair.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "invmid",
+   "file": "invmid.png",
+   "w": 12,
+   "h": 12
+  },
+  {
+   "name": "invmid2",
+   "file": "invmid2.png",
+   "w": 14,
+   "h": 14
+  },
+  {
+   "name": "invsmol2",
+   "file": "invsmol2.png",
+   "w": 10,
+   "h": 10
+  },
+  {
+   "name": "invsmolest",
+   "file": "invsmolest.png",
+   "w": 8,
+   "h": 8
+  },
+  {
+   "name": "Kosei",
+   "file": "Kosei.png",
+   "w": 64,
+   "h": 64
+  },
+  {
+   "name": "KovaaK-Crosshair - Copy",
+   "file": "KovaaK-Crosshair - Copy.png",
+   "w": 272,
+   "h": 272
+  },
+  {
+   "name": "KovaaK-Crosshair",
+   "file": "KovaaK-Crosshair.png",
+   "w": 272,
+   "h": 272
+  },
+  {
+   "name": "lightblueosucrosshair",
+   "file": "lightblueosucrosshair.png",
+   "w": 128,
+   "h": 128
+  },
+  {
+   "name": "lmbDot",
+   "file": "lmbDot.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "lmbPlus",
+   "file": "lmbPlus.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "lmbSmolPlus",
+   "file": "lmbSmolPlus.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "MonkOrb1 103fov",
+   "file": "MonkOrb1 103fov.png",
+   "w": 100,
+   "h": 100
+  },
+  {
+   "name": "MonkOrb2 103fov",
+   "file": "MonkOrb2 103fov.png",
+   "w": 100,
+   "h": 100
+  },
+  {
+   "name": "MonkOrb3 103fov",
+   "file": "MonkOrb3 103fov.png",
+   "w": 100,
+   "h": 100
+  },
+  {
+   "name": "MonkOrb4 103fov",
+   "file": "MonkOrb4 103fov.png",
+   "w": 100,
+   "h": 100
+  },
+  {
+   "name": "mycrosshair",
+   "file": "mycrosshair.png",
+   "w": 52,
+   "h": 52
+  },
+  {
+   "name": "OPDot",
+   "file": "OPDot.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "paytrolah_anime",
+   "file": "paytrolah_anime.png",
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "name": "plus-old",
+   "file": "plus-old.png",
+   "w": 50,
+   "h": 48
+  },
+  {
+   "name": "plus",
+   "file": "plus.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "plusdot",
+   "file": "plusdot.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "plusdot2",
+   "file": "plusdot2.png",
+   "w": 24,
+   "h": 24
+  },
+  {
+   "name": "PopDot",
+   "file": "PopDot.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "RingOutlined",
+   "file": "RingOutlined.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "RoundDot1",
+   "file": "RoundDot1.png",
+   "w": 34,
+   "h": 34
+  },
+  {
+   "name": "sadgeplus",
+   "file": "sadgeplus.png",
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "name": "sagaichi",
+   "file": "sagaichi.png",
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "name": "sharable_no_lewd",
+   "file": "sharable_no_lewd.png",
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "name": "soldier2",
+   "file": "soldier2.png",
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "name": "squarehair",
+   "file": "squarehair.png",
+   "w": 35,
+   "h": 40
+  },
+  {
+   "name": "whoisaqua",
+   "file": "whoisaqua.png",
+   "w": 320,
+   "h": 320
+  },
+  {
+   "name": "Windows Cursor",
+   "file": "Windows Cursor.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "x",
+   "file": "x.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "zeeqaimbeast1",
+   "file": "zeeqaimbeast1.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "ZeeqPlus1",
+   "file": "ZeeqPlus1.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "ZeeqPlus2",
+   "file": "ZeeqPlus2.png",
+   "w": 50,
+   "h": 50
+  },
+  {
+   "name": "zerotwo",
+   "file": "zerotwo.png",
+   "w": 1920,
+   "h": 1080
+  }
+ ],
+ "themes": 138,
+ "author": {
+  "theme": "clover-alternate",
+  "killSound": "saya_kick_deeper",
+  "spawnSound": "Bell5",
+  "hitVolume": 1,
+  "missVolume": 0,
+  "fov": 103,
+  "fovScale": "Overwatch",
+  "sens": 42,
+  "sensScale": "cm/360",
+  "dpi": 800
+ }
+}

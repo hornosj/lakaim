@@ -27,6 +27,14 @@ type Face = { pts: Vec3[]; fill: string | null; grid: Seg[] };
 
 const STEP = 2;
 
+/** A mesma cor um pouco mais escura (as laterais recebem menos luz que a frente). */
+function shade(c: string, k: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
+  const n = m ? parseInt(m[1], 16) : 0xffffff;
+  const f = (v: number) => Math.round(v * k);
+  return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
 function range(lo: number, hi: number): number[] {
   const out: number[] = [];
   for (let v = Math.ceil(lo / STEP) * STEP; v <= hi + 1e-9; v += STEP) out.push(v);
@@ -57,7 +65,7 @@ function faces(r: Room, a: Appearance): Face[] {
       { x: r.x, y: r.floor, z: Z },
       { x: -r.x, y: r.floor, z: Z },
     ],
-    fill: withAlpha("#000000", 0.32),
+    fill: a.floorColor ?? withAlpha("#000000", 0.32),
     grid: [
       ...range(-r.x, r.x).map((x): Seg => [{ x, y: r.floor, z: B }, { x, y: r.floor, z: Z }]),
       ...range(B, Z).map((z): Seg => [{ x: -r.x, y: r.floor, z }, { x: r.x, y: r.floor, z }]),
@@ -70,7 +78,7 @@ function faces(r: Room, a: Appearance): Face[] {
       { x: r.x, y: r.ceil, z: Z },
       { x: -r.x, y: r.ceil, z: Z },
     ],
-    fill: withAlpha("#ffffff", 0.035),
+    fill: a.ceilColor ?? withAlpha("#ffffff", 0.035),
     grid: range(B, Z).map((z): Seg => [{ x: -r.x, y: r.ceil, z }, { x: r.x, y: r.ceil, z }]),
   };
   const sides = [-1, 1].map(
@@ -81,7 +89,7 @@ function faces(r: Room, a: Appearance): Face[] {
         { x: s * r.x, y: r.ceil, z: Z },
         { x: s * r.x, y: r.ceil, z: B },
       ],
-      fill: withAlpha(a.bgColor2, 0.06),
+      fill: a.sideColor ? shade(a.sideColor, 0.88) : withAlpha(a.bgColor2, 0.06),
       grid: [
         ...range(B, Z).map((z): Seg => [{ x: s * r.x, y: r.floor, z }, { x: s * r.x, y: r.ceil, z }]),
         ...range(r.floor, r.ceil).map((y): Seg => [{ x: s * r.x, y, z: B }, { x: s * r.x, y, z: Z }]),
