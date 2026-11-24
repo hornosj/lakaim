@@ -29,6 +29,8 @@ $files = @(git ls-files --cached --others --exclude-standard) + @(Get-ChildItem 
 tar -czf $tgz -T $list
 "pacote: {0} arquivos, {1:N0} KB" -f $files.Count, ((Get-Item $tgz).Length / 1KB)
 
+# acorda o Sprite antes do envio: frio, ele demora e o upload estoura o tempo
+& $SpriteExe exec -s $Sprite -- true | Out-Null
 & $SpriteExe exec -s $Sprite --file "${tgz}:/tmp/lakaim.tgz" --file "sprite/setup.sh:/tmp/lakaim-setup.sh" -- bash /tmp/lakaim-setup.sh /tmp/lakaim.tgz $Connection
 if ($LASTEXITCODE -ne 0) { throw "setup no Sprite falhou" }
 & $SpriteExe url -s $Sprite
