@@ -7,15 +7,15 @@ import type { Skill } from "../api";
 // (antes × agora). Passar o mouse num vértice mostra o número.
 
 const SHORT: Record<string, string> = {
-  faisca: "Faísca",
-  grade: "Grade",
-  trilho: "Trilho",
-  fio: "Fio",
-  vespa: "Vespa",
-  orbita: "Órbita",
-  relampago: "Relâmpago",
-  esquiva: "Esquiva",
-  ricochete: "Ricochete",
+  faisca: "Pasu",
+  grade: "1w4ts",
+  trilho: "Frogtagon",
+  fio: "PGT",
+  vespa: "Aether",
+  orbita: "Raw Control",
+  relampago: "DotTS",
+  esquiva: "FlyTS",
+  ricochete: "Penta Bounce",
 };
 const RINGS: [number, string][] = [
   [300, "Prata"],

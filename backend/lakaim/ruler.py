@@ -36,9 +36,9 @@ MIN_ENERGY, MAX_ENERGY = 50.0, 1200.0
 PRIMARY = {"click": "abates_por_minuto", "track": "tempo_na_mira", "hold-kill": "abates_por_minuto"}
 FAMILIES = ["faisca", "grade", "trilho", "fio", "vespa", "orbita", "relampago", "esquiva", "ricochete"]
 SKILL_NAMES = {
-    "faisca": "Clicking dinâmico", "grade": "Clicking estático", "trilho": "Clicking linear",
-    "fio": "Tracking preciso", "vespa": "Tracking reativo", "orbita": "Tracking de controle",
-    "relampago": "Switching de velocidade", "esquiva": "Switching evasivo", "ricochete": "Switching de estabilidade",
+    "faisca": "Dynamic Clicking", "grade": "Static Clicking", "trilho": "Linear Clicking",
+    "fio": "Precise Tracking", "vespa": "Reactive Tracking", "orbita": "Control Tracking",
+    "relampago": "Speed Switching", "esquiva": "Evasive Switching", "ricochete": "Stability Switching",
 }
 
 

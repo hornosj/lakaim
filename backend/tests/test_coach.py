@@ -109,13 +109,34 @@ def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
 
     assert tools.list_recordings(store)["recordings"][0]["summary"]["duels"] == 6
     assert len(tools.get_duels(store, rid)["duels"]) == 6
-    content, is_error = tools.run_tool(store, "generate_scenario", {"recording_id": rid, "focus": "overshoot"})
+    content, is_error = tools.run_tool(store, "create_scenario", {"recording_id": rid, "focus": "overshoot"})
     out = json.loads(content)
     assert not is_error and out["scenario_id"].startswith("gerado-")
+    assert out["created"]["focus"] == "overshoot"
     assert store.generated()[0]["source"]["focus"] == "overshoot"
     # gravação inexistente e foco inventado viram erro de ferramenta, não exceção
+    assert "error" in tools.create_scenario(store, "rec-20990101-000000-abcdef")
     assert "error" in tools.generate_scenario(store, "rec-20990101-000000-abcdef")
-    assert tools.run_tool(store, "generate_scenario", {"recording_id": rid, "focus": "chute"})[1]
+    assert tools.run_tool(store, "create_scenario", {"recording_id": rid, "focus": "chute"})[1]
+
+    # o coach de análise delega ao agente gerador (outro modelo, outras ferramentas)
+    fake = FakeClient(
+        [
+            reply("tool_use", tool_use("c1", "generate_scenario", {"recording_id": rid})),  # coach
+            reply("tool_use", tool_use("g1", "get_duels", {"recording_id": rid})),  # gerador
+            reply("tool_use", tool_use("g2", "create_scenario", {"recording_id": rid, "focus": "overshoot"})),
+            reply("end_turn", text("Foco em overshoot: 3 de 6 duelos passaram da cabeça.")),  # gerador explica
+            reply("end_turn", text("Gerei o seu mapa de overshoot.")),  # coach repassa
+        ]
+    )
+    res = agent.chat(store, "gera um mapa da minha partida", client=fake)
+    assert res.text == "Gerei o seu mapa de overshoot."
+    models = [c["model"] for c in fake.calls]
+    assert models == [llm.MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.MODEL]
+    gen_tools = {t["name"] for t in fake.calls[1]["tools"]}
+    assert gen_tools == {"list_recordings", "get_duels", "create_scenario"}
+    coach_result = json.loads(fake.calls[4]["messages"][-1]["content"][0]["content"])
+    assert coach_result["cenario"]["focus"] == "overshoot" and "overshoot" in coach_result["explicacao_do_gerador"]
 
 
 def test_trials_filter_by_distance(store):
@@ -156,7 +177,7 @@ def test_loop_runs_the_tool_and_returns_the_text(store):
     first = fake.calls[0]
     assert first["model"] == llm.MODEL
     assert first["thinking"] == {"type": "adaptive"}
-    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS)
+    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS) - {"create_scenario"}
 
 
 def test_loop_stops_at_the_turn_cap(store, monkeypatch):

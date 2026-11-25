@@ -1,0 +1,208 @@
+{
+ "when": "2026-11-24 21:39",
+ "judge": "claude-opus-5-5",
+ "repeat": 3,
+ "cases": [
+  "limpo"
+ ],
+ "rows": {
+  "sonnet": [
+   {
+    "case": "limpo",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário com foco em **todos**, porque nenhum problema se destacou nos 8 duelos:\n\n- Primeiro tiro no corpo em 100% dos duelos.\n- Overshoot de 0° em todos.\n- Tempo até a cabeça mediano de cerca de 328 ms, abaixo do limite de 400 ms.\n\nOs alvos aparecem parados, nos seus ângulos de flick (14° a 27°). Eles começam grandes e encolhem até a cabeça real. Você deve sentir a precisão apertando aos poucos.\n\nCuidado com a amostra: são poucos duelos, os inimigos estavam parados e nenhum teve kill provável. A gravação pode não mostrar um jogo real.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.4,
+    "tokens": [
+     3998,
+     485
+    ],
+    "usd": 0.0128,
+    "unsupported": [],
+    "words": 100,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'todos' está bem sustentado e bate com o gabarito de partida limpa. A explicação cita os três números que importam: primeiro tiro no corpo em 100% dos duelos, overshoot de 0° e tempo até a cabeça de cerca de 328 ms, abaixo do limite de 400 ms. O aviso sobre a amostra pequena, com alvos parados e nenhuma kill provável, é honesto e útil. A clareza é boa, mas a frase 'foco em todos' soa estranha. Seria melhor dizer explicitamente que é um cenário de manutenção ou refinamento. A utilidade é o ponto fraco. 'Sentir a precisão apertando aos poucos' é vago: não diz o que fazer diferente nem que meta buscar. Faltou, por exemplo, manter o ritmo de chegada enquanto o alvo encolhe, tentar baixar o tempo até a cabeça sem gerar overshoot ou buscar o primeiro tiro na cabeça em vez do corpo."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário com foco **\"todos\"**, porque nenhum problema se destacou nos 8 duelos.\n\n- O primeiro tiro saiu no corpo em 100% dos duelos.\n- O overshoot foi 0° em todos.\n- O tempo até a cabeça teve mediana de cerca de 328 ms, abaixo do limite de 400 ms.\n\nNo cenário, os alvos aparecem nos ângulos dos seus duelos, parados e espelhados na horizontal. Eles começam grandes (1,05°) e encolhem até a cabeça real (0,35°). Você deve sentir que precisa de mais precisão a cada acerto.\n\nOs dados parecem fracos: os inimigos estavam parados (0°/s) e nenhum duelo foi provável abate. A gravação pode não representar um jogo real.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 5.4,
+    "tokens": [
+     4009,
+     538
+    ],
+    "usd": 0.0134,
+    "unsupported": [],
+    "words": 111,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'todos' está correto e bem sustentado: primeiro tiro no corpo em 100% dos duelos, overshoot de 0° em todos e mediana de cerca de 328 ms até a cabeça, abaixo do limite de 400 ms. Esses números coincidem com o gabarito de uma partida limpa. A explicação é curta e organizada, mas tem dois pontos que podem confundir. Primeiro, não diz por que os alvos são 'espelhados na horizontal'. Segundo, a ressalva final ('nenhum duelo foi provável abate', 'pode não representar um jogo real') é honesta, mas deixa o jogador em dúvida sobre o valor do treino. A utilidade é a parte mais fraca. A instrução 'sentir que precisa de mais precisão a cada acerto' é vaga. Ela não diz o que manter (velocidade, ausência de overshoot) nem o que observar ou ajustar quando o alvo encolher até o tamanho da cabeça, por exemplo priorizar a cabeça sem perder a velocidade atual."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **“Seus duelos · todos”** com foco em `todos`, porque nenhum problema se destacou nesta partida.\n\n- O primeiro tiro saiu no corpo em 100% dos 8 duelos.\n- O overshoot foi de 0,0°.\n- O tempo até a cabeça ficou em torno de 328 ms, abaixo dos ~400 ms que usamos como limite para \"lento\".\n\nNo cenário, os alvos ficam parados e nascem nos ângulos dos seus duelos, com cerca de 14° a 27° de flick. Eles começam grandes e encolhem a cada dois acertos, até chegarem ao tamanho real da cabeça. Você deve sentir a precisão apertando aos poucos.\n\nOs dados têm pontos estranhos: os inimigos estavam quase parados e nenhum duelo contou como abate provável. A gravação pode não representar um jogo normal.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.4,
+    "tokens": [
+     3976,
+     525
+    ],
+    "usd": 0.0132,
+    "unsupported": [],
+    "words": 128,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "A justificativa é sólida. O foco 'todos' corresponde ao gabarito de partida limpa e vem sustentado pelos três números relevantes: primeiro tiro no corpo em 100% dos 8 duelos, overshoot de 0,0° e cerca de 328 ms até a cabeça, abaixo do limite de ~400 ms. A explicação também avisa com honestidade que os dados são atípicos, com inimigos quase parados e nenhum abate provável. A clareza é boa, mas não perfeita. 'Primeiro tiro no corpo' aparece como métrica positiva sem dizer se o ideal seria a cabeça, e o jogador pode ficar em dúvida se aquilo é bom ou ruim. A utilidade é limitada. Ela descreve bem a mecânica do cenário (alvos parados, flicks de 14° a 27°, alvos que encolhem a cada dois acertos) e o que sentir ('a precisão apertando aos poucos'). Porém não diz o que manter ou ajustar: por exemplo, preservar o ritmo sem overshoot enquanto o alvo encolhe, ou tentar levar o primeiro tiro do corpo para a cabeça."
+    }
+   }
+  ],
+  "opus": [
+   {
+    "case": "limpo",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Seus duelos · todos\"**, com foco geral, porque nenhum problema se destacou: o primeiro tiro saiu no corpo em 100% dos duelos, o overshoot mediano foi 0,0° e a mira levou 328 ms para chegar na cabeça (abaixo de ~400 ms).\n\nA gravação pode estar fraca. Foram só 8 duelos, a taxa de provável abate ficou em 0% e os inimigos estavam praticamente parados.\n\nNo cenário, os alvos ficam parados. A cabeça começa em 1,05° e encolhe até 0,35°, então você deve sentir a precisão apertando aos poucos.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.6,
+    "tokens": [
+     4079,
+     593
+    ],
+    "usd": 0.0282,
+    "unsupported": [],
+    "words": 91,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco geral combina com o gabarito de partida limpa e está bem sustentado pelos três números certos: primeiro tiro no corpo em 100% dos duelos, overshoot mediano de 0,0° e 328 ms até a cabeça, abaixo do limiar de ~400 ms. O alerta sobre a gravação fraca é honesto (8 duelos, alvos quase parados). Porém, o dado de 0% de provável abate aparece sem explicação. Ele pode confundir o jogador, porque parece contradizer a ideia de partida limpa. O nome do cenário também é pouco descritivo. Na utilidade, a explicação descreve o cenário (alvos parados, cabeça de 1,05° a 0,35°) e diz que a precisão vai apertando. Falta uma orientação concreta do que fazer: manter a chegada rápida sem overshoot conforme o alvo encolhe, ou buscar a cabeça no primeiro tiro em vez do corpo, já que o primeiro tiro saiu no corpo."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-opus-5-5",
+    "text": "Escolhi o foco **todos**, porque nenhum problema se destacou. O primeiro tiro saiu no corpo em 100% dos duelos, o overshoot mediano foi 0° e a mira levou 328 ms (mediana) para chegar na cabeça, abaixo dos 400 ms.\n\nA gravação é fraca: tem só 8 duelos, os inimigos estavam parados (0,01°/s) e nenhum duelo registrou provável abate.\n\nNo cenário \"Flicks 14-27° geral\", os alvos parados nascem nos ângulos dos seus duelos, espelhados para os dois lados. Eles começam em 1,05° e encolhem até 0,35°. Você vai sentir a cabeça cada vez menor e precisar de flicks mais precisos.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 8.3,
+    "tokens": [
+     4197,
+     743
+    ],
+    "usd": 0.0316,
+    "unsupported": [],
+    "words": 99,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "Justificativa sólida: o foco 'todos' está correto pelo gabarito e se apoia nos três números certos: 100% de primeiro tiro no corpo, overshoot mediano de 0° e chegada em 328 ms, abaixo do limiar de 400 ms. Também é honesto ao avisar que a amostra é fraca: só 8 duelos, inimigos parados e nenhum abate provável. A clareza é boa, mas a frase 'primeiro tiro no corpo em 100%' pode soar como falha para um jogador que espera tiros na cabeça. Faltou dizer explicitamente que isso é positivo. A utilidade é limitada. Ele descreve o cenário (alvos espelhados, de 1,05° encolhendo até 0,35°) e diz que a cabeça vai parecer menor. Porém não diz o que fazer diferente, como manter a velocidade de chegada sem passar do alvo à medida que ele encolhe, ou buscar a cabeça no primeiro tiro em vez do corpo. Também não explica qual é o objetivo de progressão para uma partida já limpa."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **“Revisão geral – 8 duelos”** com foco em **todos**, porque nenhum problema apareceu nos números:\n- o primeiro tiro saiu no corpo em 100% dos duelos;\n- o overshoot ficou em 0,0°;\n- a mira levou em média 328 ms para chegar na cabeça, abaixo do limite de ~400 ms.\n\nOs alvos ficam parados e começam em 1,05°. Eles encolhem até 0,35°, o tamanho de cabeça medido nos seus duelos. Você deve sentir o flick ficar mais preciso à medida que o alvo diminui.\n\n**Cuidado com esta gravação.** São só 8 duelos, e os inimigos estavam praticamente parados. Mesmo com todo primeiro tiro no corpo, nenhum duelo aparece como provável abate. Grave outra partida para confirmar.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 8.9,
+    "tokens": [
+     4205,
+     763
+    ],
+    "usd": 0.0321,
+    "unsupported": [],
+    "words": 119,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "A justificativa é sólida. O foco 'todos' é aceito pelo gabarito e vem sustentado pelos três números certos: primeiro tiro no corpo em 100%, overshoot de 0,0° e tempo até a cabeça de 328 ms, abaixo do limite de ~400 ms. Isso bate com uma partida limpa. A clareza é boa, e o aviso sobre a amostra pequena (8 duelos, inimigos quase parados) é pertinente. Porém, a frase 'mesmo com todo primeiro tiro no corpo, nenhum duelo aparece como provável abate' fica sem explicação e pode confundir o jogador. A utilidade é limitada. 'Sentir o flick ficar mais preciso' descreve um resultado esperado, não uma ação. Falta dizer o que fazer no cenário, como manter o mesmo ritmo enquanto o alvo encolhe ou priorizar a cabeça em vez do corpo. Também faltam critérios de progressão, por exemplo quando aumentar a dificuldade ou introduzir alvos em movimento, dado que a gravação teve inimigos parados."
+    }
+   }
+  ]
+ },
+ "summary": {
+  "sonnet": {
+   "execucoes": 3,
+   "foco_certo": 1.0,
+   "cenario_criado": 1.0,
+   "com_numero_sem_origem": 0.0,
+   "justificativa": 5,
+   "clareza": 4,
+   "utilidade": 3,
+   "criterios_ok": null,
+   "segundos_medio": 6.07,
+   "usd_por_mapa": 0.01
+  },
+  "opus": {
+   "execucoes": 3,
+   "foco_certo": 1.0,
+   "cenario_criado": 1.0,
+   "com_numero_sem_origem": 0.0,
+   "justificativa": 5,
+   "clareza": 4,
+   "utilidade": 3,
+   "criterios_ok": null,
+   "segundos_medio": 7.93,
+   "usd_por_mapa": 0.03
+  }
+ }
+}

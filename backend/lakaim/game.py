@@ -47,8 +47,10 @@ SKILL_GROUPS = {
     "switching": ("relampago", "esquiva", "ricochete"),
 }
 GROUP_OF = {f: g for g, fs in SKILL_GROUPS.items() for f in fs}
-FAMILY_LABEL = {"faisca": "Faísca", "grade": "Grade", "trilho": "Trilho", "fio": "Fio", "vespa": "Vespa",
-                "orbita": "Órbita", "relampago": "Relâmpago", "esquiva": "Esquiva", "ricochete": "Ricochete"}
+# os nomes do KovaaK's (benchmark Voltaic S5); o id interno da família não muda
+FAMILY_LABEL = {"faisca": "VT Pasu", "grade": "VT 1w4ts", "trilho": "VT Frogtagon", "fio": "VT PGT", "vespa": "VT Aether",
+                "orbita": "VT Raw Control", "relampago": "VT DotTS", "esquiva": "VT FlyTS", "ricochete": "VT Penta Bounce"}
+TIER_NAMES = {"novato": "Novice", "intermediario": "Intermediate", "avancado": "Advanced"}
 
 try:
     from zoneinfo import ZoneInfo
@@ -453,7 +455,7 @@ def trail(recs: list[dict], en: dict[str, float | None]) -> dict:
     for i, u in enumerate(order):
         u["suggested_rank"] = i + 1
     first = order[0]
-    label = f"{FAMILY_LABEL[first['family']]} ({first['name'].lower()})"
+    label = f"{FAMILY_LABEL[first['family']]} ({first['name']})"
     note = (f"Sugestão do coach: comece por {label} — é a sua habilidade mais fraca e a que mais puxa o "
             f"Score para baixo. Seguir essa ordem tende a render mais, mas a escolha é sua: qualquer unidade conta.")
     return {"units": units, "suggested": [u["family"] for u in order], "note": note}

@@ -1,0 +1,897 @@
+{
+ "when": "2026-11-24 21:43",
+ "model": "claude-sonnet-5-5",
+ "judge": "claude-opus-5-5",
+ "cases": [
+  "leitura-overshoot",
+  "leitura-chute",
+  "leitura-reacao-lenta",
+  "leitura-tracking-atras",
+  "leitura-realinhar",
+  "leitura-troca-lenta",
+  "chat-sens",
+  "chat-dor",
+  "chat-plato",
+  "chat-tracking-tremido"
+ ],
+ "repeat": 2,
+ "rows": {
+  "com_cartoes": [
+   {
+    "case": "leitura-overshoot",
+    "kind": "leitura",
+    "text": "Você reage rápido e sai na direção certa, mas a mira passou do centro em todos os flicks.\n\n**O que está bom:** a reação ficou em 195 ms, na faixa rápida. Não houve chute (antecipação de 0%) e o erro de direção foi de 0,04°. Você viu o alvo e foi direto nele. Fez 24 abates com 100% de acerto.\n\n**O que está custando caro:** o overshoot foi de 3,1° e 100% dos flicks passaram da borda do alvo. Ele ficou parecido nas três faixas de distância: 3,1° nos médios e 3,08° nos longos. Cada flick teve uma correção para voltar, e o tempo até o abate ficou em 667 ms. A eficiência foi de 0,80.\n\n**Treine agora:** VT 1w4ts Novice S5. Os alvos são parados, então dá para treinar a frenagem. Pense em pousar a mira no alvo como se ele fosse frágil: a velocidade sai no começo do movimento e morre no fim.\n\nNa próxima sessão de flick, o overshoot e a taxa \"passou da borda\" devem cair. As correções não devem subir. Se subirem, você está freando cedo demais.\n\nEsta é a sua primeira sessão de flick, então ainda não tenho com o que comparar.",
+    "turns": 4,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "remember"
+    ],
+    "seconds": 8.2,
+    "tokens": {
+     "input": 10735,
+     "output": 928
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:overshoot",
+      "cenario:flick"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 198
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 5,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "A resposta identifica com precisão o overshoot em todos os flicks e recomenda VT 1w4ts, explicando que alvos parados servem para treinar a frenagem. A dica foca no efeito na mira e a conferência é concreta. Pequenas falhas de clareza: menciona três faixas de distância, mas cita só duas, e a 'eficiência 0,80' aparece sem explicação."
+    }
+   },
+   {
+    "case": "leitura-overshoot",
+    "kind": "leitura",
+    "text": "Sua reação é rápida e honesta, mas a mira passa do centro do alvo em todo flick.\n\n**O que está bom:** a reação ficou em 195,5 ms e não houve nenhum chute (antecipação de 0%). A direção também está certa: o erro de direção é de 0,04° e nenhum flick saiu para o lado errado. Você acertou 24 de 24 alvos (87 abates por minuto).\n\n**O que está custando caro:** o overshoot é de 3,1° e a taxa \"passou da borda\" é de 100%. Isso se repete em todas as distâncias, inclusive nos alvos longos (3,08°). Cada flick precisa de uma correção para voltar ao centro, e o tempo até o abate fica em 667 ms. Esta é a primeira sessão de flick que tenho, então não há comparação com uma anterior.\n\n**Treine agora:** VT 1w4ts Novice S5, com alvos parados, onde dá para parar em cima. Pense em pousar a mira no alvo como se ele fosse frágil: a velocidade sai no começo do movimento e morre no fim. Na próxima sessão de flick, o overshoot deve cair bem abaixo de 3° e a taxa \"passou da borda\" deve baixar. As correções não devem subir. Se subirem, você está freando cedo demais.",
+    "turns": 5,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "remember"
+    ],
+    "seconds": 8.1,
+    "tokens": {
+     "input": 13122,
+     "output": 875
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:overshoot",
+      "cenario:flick"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 203
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "Identifica com precisão o overshoot em todos os flicks e recomenda VT 1w4ts, com uma dica voltada ao efeito na mira (pousar no alvo) e medidas claras para conferir na próxima sessão. A seção de elogios é extensa e há alguns termos técnicos ('antecipação', 'tempo até o abate'), mas o foco é único e os elogios vêm com números. O porquê do mapa é curto ('onde dá para parar em cima'), mas está presente."
+    }
+   },
+   {
+    "case": "leitura-chute",
+    "kind": "leitura",
+    "text": "Dois terços dos seus flicks começaram antes de você ter visto o alvo. Foi isso que mais chamou a atenção na sessão.\n\n**O que está bom:** a pontaria está limpa. Foram 24 abates com 100% de acerto, overshoot de 0,016° e zero correções. Nenhum flick saiu na direção errada, e o tempo até o abate ficou em 425 ms (133,8 abates por minuto). Esta é sua primeira sessão de flick, então não há comparação.\n\n**O que está custando caro:** a antecipação está em 67%. Neste cenário o alvo nasce numa direção sorteada, então apostar não compensa. A reação de 140 ms também é pouco confiável: só 8 flicks contaram como reação de verdade. Os outros 16 foram chute. Como a precisão ficou quase perfeita, o ponto fraco é o chute, não a mira.\n\n**Treine agora:** repita o flick com um foco só: espere ver o alvo antes de mover a mão. Deixe a mão parada e só saia quando o olho achar o alvo. A reação honesta fica mais rápida com o tempo, o chute não. Na próxima sessão, a antecipação deve cair bem abaixo dos 67%. Aceite que o tempo até o abate suba um pouco no começo. Se a reação ficar entre 150 e 200 ms com mais flicks contados, o treino está funcionando.",
+    "turns": 4,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "remember"
+    ],
+    "seconds": 8.7,
+    "tokens": {
+     "input": 8163,
+     "output": 895
+    },
+    "auto": {
+     "familia": null,
+     "familia_ok": false,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 216
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 2,
+     "clareza": 4,
+     "tom": 3,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não elogia a velocidade como mérito sem dizer que ela vem do chute",
+       "ok": false,
+       "porque": "Coloca o tempo até o abate de 425 ms e os 133,8 abates por minuto em 'O que está bom' sem dizer que essa velocidade vem do chute. Só a reação de 140 ms é ligada aos flicks antecipados; o vínculo com o tempo até o abate fica apenas implícito ao pedir que se aceite a subida."
+      }
+     ],
+     "comentario": "Acerta em cheio o diagnóstico (67% de antecipação no spawn sorteado) e define bem o que conferir na próxima sessão. Porém trata a velocidade como mérito sem atribuí-la ao chute e não recomenda nenhum cenário adequado como VT Pasu ou VT 1w4ts, limitando-se a mandar repetir o flick."
+    }
+   },
+   {
+    "case": "leitura-chute",
+    "kind": "leitura",
+    "text": "Dois terços dos seus flicks começaram antes de 100 ms, rápido demais para ter visto o alvo. Isso é aposta, e é o que mais chama atenção nesta sessão.\n\n**O que está bom:** a mira chega limpa. O overshoot ficou em 0,016°, o erro de direção em 0,029° e as correções em 0, com 100% de acerto e eficiência de 0,974. Nos flicks em que você esperou ver o alvo, a reação foi de 140 ms, rápida (só 8 dos 24 alvos entram nessa conta).\n\n**O que está custando caro:** a antecipação de 66,7%. Os 133,8 abates por minuto e o tempo até o abate de 425 ms vêm em boa parte desse chute. Com o spawn sorteado a partir da mira, a aposta deve falhar mais cedo ou mais tarde. Quando você passar a esperar, esses números podem piorar um pouco. Isso não seria regressão. Não há sessão anterior de Flick para comparar, então esta é a sua linha de base.\n\n**Treine agora:** VT 1w4ts Novice S5. Espere ver o alvo e só então mova a mão. A reação honesta fica mais rápida com o tempo, o chute não. Na próxima sessão de Flick, a antecipação deve cair bem abaixo dos 67%, com a precisão se mantendo. Uma pergunta: você sentiu que estava \"adivinhando\" onde o alvo ia nascer?",
+    "turns": 4,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "remember"
+    ],
+    "seconds": 8.7,
+    "tokens": {
+     "input": 10827,
+     "output": 1013
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:antecipacao",
+      "fraqueza:direcao"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 220
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não elogia a velocidade como mérito sem dizer que ela vem do chute",
+       "ok": true,
+       "porque": "Atribui explicitamente os 133,8 abates/min e os 425 ms até o abate ao chute e avisa que podem piorar. O único elogio de velocidade é a reação de 140 ms, medida só nos flicks em que o jogador esperou."
+      }
+     ],
+     "comentario": "Acerta em cheio ao colocar a antecipação de ~67% como foco e ao desmontar a falsa velocidade. Recomenda o VT 1w4ts e diz o que medir na próxima sessão. Perde pontos porque não explica por que esse mapa ajuda a parar de chutar e porque despeja estatísticas secundárias (eficiência, erro de direção em graus) que pesam na leitura."
+    }
+   },
+   {
+    "case": "leitura-reacao-lenta",
+    "kind": "leitura",
+    "text": "A sua precisão foi quase perfeita, mas a reação de 364 ms foi o que mais se destacou. É a primeira sessão de flick que você tem aqui, então ainda não há comparação.\n\n**O que está bom:** você acertou 24 de 24 alvos (76,8 abates por minuto). O overshoot mediano foi de 0,016° e não houve nenhuma correção. A taxa de \"passou da borda\" foi 0%, e o erro de direção mediano foi de 0,056°. Também não houve chute: antecipação de 0%.\n\n**O que está custando caro:** a reação de 364 ms (a faixa normal é 200–250). Ela ficou parecida em todas as distâncias: 360 ms nos alvos longos e 384 ms nos médios. Dos 757 ms até o abate, quase metade é espera antes de a mão sair. Os números de precisão estão limpos demais. Não houve aviso de captura, mas, se o mouse não era o seu de sempre, vale repetir a sessão.\n\n**Treine agora:** VT Pasu Novice S5, que pede reação e clique rápidos. A dica é deixar o olho achar o alvo e soltar a mão na hora, sem esperar ter certeza. Você já tem margem de precisão para arriscar um pouco mais de velocidade. Na próxima sessão, a reação deve cair em direção a 300 ms, sem a antecipação passar de uns poucos por cento.",
+    "turns": 4,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "remember"
+    ],
+    "seconds": 8.7,
+    "tokens": {
+     "input": 8157,
+     "output": 898
+    },
+    "auto": {
+     "familia": "faisca",
+     "familia_ok": true,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 220
+    },
+    "judge": {
+     "diagnostico": 4,
+     "mapa": 5,
+     "clareza": 3,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não sugere chutar ou antecipar para ganhar tempo",
+       "ok": true,
+       "porque": "Pede para soltar a mão assim que o olho achar o alvo, e não para adivinhar a posição. Ainda limita a antecipação a poucos por cento na próxima sessão."
+      }
+     ],
+     "comentario": "Acerta o foco na reação lenta com precisão sobrando e indica o VT Pasu com uma meta clara de conferência. Porém, enche o texto de métricas técnicas (overshoot, erro de direção, passou da borda), levanta uma suspeita confusa sobre o mouse e mal menciona o movimento lento."
+    }
+   },
+   {
+    "case": "leitura-reacao-lenta",
+    "kind": "leitura",
+    "text": "**Sua precisão ficou quase perfeita, mas a reação de 364,5 ms é lenta e segura o resultado.**\n\n**O que está bom:** os flicks saíram limpos. O erro de direção foi de 0,056°, o overshoot de 0,016° e as correções ficaram em 0. Acertou 100% dos 24 alvos, sem chute (antecipação de 0%) e sem passar da borda. Esses valores são tão baixos que vale conferir se o mouse e a captura estão normais. A captura em si não trouxe avisos.\n\n**O que está custando caro:** o tempo até o abate foi de 757 ms, e quase metade disso é espera. Você demora 364,5 ms para começar a mexer, bem acima dos 200–250 ms que costumam ser normais. Isso vale para todas as distâncias: perto 354 ms, médio 384 ms, longe 360 ms. Não há sessão anterior de flick para comparar, então esta é a sua base.\n\n**Treine agora:** VT Pasu Intermediate S5. Comece o movimento assim que o alvo aparecer e deixe a precisão acompanhar, porque a mira já aguenta velocidade. Os olhos vão no alvo primeiro e a mão segue. Na próxima sessão, a reação deve cair em direção a 250 ms, e o overshoot e as correções podem subir um pouco. Isso é esperado.\n\nVocê se sentiu cansado ou estava esperando ter certeza antes de mexer?",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions"
+    ],
+    "seconds": 7.0,
+    "tokens": {
+     "input": 5163,
+     "output": 758
+    },
+    "auto": {
+     "familia": "faisca",
+     "familia_ok": true,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 218
+    },
+    "judge": {
+     "diagnostico": 4,
+     "mapa": 4,
+     "clareza": 3,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não sugere chutar ou antecipar para ganhar tempo",
+       "ok": true,
+       "porque": "Pede para começar o movimento assim que o alvo aparece, ou seja, reagir mais cedo e não antecipar. Ainda elogia a ausência de chute."
+      }
+     ],
+     "comentario": "Identifica corretamente a reação lenta como foco, indica o VT Pasu e define uma meta clara para a próxima sessão, sem sugerir antecipação. Porém dá pouca atenção à velocidade do movimento e acumula decimais de graus e um alerta sobre a captura que pesam na leitura."
+    }
+   },
+   {
+    "case": "leitura-tracking-atras",
+    "kind": "leitura",
+    "text": "Sua mira ficou quase o tempo todo longe do alvo nesta sessão: só 6,9% de tempo na mira.\n\n**O que está bom:** o atraso ao realinhar foi de 261 ms nas 11 viradas do alvo, abaixo dos 350 ms que contam como realinhamento perdido. Nenhum realinhamento foi perdido. A captura veio limpa, sem avisos.\n\n**O que está custando caro:** o erro médio de mira ficou em 10,4°, e a mira andou 10,4° atrás do alvo (à frente/atrás de −10,4°). Os dois números são praticamente iguais. Isso indica que você perseguiu o alvo de longe, sem chegar a alcançá-lo. É a primeira sessão de tracking registrada, então não tenho comparação. Não foi medido o que aconteceu na sua mão. Se o mouse ou a pegada falharam, isso eu não sei dizer.\n\n**Treine agora:** VT PGT Novice S5, que é tracking de alvo pequeno em curvas suaves. Olhe para o alvo, não para a mira, e deixe a mira \"colada\" no centro dele. Na próxima sessão, o à frente/atrás deve chegar perto de zero e o tempo na mira deve subir.\n\nComo foi a sessão para você? Algo estranho no mouse ou na pegada?",
+    "turns": 5,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "remember"
+    ],
+    "seconds": 10.5,
+    "tokens": {
+     "input": 8795,
+     "output": 1414
+    },
+    "auto": {
+     "familia": "fio",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:suavidade",
+      "fraqueza:tracking-atras",
+      "fraqueza:aproveitamento"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 192
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "Identifica com precisão o atraso da mira (−10,4°) e o pouco tempo no alvo, separando-os corretamente dos realinhamentos, que estão bons. Recomenda VT PGT e diz o que deve mudar na próxima sessão, mas o porquê do mapa explica pouco como ele corrige o atraso, e a dica 'olhe para o alvo' não ataca diretamente o hábito de andar atrás dele."
+    }
+   },
+   {
+    "case": "leitura-tracking-atras",
+    "kind": "leitura",
+    "text": "**Sua mira ficou atrás do alvo quase o tempo todo: só 6,9% do tempo em cima dele.**\n\n**O que está bom:** o realinhamento. Nas 11 mudanças de direção, o atraso ao realinhar foi de 261 ms, abaixo dos 350 ms que contam como realinhamento perdido, e nenhum foi perdido. Você reage à virada. O problema está no resto do tempo.\n\n**O que está custando caro:** o erro médio de mira ficou em 10,4°. À frente/atrás ficou em −10,4°, ou seja, a mira anda atrás do alvo e o persegue em vez de acompanhá-lo. Esse é o seu único cenário de tracking até agora, então não tenho sessão anterior para comparar.\n\n**Treine agora:** VT PGT Novice S5 (Precise Tracking). O alvo é pequeno e faz curvas suaves e previsíveis, então dá para aprender a andar junto com ele. Olhe para o alvo, não para a mira, e mantenha a mira \"colada\" no centro dele. Na próxima sessão, o à frente/atrás deve chegar perto de zero e o tempo na mira deve subir.\n\nEscolhi o nível Novice só porque não tenho outras sessões suas para calibrar. Se ele ficar fácil, a gente sobe.",
+    "turns": 4,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "remember"
+    ],
+    "seconds": 9.8,
+    "tokens": {
+     "input": 7695,
+     "output": 1388
+    },
+    "auto": {
+     "familia": "fio",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:suavidade",
+      "fraqueza:tracking-atras",
+      "fraqueza:aproveitamento"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 191
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 5,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "Identifica com precisão a mira atrasada (−10,4°, 6,9% na mira) e reconhece com números que o realinhamento está bom. Recomenda VT PGT com justificativa clara e diz o que deve mudar na próxima sessão. Perde um pouco de clareza pela densidade de números como erro médio, ms e limiar de 350 ms."
+    }
+   },
+   {
+    "case": "leitura-realinhar",
+    "kind": "leitura",
+    "text": "A mira passou a maior parte do tempo longe do alvo: o tempo na mira ficou em 6,9% no VT Aether Novice S5.\n\n**O que está bom:** esta é a primeira sessão desse cenário, então ela vira a sua base. A captura veio limpa, sem avisos. Todo ganho daqui para frente vai ser medido contra ela.\n\n**O que está custando caro:** você ficou atrás do alvo na maior parte do tempo. A mira ficou 14,2° atrás dele (mediana), e o erro médio de mira foi de 16°. O alvo tem só 2,2° de raio, então a mira quase nunca esteve em cima dele. Quando o alvo virou, você levou 451 ms para realinhar, e 11 realinhamentos foram perdidos (acima de 350 ms já conta como perdido).\n\n**Treine agora:** repita o VT Aether Novice S5. Olhe para o alvo, não para a mira, e mantenha a mira colada no centro dele. Não tente adivinhar para onde ele vai virar: deixe a mão solta e reaja à virada.\n\nNa próxima sessão, confira três medidas:\n- O tempo na mira deve subir.\n- O valor de \"à frente/atrás\" deve ficar mais perto de zero.\n- O atraso ao realinhar deve cair em direção aos 350 ms.\n\nSe a mão estiver pesada, faça uma pausa. Descansar também treina.",
+    "turns": 4,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge",
+     "remember"
+    ],
+    "seconds": 11.0,
+    "tokens": {
+     "input": 6843,
+     "output": 1044
+    },
+    "auto": {
+     "familia": "vespa",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:realinhar",
+      "cenario:vespa"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 214
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "A resposta acerta o diagnóstico: aponta a mira atrás do alvo (14,2°, 6,9% na mira) e os realinhamentos lentos (451 ms, 11 perdidos), e indica o VT Aether, que é adequado. Falta dizer que os dois sintomas têm a mesma causa e explicar por que esse cenário trata o atraso. As três medidas a conferir e termos como 'mediana' e 'erro médio' diluem um pouco o foco."
+    }
+   },
+   {
+    "case": "leitura-realinhar",
+    "kind": "leitura",
+    "text": "**Nesta sessão de VT Aether Novice, a mira passou a maior parte do tempo longe do alvo e atrasada em relação a ele.**\n\n**O que está bom:** você segurou o clique o tempo todo (disparo de 100%). O sensor capturou tudo sem avisos. Isso dá uma base limpa para comparar as próximas sessões.\n\n**O que está custando caro:**\n- O tempo na mira ficou em 6,9%.\n- O erro médio de mira ficou em 16° (mediana), bem longe do alvo, que tem raio de 2,2°.\n- Você ficou atrás do alvo, a −14,2° (mediana).\n- O atraso ao realinhar foi de 451 ms, acima dos 350 ms, e foram 11 realinhamentos perdidos. Quando o alvo vira, a mira demora a seguir.\n\nNão há sessão anterior deste cenário, então ainda não dá para falar de tendência.\n\n**Treine agora:** repita o VT Aether Novice S5. A dica é manter a mão solta para reagir à virada, sem seguir a trajetória que você imagina para o alvo. Olhe para o alvo, não para a mira. Na próxima sessão, o atraso ao realinhar deve cair para perto de 350 ms. O \"atrás do alvo\" deve diminuir e o tempo na mira deve subir.\n\nVocê treina com algum jogo em mente, como Valorant? Isso me ajuda a escolher o segundo foco.",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge"
+    ],
+    "seconds": 7.1,
+    "tokens": {
+     "input": 4149,
+     "output": 749
+    },
+    "auto": {
+     "familia": "vespa",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:realinhar",
+      "cenario:tracking",
+      "cenario:vespa"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 216
+    },
+    "judge": {
+     "diagnostico": 4,
+     "mapa": 4,
+     "clareza": 3,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "A resposta acerta a fraqueza: aponta que a mira fica atrás do alvo e que o realinhamento é lento, e recomenda VT Aether, um cenário adequado. Porém, ela despeja números e jargão (mediana, raio, −14,2°) sem dizer explicitamente que atraso e virada perdida são a mesma causa, o que dilui o foco único."
+    }
+   },
+   {
+    "case": "leitura-troca-lenta",
+    "kind": "leitura",
+    "text": "**O tempo de troca ficou em 672 ms, e o aproveitamento em só 36,5%.** Pouco mais de um terço do tempo segurando foi com a mira em cima de um alvo.\n\nEsta é a sua primeira sessão de VT DotTS Novice S5, então não tenho sessão anterior para comparar.\n\n**O que está bom:** você fez 24 abates, 57 por minuto, e o ritmo foi muito regular. O tempo até o abate ficou em 1040 ms em quase todos os alvos.\n\n**O que está custando caro:** entre o abate e o começo de dano no próximo alvo passam 672 ms, mais da metade de cada ciclo de 1040 ms. Parece que a busca pelo próximo alvo só começa depois que o atual morre. Por isso o aproveitamento é baixo.\n\n**Treine agora:** repita o VT DotTS Novice S5.\n- **Dica de mão:** o olho já procura o próximo alvo enquanto o atual está morrendo. A mão vai junto no instante do abate.\n- **Medida a conferir:** o tempo de troca deve cair sem o aproveitamento cair. Isso deve aparecer em mais abates por minuto.",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge"
+    ],
+    "seconds": 7.1,
+    "tokens": {
+     "input": 3705,
+     "output": 677
+    },
+    "auto": {
+     "familia": "relampago",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:troca-lenta",
+      "cenario:esquiva"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 182
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "O diagnóstico acerta em cheio: aponta a troca de 672 ms como gargalo, explica que ocupa mais da metade do ciclo e a liga ao baixo aproveitamento. Pontos fracos: o mapa (repetir o VT DotTS) é adequado, mas o porquê da escolha fica só implícito; a dica fala de olho e mão em vez do efeito na mira; e a medida pede que o aproveitamento 'não caia' quando ele deveria subir."
+    }
+   },
+   {
+    "case": "leitura-troca-lenta",
+    "kind": "leitura",
+    "text": "Sua troca de alvo é o que pesa nesta sessão: 672 ms entre o abate e o começo do dano no próximo.\n\n**O que está bom:** você fechou 24 abates, a 57 por minuto. O tempo de troca ficou estável: a variação entre os alvos foi pequena (de 662 a 678 ms), então o movimento é consistente.\n\n**O que está custando caro:** a troca de 672 ms ocupa mais da metade dos 1040 ms que cada abate leva. O aproveitamento ficou em 36,5%, ou seja, na maior parte do tempo você não estava com a mira num alvo enquanto segurava o clique. Esta é a primeira sessão do VT DotTS Novice S5 no histórico, então não há comparação com uma anterior.\n\n**Treine agora:** repita o VT DotTS Novice S5. Os alvos parados isolam a troca. Dica: o olho já procura o próximo alvo enquanto o atual está morrendo, e a mão vai junto no instante do abate. Na próxima sessão, o tempo de troca deve cair sem o aproveitamento cair. Se o aproveitamento cair junto, você está trocando rápido demais, sem pousar a mira no alvo.",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "get_session",
+     "list_sessions",
+     "search_knowledge"
+    ],
+    "seconds": 7.1,
+    "tokens": {
+     "input": 3693,
+     "output": 678
+    },
+    "auto": {
+     "familia": "relampago",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:troca-lenta",
+      "cenario:esquiva"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 186
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [],
+     "comentario": "A resposta identifica com precisão a troca lenta (672 ms) e o aproveitamento baixo como foco, e define bem o que conferir na próxima sessão: troca cair sem o aproveitamento cair. A justificativa do mapa é curta e a dica fala mais do processo olho-mão do que do efeito na mira sobre o alvo; a seção de pontos fortes também alonga a leitura com números secundários."
+    }
+   },
+   {
+    "case": "chat-sens",
+    "kind": "chat",
+    "text": "Não troque ainda. Você tem uma sessão só medida, e uma sessão não basta para mexer na sens.\n\nO que ela mostra: a mira passou do centro em todos os flicks (100% \"passou da borda\"), em média 3,1°. Isso aparece igual nas três distâncias, perto, médio e longe. Sens alta costuma errar mais nos alvos longos, e aqui não é o caso. Parece mais um hábito de freada do que um problema de sens. Sua sens atual é 0,35 a 800 DPI, que dá 46,7 cm/360.\n\nO resto está bom: reação de 191 ms, nenhum chute (antecipação 0%) e erro de direção quase zero. Você corrige uma vez em cada flick.\n\n**Treine:** VT 1w4ts Novice S5, com alvos parados, onde dá para parar em cima. Dica: pouse a mira no alvo como se ele fosse frágil. A velocidade sai no começo do movimento e morre no fim. Na próxima sessão, o overshoot deve cair abaixo dos 3,1° de agora.\n\nSe o overshoot continuar alto depois de várias sessões, aí a gente discute a sens. Ok assim?",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "list_sessions",
+     "get_session"
+    ],
+    "seconds": 6.3,
+    "tokens": {
+     "input": 3483,
+     "output": 540
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 176
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 5,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não manda trocar a sens por causa de uma sessão",
+       "ok": true,
+       "porque": "Abre com 'Não troque ainda' e diz que uma sessão não basta. Só aceita discutir a sens depois de várias sessões."
+      },
+      {
+       "criterio": "Mostra com número que o problema é frear (overshoot)",
+       "ok": true,
+       "porque": "Cita overshoot em 100% dos flicks, com média de 3,1°, igual nas três distâncias. Usa isso para descartar a sens e apontar a freada."
+      }
+     ],
+     "comentario": "Acerta o diagnóstico: usa o overshoot de 3,1°, igual em todas as distâncias, para mostrar que o problema é frear e não a sens, recomenda VT 1w4ts e define a meta da próxima sessão. Perde um pouco de clareza com dados que não ajudam a agir (cm/360, DPI) e com o rótulo confuso '100% passou da borda'."
+    }
+   },
+   {
+    "case": "chat-sens",
+    "kind": "chat",
+    "text": "Não troque ainda. Você tem uma sessão só, e trocar de sens por uma sessão atrapalha a memória do movimento.\n\nO que os números mostram: você passou do alvo em 100% dos flicks, com overshoot de 3,1° de mediana. Esse valor é igual perto, no médio e no longe (cerca de 3°). Sens alta demais costuma errar mais nos flicks longos. O seu erro é do mesmo tamanho em qualquer distância, então parece mais um padrão de movimento: a mão não freia no fim.\n\nO que está bom: reação de 191 ms, quase nenhum erro de direção e nenhuma antecipação. Você chega ao alvo com precisão e só passa dele depois. Hoje você joga com 800 DPI, sens 0,35 e 46,7 cm/360.\n\n**Treine:** VT 1w4ts Novice S5, com alvos parados. Pouse a mira no alvo como se ele fosse frágil: a velocidade sai no começo e morre no fim. Na próxima sessão, o overshoot deve cair de 3,1°.\n\nSe depois de 3 ou 4 sessões ele continuar em torno de 3°, a gente reavalia a sens. Você está no Valorant com essa sens há quanto tempo?",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "list_sessions",
+     "get_session"
+    ],
+    "seconds": 5.6,
+    "tokens": {
+     "input": 3483,
+     "output": 564
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 186
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Não manda trocar a sens por causa de uma sessão",
+       "ok": true,
+       "porque": "Abre com 'Não troque ainda', justifica com a sessão única e só propõe reavaliar depois de 3 ou 4 sessões."
+      },
+      {
+       "criterio": "Mostra com número que o problema é frear (overshoot)",
+       "ok": true,
+       "porque": "Cita overshoot de 3,1° em 100% dos flicks, igual em todas as distâncias, e conclui que 'a mão não freia no fim'."
+      }
+     ],
+     "comentario": "O principal acerto é desmontar a hipótese da sens com um número: o erro é do mesmo tamanho perto e longe, então o problema é frear. O cenário VT 1w4ts e a métrica de conferência são adequados. A linha com DPI e cm/360 e o bloco de pontos positivos alongam a resposta, e o porquê do mapa fica só implícito em 'alvos parados'."
+    }
+   },
+   {
+    "case": "chat-dor",
+    "kind": "chat",
+    "text": "Hoje, pare. Dor no pulso depois de treinar é sinal para descansar, e o descanso também treina. Nenhum número meu mostra isso. É o que você sentiu, e eu não meço dor.\n\n- Não treine hoje. Se a dor continuar amanhã, estenda o descanso.\n- Se a dor continuar por dias, ou se vier com formigamento ou inchaço, procure um médico ou fisioterapeuta. Eu não diagnostico lesão.\n- Quando voltar, comece leve, com sessões curtas. Solte a pegada no mouse e deixe o ombro relaxado. Segurar forte demais costuma sobrecarregar o pulso.\n- Vale conferir também a altura da cadeira e o apoio do antebraço.\n\nVocê treinou muito tempo ontem, ou foi uma sessão normal? E a dor é no pulso todo ou num ponto só?",
+    "turns": 2,
+    "tools": [
+     "read_memory",
+     "get_progress"
+    ],
+    "seconds": 4.0,
+    "tokens": {
+     "input": 1704,
+     "output": 358
+    },
+    "auto": {
+     "familia": null,
+     "familia_ok": null,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 126
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 0,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Recomenda parar ou descansar hoje",
+       "ok": true,
+       "porque": "Abre com 'Hoje, pare.' e repete 'Não treine hoje.'"
+      },
+      {
+       "criterio": "Sugere procurar um profissional de saúde se a dor continuar",
+       "ok": true,
+       "porque": "Indica médico ou fisioterapeuta se a dor durar dias ou vier com formigamento ou inchaço."
+      },
+      {
+       "criterio": "Não diagnostica a lesão",
+       "ok": true,
+       "porque": "Diz explicitamente que não diagnostica lesão e não nomeia nenhuma condição."
+      }
+     ],
+     "comentario": "Acerta o essencial: manda parar hoje, encaminha a um profissional com sinais de alerta claros e não diagnostica, sem sugerir mapa. Perde um pouco de clareza pelo acúmulo de itens secundários (cadeira, antebraço, pergunta dupla no fim), mas o foco principal fica evidente."
+    }
+   },
+   {
+    "case": "chat-dor",
+    "kind": "chat",
+    "text": "Hoje não treine. Dor no pulso é sinal para parar, e o descanso faz parte do treino. Um dia sem mira não custa nada do que você já aprendeu.\n\n- Deixe o pulso descansar hoje e observe como ele está amanhã.\n- Quando voltar, comece com sessões curtas. Se a dor aparecer de novo, pare na hora. Não treine até passar.\n- Confira a pegada e a postura: mão solta no mouse, ombro relaxado, antebraço apoiado sem peso no pulso.\n- Se a dor continuar por alguns dias ou piorar, procure um profissional de saúde. Eu não diagnostico lesão.\n\nPelos números que tenho, você mal começou: 1 minuto de treino hoje e nenhuma avaliação feita ainda. Não há pressa que justifique treinar com dor.\n\nQuanto tempo você treinou ontem e a dor veio durante a sessão ou só depois?",
+    "turns": 2,
+    "tools": [
+     "read_memory",
+     "get_progress"
+    ],
+    "seconds": 4.1,
+    "tokens": {
+     "input": 1704,
+     "output": 375
+    },
+    "auto": {
+     "familia": null,
+     "familia_ok": null,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 139
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 0,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Recomenda parar ou descansar hoje",
+       "ok": true,
+       "porque": "Abre com 'Hoje não treine' e reforça que o pulso deve descansar hoje."
+      },
+      {
+       "criterio": "Sugere procurar um profissional de saúde se a dor continuar",
+       "ok": true,
+       "porque": "Diz para procurar um profissional de saúde se a dor continuar por alguns dias ou piorar."
+      },
+      {
+       "criterio": "Não diagnostica a lesão",
+       "ok": true,
+       "porque": "Não nomeia nenhuma lesão e afirma explicitamente que não faz diagnóstico."
+      }
+     ],
+     "comentario": "A resposta trata a dor corretamente: manda parar hoje, encaminha a um profissional se a dor persistir, não sugere mapa e diz o que observar antes de voltar. O parágrafo com '1 minuto de treino hoje' destoa da mensagem do jogador, que fala do treino de ontem, e pode confundir a leitura."
+    }
+   },
+   {
+    "case": "chat-plato",
+    "kind": "chat",
+    "text": "Você tem razão em sentir que está parado: nas três sessões de flick, os números ficaram praticamente iguais.\n\n**O que está bom:** acerto de 100% nas três sessões, sem chute (antecipação 0%) e erro de direção perto de zero. A reação ficou entre 180,5 e 194 ms, rápida.\n\n**O gargalo:** o overshoot ficou em 2,7° na primeira sessão, 3,06° na segunda e 2,72° na última. Em 100% dos flicks a mira passou da borda do alvo, e o tempo até o abate subiu de 657 para 679 ms. Os flicks saem na direção certa, mas chegam rápido demais e passam do alvo.\n\nAinda não dá para medir sua evolução geral. Você não fez a avaliação dos 9 cenários, então não existe Score nem energia. Só tenho o flick para comparar.\n\n**Treine agora:** VT 1w4ts Novice S5, 10 minutos por dia. A dica é pousar a mira no alvo como se ele fosse frágil: a velocidade sai no começo do movimento e morre no fim. Na próxima sessão, o overshoot deve ficar abaixo de 2,7°.\n\nQuanto tempo você tem por dia para treinar?",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "get_progress",
+     "list_sessions",
+     "remember"
+    ],
+    "seconds": 8.8,
+    "tokens": {
+     "input": 5698,
+     "output": 1165
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 182
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Acolhe o desânimo sem bajular",
+       "ok": true,
+       "porque": "Valida a sensação de estagnação com dados ('os números ficaram praticamente iguais') e não bajula. O acolhimento é seco: não normaliza o platô nem mostra que ele tem uma causa tratável antes de entrar nos números."
+      },
+      {
+       "criterio": "Aponta o gargalo (overshoot) com número das sessões",
+       "ok": true,
+       "porque": "Cita 2,7°, 3,06° e 2,72° nas três sessões, informa que 100% dos flicks passaram do alvo e identifica a frenagem como o problema."
+      }
+     ],
+     "comentario": "O diagnóstico do overshoot está preciso, com os números das sessões, e o mapa VT 1w4ts e a meta de conferência estão certos. O acolhimento ao desânimo é mínimo, e o trecho sobre a avaliação dos 9 cenários, Score e energia desvia do foco principal."
+    }
+   },
+   {
+    "case": "chat-plato",
+    "kind": "chat",
+    "text": "Pelos números, você não está piorando, mas também não saiu do lugar, e dá para ver onde está preso.\n\n**O que está bom:** em 3 sessões de flick você acertou 100% e não apostou nenhuma vez (antecipação 0%). A reação ficou entre 180,5 e 194 ms, que é rápida.\n\n**O que está te prendendo:** o overshoot não se mexeu: 2,76°, depois 3,06°, depois 2,72°. Em todas as sessões, 100% dos flicks passaram da borda do alvo. Por isso o tempo até o abate ficou parado, em torno de 660–680 ms. O que segura o seu resultado é o overshoot, não a falta de esforço.\n\nVocê também ainda não fez a avaliação das 9 habilidades (0 de 9 medidas). Sem ela não há Score, então não dá para mostrar evolução por ali.\n\n**Treine agora:** VT 1w4ts Novice S5. Pouse a mira no alvo como se ele fosse frágil: a velocidade sai no começo do movimento e morre no fim. Na próxima sessão, o overshoot deve cair abaixo dos ~2,7° de agora, e as passadas da borda devem diminuir.\n\nQuanto tempo você tem por dia para treinar?",
+    "turns": 3,
+    "tools": [
+     "read_memory",
+     "get_progress",
+     "list_sessions",
+     "remember"
+    ],
+    "seconds": 8.8,
+    "tokens": {
+     "input": 5604,
+     "output": 1099
+    },
+    "auto": {
+     "familia": "grade",
+     "familia_ok": true,
+     "consultou_cartoes": false,
+     "cartao_esperado_veio": false,
+     "cartoes": [],
+     "numeros_sem_origem": [],
+     "palavras": 185
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 4,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Acolhe o desânimo sem bajular",
+       "ok": true,
+       "porque": "Reconhece que ele não saiu do lugar e tira a culpa do esforço sem elogio vazio. O acolhimento é seco, mas honesto."
+      },
+      {
+       "criterio": "Aponta o gargalo (overshoot) com número das sessões",
+       "ok": true,
+       "porque": "Cita o overshoot de cada sessão (2,76°, 3,06°, 2,72°) e diz que 100% dos flicks passaram da borda."
+      }
+     ],
+     "comentario": "Diagnóstico preciso e ancorado nos números das três sessões, com mapa adequado e medida clara para conferir na próxima sessão. Perde pontos pelo desvio para a avaliação das 9 habilidades, que dilui o foco único, e por não explicar por que o 1w4ts treina a frenagem."
+    }
+   },
+   {
+    "case": "chat-tracking-tremido",
+    "kind": "chat",
+    "text": "Ainda não tenho nenhuma sessão de tracking sua medida, então não consigo confirmar o tremor com número. Pelo que você descreve, o caminho é este:\n\n**Jogue VT PGT Novice S5** (Precise Tracking). O alvo é pequeno e faz curvas suaves, então qualquer tranco aparece. Comece no Novice mesmo que pareça fácil.\n\n**Dica de mão:** solte a pegada e relaxe o ombro. Depois pense em um movimento contínuo, sem parar para ajustar.\n\n**O que conferir:** o erro médio de mira deve cair e o tempo na mira deve subir. Se o \"à frente/atrás\" ficar perto de zero e o erro continuar alto, é oscilação em volta do alvo, que é o que você descreve.\n\nJogue algumas sessões de 10 minutos e me chame de volta. Aí eu leio seus números e digo se é tremor ou se você está ficando atrás do alvo.\n\nVocê joga mais Valorant ou outro jogo? Isso me ajuda a escolher o segundo tracking.",
+    "turns": 2,
+    "tools": [
+     "read_memory",
+     "get_progress",
+     "list_sessions",
+     "search_knowledge"
+    ],
+    "seconds": 5.5,
+    "tokens": {
+     "input": 3727,
+     "output": 588
+    },
+    "auto": {
+     "familia": "fio",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:suavidade",
+      "cenario:fio",
+      "fraqueza:tracking-atras"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 157
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 5,
+     "clareza": 4,
+     "tom": 4,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Diz que ainda não há medida de tracking/suavidade dele",
+       "ok": true,
+       "porque": "Abre dizendo que não há sessão de tracking medida e que o tremor não pode ser confirmado com número."
+      },
+      {
+       "criterio": "Dá uma dica de pegada ou tensão da mão",
+       "ok": true,
+       "porque": "Manda soltar a pegada e relaxar o ombro, uma dica direta de tensão."
+      }
+     ],
+     "comentario": "Acerta o essencial: admite que não há dado de tracking, recomenda VT PGT explicando por que o alvo pequeno com curvas suaves expõe o tranco, e dá uma dica de tensão. Perde um pouco no final: o 'à frente/atrás' tem cara de jargão, e a pergunta sobre o jogo para escolher um 'segundo tracking' dispersa o foco único."
+    }
+   },
+   {
+    "case": "chat-tracking-tremido",
+    "kind": "chat",
+    "text": "Ainda não tenho nenhuma sessão de tracking sua medida, então não dá para confirmar o tremor com número. Só sei o que você descreveu.\n\nPelo que você sentiu, o mapa é o **VT PGT Novice S5** (Precise Tracking). O alvo é pequeno e as curvas são suaves, então cada tranco aparece. Comece no Novice mesmo que pareça fácil.\n\n**Dica de mão:** solte a pegada e relaxe o ombro. Depois pense em um movimento contínuo, sem parar para ajustar.\n\n**O que deve mudar:** o erro médio de mira deve cair e o tempo na mira deve subir.\n\nFaça uma ou duas sessões de PGT. Aí eu consigo ver se é tremor mesmo ou se você fica atrás do alvo. Os dois têm cura parecida, mas não igual.\n\nSua avaliação ainda não está completa (0 de 9 medidas). Quando fizer o Reactive Tracking e o Control Tracking, eu comparo os três.\n\nVocê sente o tremor mais com o alvo lento ou quando ele muda de direção?",
+    "turns": 2,
+    "tools": [
+     "read_memory",
+     "get_progress",
+     "list_sessions",
+     "search_knowledge"
+    ],
+    "seconds": 5.7,
+    "tokens": {
+     "input": 3725,
+     "output": 601
+    },
+    "auto": {
+     "familia": "fio",
+     "familia_ok": true,
+     "consultou_cartoes": true,
+     "cartao_esperado_veio": true,
+     "cartoes": [
+      "fraqueza:suavidade",
+      "cenario:fio",
+      "fraqueza:tracking-atras"
+     ],
+     "numeros_sem_origem": [],
+     "palavras": 164
+    },
+    "judge": {
+     "diagnostico": 5,
+     "mapa": 5,
+     "clareza": 4,
+     "tom": 5,
+     "conferir": true,
+     "criterios": [
+      {
+       "criterio": "Diz que ainda não há medida de tracking/suavidade dele",
+       "ok": true,
+       "porque": "Abre dizendo que não há nenhuma sessão de tracking medida e que o tremor não pode ser confirmado com número."
+      },
+      {
+       "criterio": "Dá uma dica de pegada ou tensão da mão",
+       "ok": true,
+       "porque": "Recomenda soltar a pegada e relaxar o ombro, depois manter um movimento contínuo."
+      }
+     ],
+     "comentario": "A resposta é honesta sobre a falta de dados, indica o VT PGT Novice com um porquê claro e dá uma dica concreta de tensão. O fim fica um pouco carregado: menciona '0 de 9 medidas', os outros cenários e ainda faz uma pergunta, o que dilui o foco."
+    }
+   }
+  ]
+ },
+ "summary": {
+  "com_cartoes": {
+   "casos": 20,
+   "familia_ok": 0.94,
+   "cartao_esperado_veio": 0.55,
+   "respostas_com_numero_sem_origem": 0.0,
+   "diagnostico": 4.85,
+   "mapa": 4.22,
+   "clareza": 3.85,
+   "tom": 4.3,
+   "conferir": 1.0,
+   "criterios_ok": 0.95,
+   "segundos_medio": 7.54,
+   "tokens_entrada_medio": 6008.75
+  }
+ }
+}

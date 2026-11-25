@@ -10,7 +10,7 @@ o agente escolhe o FOCO e o nome, mas os números vêm dos duelos medidos.
   o lado não ficar previsível.
 - Tamanho: o raio de cabeça mediano nas distâncias em que ele lutou.
 - Movimento: strafe com a velocidade e as trocas de lado medidas nos inimigos,
-  limitado a 85% do equilíbrio da Faísca adaptativa (se houver).
+  limitado a 85% do equilíbrio do VT Pasu Adaptive (se houver).
 - Foco: os duelos do foco pesam em dobro na amostragem.
 """
 
@@ -32,7 +32,7 @@ SHORT = {"todos": "todos", "lentos": "os lentos", "primeiro_tiro": "primeiro tir
 MIN_DUELS = 4
 RADIUS_RANGE = (0.35, 2.2)
 SPEED_STATIC = 4.0  # abaixo disto (°/s), os inimigos estavam praticamente parados
-SPEED_CAP = 0.85  # fração do equilíbrio da Faísca adaptativa
+SPEED_CAP = 0.85  # fração do equilíbrio do VT Pasu Adaptive
 
 
 class NotEnoughDuels(ValueError):
@@ -94,7 +94,7 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
             capped = min(speed, SPEED_CAP * float(eq))
             if capped < speed:
                 rules.append(
-                    f"strafe de {speed:.0f}°/s limitado a {capped:.0f}°/s (85% do seu equilíbrio na Faísca adaptativa)"
+                    f"strafe de {speed:.0f}°/s limitado a {capped:.0f}°/s (85% do seu equilíbrio no VT Pasu Adaptive)"
                 )
             speed = capped
         # tempo entre trocas: a janela do duelo não termina numa troca, então

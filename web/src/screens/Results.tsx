@@ -90,7 +90,7 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
         </h2>
         {analysis.spec && (
           <p className="muted small">
-            {analysis.category} · {analysis.spec.subcategory} · treina como {analysis.spec.voltaic.join(", ")}
+            {analysis.category} · {analysis.spec.subcategory} · Voltaic S5: {analysis.spec.voltaic.join(", ")}
           </p>
         )}
         <div className="score-row">

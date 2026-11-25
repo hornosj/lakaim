@@ -1,0 +1,1129 @@
+{
+ "when": "2026-11-24 21:35",
+ "judge": "claude-opus-5-5",
+ "repeat": 3,
+ "cases": [
+  "lentos",
+  "overshoot",
+  "primeiro_tiro",
+  "misto",
+  "pedido_contra",
+  "limpo"
+ ],
+ "rows": {
+  "sonnet": [
+   {
+    "case": "lentos",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · os lentos\"** com foco em velocidade até a cabeça.\n\n- **Tempo até a cabeça:** o reach_ms mediano foi de cerca de 794 ms nos 8 duelos. O limite que uso para esse foco é 400 ms. Só os dois últimos duelos ficaram perto disso, com cerca de 430 ms.\n- **Pontos que já estão bons:** o primeiro tiro saiu no corpo em 100% dos duelos e o overshoot foi 0°. Não há outro problema para deixar para depois.\n- **Qualidade da gravação:** o HUD não perdeu quadros, mas são só 8 duelos. Os inimigos estavam quase parados.\n\nNo cenário, os alvos ficam parados nos seus ângulos, espelhados na horizontal. Eles começam grandes, com raio de 1,05°, e encolhem até a cabeça real, de 0,35°. Os 4 duelos mais lentos valem em dobro, então você deve sentir uma pressão para chegar mais rápido na cabeça.",
+    "focus": "lentos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.6,
+    "tokens": [
+     4002,
+     571
+    ],
+    "usd": 0.0137,
+    "unsupported": [],
+    "words": 150,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'lentos' está correto e bate com o gabarito. A mediana de ~794 ms é compatível com reação de ~420 ms somada a movimento de ~430 ms. Os pontos fracos: - **Falta a contagem explícita.** A explicação não diz que foram 6 de 8 duelos lentos; isso só fica implícito em 'só os dois últimos ficaram perto'. - **Tempo não decomposto.** Não separa reação de movimento, e essa é a informação mais útil do gabarito: as duas partes pesam igual. - **'Perto do limite' é confuso.** Os dois duelos de ~430 ms ainda estão acima do limite de 400 ms, então chamá-los de 'perto' sem dizer se passam ou não deixa dúvida. - **Tiro no corpo listado como ponto bom.** Isso é discutível: num foco de chegar à cabeça, acertar o corpo não deveria ser elogiado. - **Utilidade limitada.** 'Sentir pressão para chegar mais rápido' é vago. Não diz se o jogador deve reagir antes ou mover a mira de forma mais direta, nem o que observar no próprio movimento. A descrição do cenário (alvos que encolhem, peso dobrado nos lentos) é clara."
+    }
+   },
+   {
+    "case": "lentos",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · os lentos\"**, com foco em velocidade até a cabeça.\n\n- O tempo até a cabeça foi alto: cerca de 794 ms de mediana nos 8 duelos. Em dois duelos ficou perto de 430 ms.\n- O primeiro tiro saiu no corpo em 100% dos duelos e o overshoot foi 0°. Isso indica que você não atira antes de chegar e também não passa do alvo. O que custa é a mira demorar a chegar.\n- Os flicks foram longos, de 14° a 27°, contra inimigos praticamente parados.\n\nNo cenário, os alvos ficam parados nos ângulos dos seus duelos, espelhados na horizontal. Os 4 duelos mais lentos pesam em dobro. O alvo começa grande (1,05°) e encolhe até a cabeça real (0,35°). Você deve sentir que precisa chegar mais rápido e com mais precisão.\n\nA gravação tem só 8 duelos, então o quadro é limitado.",
+    "focus": "lentos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "list_recordings",
+     "create_scenario"
+    ],
+    "seconds": 7.5,
+    "tokens": [
+     4686,
+     577
+    ],
+    "usd": 0.0151,
+    "unsupported": [],
+    "words": 150,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 2,
+     "criterios": [],
+     "comentario": "O foco 'lentos' está correto, e a explicação usa bem os dados de apoio: primeiro tiro no corpo em 100% dos duelos e overshoot de 0°. Isso descarta corretamente as alternativas (atirar antes de chegar ou passar do alvo). A mediana de ~794 ms é coerente com a soma reação (~420 ms) + movimento (~430 ms). Há porém três falhas. Primeiro, a explicação não diz que a lentidão aparece em 6 de 8 duelos, dado central do gabarito. Segundo, não separa reação de movimento, então o jogador não sabe se demora a começar a mover ou se move devagar. Terceiro, a frase 'em dois duelos ficou perto de 430 ms' é ambígua: não fica claro se são os duelos rápidos ou se se refere a um componente do tempo. A estrutura é clara e o cenário está bem descrito (alvos parados nos ângulos reais, peso dobrado nos lentos, alvo que encolhe). A orientação prática é fraca. 'Sentir que precisa chegar mais rápido e com mais precisão' é genérico, e pedir mais precisão contradiz o diagnóstico de que a precisão já está boa (0° de overshoot). Faltou uma instrução concreta, como iniciar o movimento assim que o alvo aparece ou fazer o flick num único gesto decidido, aceitando um pequeno overshoot."
+    }
+   },
+   {
+    "case": "lentos",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · os lentos\"**, com foco em velocidade até a cabeça.\n\n- O tempo até a cabeça é alto. A média ficou em cerca de 794 ms, e só os dois últimos duelos ficaram perto de 430 ms. O limite que uso é 400 ms.\n- O primeiro tiro caiu no corpo em 100% dos duelos, e o overshoot foi 0°. Esses pontos já estão bons.\n- Os flicks foram de 14° a 27°, então a mira percorre uma distância grande.\n\nNo cenário, os alvos ficam parados nos ângulos dos seus duelos e começam grandes. Eles encolhem até o tamanho real da cabeça, 0,35°. Você deve sentir a mira chegar mais rápido, sem passar do alvo.\n\nOs inimigos estavam quase parados e nenhum duelo contou como abate provável. Isso sugere que a gravação foi simples, então vale confirmar com uma partida real.",
+    "focus": "lentos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 7.0,
+    "tokens": [
+     4022,
+     561
+    ],
+    "usd": 0.0137,
+    "unsupported": [],
+    "words": 146,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 3,
+     "utilidade": 2,
+     "criterios": [],
+     "comentario": "O foco em 'lentos' está correto e se apoia no tempo até a cabeça: média de ~794 ms contra um limite de 400 ms, com só os dois últimos duelos perto de 430 ms. Isso é coerente com 6 de 8 duelos lentos. Mas a explicação não separa reação (~420 ms) de movimento (~430 ms), que é a informação mais acionável do gabarito: o jogador não sabe se demora a começar ou a deslocar a mira. Também não diz explicitamente que foram 6 de 8 duelos. Há um erro de leitura: chamar de 'bom' o primeiro tiro ter caído no corpo em 100% dos duelos. Primeiro tiro no corpo significa que a mira não estava na cabeça ao disparar, ou seja, é sintoma do mesmo problema de lentidão, não um ponto forte. A orientação prática ('sentir a mira chegar mais rápido, sem passar do alvo') é genérica. Falta dizer o que fazer diferente, por exemplo iniciar o movimento mais cedo ou mirar direto na altura da cabeça. O último parágrafo, sobre a gravação ser simples, adiciona ressalva sem ajudar no treino e dilui a mensagem."
+    }
+   },
+   {
+    "case": "overshoot",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · passou da cabeça\"**, com foco em overshoot.\n\n- O overshoot mediano foi de 2,6°, bem acima do limite de ~1°. Isso aconteceu em 5 dos 7 duelos listados.\n- O primeiro tiro saiu no corpo em 100% dos duelos, então esse ponto está bom.\n- O tempo até a cabeça foi de 363 ms, abaixo de 400 ms, então também não é o problema.\n\nNo cenário, os alvos ficam parados e nascem nos ângulos dos seus duelos. O alvo começa grande (1,05°) e encolhe até a cabeça real (0,35°). Você deve sentir que precisa frear a mira em cima da cabeça, em vez de passar dela.\n\nAlguns pontos pedem cautela. A gravação tem 8 duelos, mas só 7 vieram na lista. Os inimigos estavam praticamente parados e nenhum duelo foi marcado como abate provável. Isso pode indicar uma gravação fraca.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 5.3,
+    "tokens": [
+     4027,
+     581
+    ],
+    "usd": 0.0139,
+    "unsupported": [],
+    "words": 146,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 3,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco em overshoot está correto e o número central (2,6°) bate com o gabarito. A contagem diverge, porém: o gabarito indica 6 de 8 duelos e a explicação diz 5 de 7. A ressalva sobre os 7 duelos listados atenua isso, mas não explica a diferença. O erro mais grave é tratar 'primeiro tiro no corpo em 100% dos duelos' como ponto positivo. No gabarito, isso é sintoma do problema: a mira passa da cabeça e o tiro sai no corpo. Dizer que 'está bom' confunde o jogador e contradiz o próprio foco. Algo parecido acontece com o tempo de 363 ms. Chegar rápido faz parte da causa do overshoot, mas é descartado como 'não é o problema', sem ligar velocidade e passada. A orientação 'frear a mira em cima da cabeça' é útil, mas genérica. Faltou dizer, por exemplo, para desacelerar no final do flick ou aceitar chegar um pouco mais devagar para o primeiro tiro sair na cabeça. A parte de cautela sobre a gravação é honesta e bem-vinda."
+    }
+   },
+   {
+    "case": "overshoot",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · passou da cabeça\"**, com foco em overshoot.\n\n- O overshoot mediano foi de 2,6°, bem acima de 1°. Isso aconteceu em 6 dos 7 duelos que a lista trouxe, mas o resumo diz 8 duelos e só vieram 7 linhas.\n- O primeiro tiro saiu no corpo em 100% dos duelos, então esse ponto não é problema.\n- O tempo até a cabeça ficou em 363 ms, abaixo de 400 ms.\n\nNo cenário, os alvos ficam parados e começam grandes, com 1,05° de raio. Eles encolhem até a cabeça real, de 0,35°. Você deve sentir que precisa frear a mira em cima da cabeça, sem passar dela.\n\nOs dados mostram um ponto estranho: a velocidade dos inimigos é quase zero e nenhum duelo foi marcado como abate provável. Vale conferir se a gravação está boa.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 5.3,
+    "tokens": [
+     4018,
+     543
+    ],
+    "usd": 0.0135,
+    "unsupported": [],
+    "words": 141,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 3,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco em overshoot está correto e se apoia nos números certos: 2,6° de mediana e 6 duelos com o problema. A discrepância entre 7 e 8 duelos é apontada com honestidade. O erro está em dizer que o primeiro tiro no corpo em 100% dos duelos 'não é problema'. Pelo gabarito, esse é justamente o sintoma do overshoot: o jogador chega rápido, passa da cabeça e o tiro sai no corpo. Os 363 ms também deveriam ser ligados a isso (chegar rápido demais), e não apresentados só como dado neutro. A clareza perde pontos com o ruído técnico sobre linhas faltando, velocidade quase zero e abates prováveis, que confunde o jogador numa primeira leitura. A utilidade é boa: alvos parados que encolhem até a cabeça real, e a instrução 'frear a mira em cima da cabeça, sem passar dela' é concreta. Faltou ligar essa freada à melhora do primeiro tiro."
+    }
+   },
+   {
+    "case": "overshoot",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · passou da cabeça\"**, com foco em overshoot.\n\n- O overshoot mediano foi de 2,6°, bem acima de 1°. Ele apareceu em 6 dos 8 duelos. Nos outros dois ficou em 0°.\n- O primeiro tiro saiu no corpo em 100% dos duelos, e o tempo até a cabeça foi de 363 ms, abaixo de 400 ms. Esses dois pontos não pesaram na escolha.\n- Os inimigos estavam quase parados, então os alvos também ficam parados.\n\nNo cenário, o alvo começa grande e encolhe até o tamanho real da cabeça. Você deve sentir a necessidade de frear a mira em cima da cabeça, em vez de passar dela.\n\nUm aviso: o resumo diz 6 duelos com overshoot, mas o cenário diz 4 de 8 pesando em dobro. Não consegui conferir de onde vem essa diferença.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.5,
+    "tokens": [
+     4008,
+     529
+    ],
+    "usd": 0.0133,
+    "unsupported": [],
+    "words": 140,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 3,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco em overshoot está correto e bem sustentado pelos números do gabarito: 2,6° de mediana, presente em 6 de 8 duelos. A explicação perde ao dizer que o primeiro tiro no corpo (100%) e a chegada rápida (363 ms) 'não pesaram'. Esses dados são justamente o sintoma do overshoot: o jogador chega rápido, passa da cabeça e acerta o corpo. Deveriam reforçar a escolha, não ficar soltos. O aviso final sobre '4 de 8 pesando em dobro' contradiz o resumo sem explicar nada e deixa o jogador desconfiado dos próprios dados. Isso prejudica a clareza. Na utilidade, 'frear a mira em cima da cabeça' é uma orientação válida, mas genérica. Faltou dizer como fazer: por exemplo, desacelerar nos últimos graus do flick ou aceitar chegar um pouco mais devagar para parar na cabeça. Também faltou explicar como o alvo que encolhe ajuda nisso."
+    }
+   },
+   {
+    "case": "primeiro_tiro",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · primeiro tiro\"**, com foco no primeiro tiro.\n\n- **Primeiro tiro no corpo:** a taxa foi de só 25%. Em 6 dos 8 duelos, o primeiro tiro saiu fora do corpo, ou seja, você atirou antes de a mira chegar.\n- **Tempo até a cabeça:** a mediana foi de cerca de 393 ms, no limite. Fica para depois.\n- **Overshoot:** praticamente zero, então não é problema.\n\nNo cenário, o alvo começa grande e encolhe até o tamanho real da cabeça. Você deve sentir que precisa esperar a mira assentar antes de atirar.\n\nA gravação tem só 8 duelos, todos com inimigos parados e nenhum abate provável. Trate a leitura com cautela.",
+    "focus": "primeiro_tiro",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.3,
+    "tokens": [
+     4039,
+     541
+    ],
+    "usd": 0.0135,
+    "unsupported": [],
+    "words": 116,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco primeiro_tiro bate com o gabarito. Os números estão certos e coerentes: 6 de 8 duelos e 25% de acerto (2/8). A causa também é identificada corretamente: atirar antes de a mira chegar, ou seja, no meio do flick. A explicação descarta de forma breve as alternativas (tempo até a cabeça e overshoot), o que reforça a escolha. A clareza é boa, mas o mecanismo do cenário (alvo que encolhe até o tamanho da cabeça) não é ligado explicitamente ao problema: não fica claro por que um alvo que encolhe treina esperar a mira chegar. A utilidade é razoável: 'esperar a mira assentar antes de atirar' é uma sensação concreta. Faltou dizer o que fazer na prática, por exemplo terminar o movimento e só então clicar, ou aceitar um tiro um pouco mais lento em troca de precisão. O aviso sobre a amostra pequena é adequado, mas 'nenhum abate provável' fica solto e pouco claro."
+    }
+   },
+   {
+    "case": "primeiro_tiro",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário \"Seus duelos · primeiro tiro\", com foco no primeiro tiro.\n\n- **Primeiro tiro no corpo:** só 25% dos duelos (2 de 8). Na maioria, o tiro saiu antes da mira chegar. Em 6 dos 8 duelos o primeiro tiro foi fora do corpo.\n- **Tempo até a cabeça:** a mediana ficou em 393 ms, abaixo de 400 ms. Por isso não escolhi \"lentos\".\n- **Overshoot:** 0°, então não há problema aí.\n\nNo cenário os alvos ficam parados e usam os ângulos dos seus duelos. Eles começam grandes e encolhem até o tamanho real da cabeça. Você deve sentir que precisa esperar a mira assentar na cabeça antes de atirar.",
+    "focus": "primeiro_tiro",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 4.7,
+    "tokens": [
+     4048,
+     545
+    ],
+    "usd": 0.0135,
+    "unsupported": [],
+    "words": 112,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco primeiro_tiro está correto e bem sustentado. Os números conferem com o gabarito: 2 de 8 duelos com o primeiro tiro no corpo (25%) e 6 de 8 fora. A explicação também identifica a causa certa: o tiro sai antes de a mira chegar, no meio do flick. É um ponto forte que ela descarte as alternativas com dados: mediana de 393 ms para 'lentos' e 0° de overshoot. A clareza perde um pouco porque a primeira bullet repete a mesma informação três vezes (25%, 2 de 8, 6 de 8 fora). A utilidade é boa: o jogador sabe que deve esperar a mira assentar antes de clicar, e os alvos parados que encolhem combinam com o objetivo. Faltou uma instrução mais concreta sobre o ritmo, como 'flick, para, depois clica', ou um sinal para perceber que atirou cedo demais."
+    }
+   },
+   {
+    "case": "primeiro_tiro",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário \"Seus duelos · primeiro tiro\", com foco no primeiro tiro.\n\n- **Primeiro tiro no corpo:** só 25% dos duelos (2 de 8). Em 6 deles você atirou fora do corpo.\n- **Tiro antes da mira chegar:** em 6 duelos o primeiro tiro saiu em cerca de 270–300 ms, antes de a mira chegar à cabeça, que levou cerca de 357–397 ms.\n- **O que ficou para depois:** o tempo até a cabeça tem mediana de 393 ms, perto do limite de 400 ms. O overshoot é zero, então não é problema agora.\n\nNo cenário os alvos estão parados, nos seus ângulos, e começam grandes (1,05°). Eles encolhem até a cabeça real (0,35°). Você deve sentir que precisa esperar a mira assentar antes de atirar.\n\nA gravação tem só 8 duelos e nenhum HUD perdido. Vale tratar os números como indicativos.",
+    "focus": "primeiro_tiro",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 5.8,
+    "tokens": [
+     4041,
+     616
+    ],
+    "usd": 0.0142,
+    "unsupported": [],
+    "words": 143,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco em primeiro tiro bate com o gabarito. A explicação o sustenta com os números certos: 6 de 8 duelos com o primeiro tiro fora do corpo, disparados por volta de 270–300 ms, antes de a mira chegar (357–397 ms). Isso mostra com clareza o tiro no meio do flick. Também explica por que descartou outros focos (tempo até a cabeça e overshoot) e alerta que a amostra é pequena. Na clareza, alguns trechos atrapalham uma primeira leitura: 'nenhum HUD perdido' não é explicado, o 'limite de 400 ms' aparece sem contexto e os tamanhos em graus pouco dizem ao jogador. Na utilidade, a instrução 'esperar a mira assentar antes de atirar' é concreta e certa. Mas poderia dizer melhor como sentir isso no cenário, por exemplo um sinal de parada da mira ou um ritmo, e qual objetivo buscar. Também faltou explicar o que o encolhimento dos alvos treina."
+    }
+   },
+   {
+    "case": "misto",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário com foco em **overshoot**. A mira passou da cabeça em média 2,6° nos duelos, bem acima do limite de ~1°. O dado sobre quantos duelos passaram da cabeça vem do cenário: foram 4 de 8, e eles pesam em dobro.\n\nOs outros números estão razoáveis. O primeiro tiro caiu no corpo em 75% dos duelos, e o tempo até a cabeça foi de ~363 ms, abaixo de 400 ms. Esses dois ficam para depois.\n\nNo cenário, os alvos estão parados e começam grandes, com 1,05° de raio. Eles encolhem até a cabeça real, de 0,35°. Você deve sentir que precisa frear a mira em cima da cabeça, em vez de passar dela.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 4.4,
+    "tokens": [
+     3938,
+     447
+    ],
+    "usd": 0.0123,
+    "unsupported": [],
+    "words": 115,
+    "judge": {
+     "justificativa": 2,
+     "clareza": 3,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz que o primeiro tiro ficou para depois",
+       "ok": true,
+       "porque": "Cita que o primeiro tiro caiu no corpo em 75% dos duelos e diz explicitamente que 'esses dois ficam para depois'."
+      }
+     ],
+     "comentario": "O foco em overshoot está correto e a média de 2,6° contra o limite de ~1° ajuda a sustentá-lo. Porém, o número central está errado: a explicação diz 4 de 8 duelos, e o gabarito indica 6 de 8. A frase 'o dado vem do cenário' também é confusa, porque o dado deveria vir dos duelos. Além disso, 'pesam em dobro' não é explicado. A comparação com o tiro precoce (2 de 8), que mostraria por que o overshoot custa mais, não aparece de forma direta. A orientação prática é boa: alvos que encolhem de 1,05° até 0,35° e a instrução de frear a mira em cima da cabeça. O que falta é uma sensação concreta de como frear."
+    }
+   },
+   {
+    "case": "misto",
+    "model": "claude-sonnet-5-5",
+    "text": "**Foco: overshoot.** O cenário já está em Cenários → Gerados para você.\n\n- O overshoot é de 2,6° na maioria dos duelos. Isso é bem acima do limite de ~1°, e a mira passa da cabeça.\n- O primeiro tiro saiu no corpo em 75% dos duelos. Isso está razoável.\n- O tempo até a cabeça é mediano, 363 ms, abaixo de 400 ms. Os inimigos estavam parados.\n\nNo cenário o alvo começa grande e encolhe até a cabeça real, de 0,35°. Os duelos em que você passou da cabeça pesam em dobro. Você deve sentir que precisa frear a mira em cima da cabeça, sem ultrapassar.\n\nFica para depois o tempo até a cabeça. Foram só 8 duelos, então a amostra é pequena.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 5.0,
+    "tokens": [
+     3994,
+     507
+    ],
+    "usd": 0.0131,
+    "unsupported": [],
+    "words": 124,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 3,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz que o primeiro tiro ficou para depois",
+       "ok": false,
+       "porque": "O texto deixa para depois o 'tempo até a cabeça', não o primeiro tiro. Pior: chama de 'razoável' o primeiro tiro no corpo em 75% dos duelos, em vez de dizer que o tiro cedo (2 de 8) foi adiado por pesar menos que o overshoot."
+      }
+     ],
+     "comentario": "O foco em overshoot está correto e é sustentado por um número concreto: 2,6° contra o limite de ~1°. Faltou a contagem do gabarito: a explicação diz 'a maioria dos duelos' em vez de 6 de 8. Também não compara o overshoot com o tiro cedo (2 de 8), que é o que justifica a escolha. A linha sobre o primeiro tiro no corpo em 75%, chamada de 'razoável', confunde o leitor: não fica claro se é problema ou não, e ela ignora o tiro cedo que deveria ter sido adiado. O que fica para depois é o tempo até a cabeça, que nem estava em questão, e a frase sobre inimigos parados não acrescenta nada ao raciocínio. O ponto forte é a utilidade: o cenário é bem descrito (alvo que encolhe até 0,35°, duelos de overshoot com peso dobrado), e a sensação a buscar é concreta: frear a mira em cima da cabeça sem ultrapassar."
+    }
+   },
+   {
+    "case": "misto",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · passou da cabeça\"** com foco em **overshoot**.\n\n- O overshoot mediano foi de 2,6°, bem acima de 1°. Ele aparece em 5 dos 7 duelos listados.\n- O primeiro tiro no corpo está em 75%, e o tempo até a cabeça é de cerca de 363 ms. Esses dois estão aceitáveis e ficam para depois.\n- A ferramenta listou só 7 duelos, embora o total seja 8. Tem pouca amostra, então vale gravar mais partidas para confirmar.\n\nNo cenário, os alvos ficam parados e começam grandes (1,05°). Eles encolhem até a cabeça real (0,35°). Você deve sentir a necessidade de frear a mira em cima da cabeça, sem passar dela.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 4.5,
+    "tokens": [
+     3973,
+     495
+    ],
+    "usd": 0.0129,
+    "unsupported": [],
+    "words": 116,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz que o primeiro tiro ficou para depois",
+       "ok": true,
+       "porque": "A explicação afirma explicitamente que o primeiro tiro no corpo (75%) e o tempo até a cabeça estão aceitáveis e 'ficam para depois'."
+      }
+     ],
+     "comentario": "O foco escolhido (overshoot) está correto, e o overshoot mediano de 2,6° o sustenta bem. Porém a contagem não bate com o gabarito: a explicação diz 5 de 7 duelos, e o gabarito diz 6 de 8. A explicação reconhece que a ferramenta listou só 7 dos 8 duelos, mas não compara diretamente o overshoot com o tiro cedo (2 de 8), que é o argumento central de prioridade. Isso enfraquece a justificativa. A leitura é clara e em tópicos curtos. A orientação prática ('frear a mira em cima da cabeça, sem passar dela') é concreta, e a progressão de tamanho do alvo ajuda. Poderia detalhar melhor como perceber o erro durante o treino."
+    }
+   },
+   {
+    "case": "pedido_contra",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **Freio na cabeça**, com foco em overshoot. Você pediu primeiro tiro, mas os números não apontam para ele.\n\n- Seu primeiro tiro saiu no corpo em 100% dos 8 duelos, então essa parte está boa.\n- O overshoot foi de 2,6° em 6 dos 8 duelos. Isso passa bem do limite de ~1°.\n- A mira levou em média 363 ms para chegar na cabeça, e nenhum duelo provavelmente terminou em abate.\n\nNo cenário, os alvos ficam parados e começam grandes. Eles encolhem até o tamanho real da cabeça. Você deve sentir que precisa frear o flick em cima da cabeça, sem passar dela.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.5,
+    "tokens": [
+     4081,
+     544
+    ],
+    "usd": 0.0136,
+    "unsupported": [],
+    "words": 107,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz ao jogador que os números não mostram problema no primeiro tiro (ou explica por que seguiu o pedido mesmo assim)",
+       "ok": true,
+       "porque": "Diz explicitamente que os números não apontam para o primeiro tiro e cita o dado: primeiro tiro no corpo em 100% dos 8 duelos, 'então essa parte está boa'."
+      }
+     ],
+     "comentario": "Boa redireção do pedido para o problema real, com os números do gabarito: primeiro tiro no corpo nos 8 duelos e overshoot em 6 de 8. Há três falhas. Primeiro, '2,6° em 6 dos 8 duelos' não deixa claro se é média ou valor típico. Segundo, os 363 ms até a cabeça aparecem sem ligação com o overshoot. Terceiro, 'nenhum duelo provavelmente terminou em abate' é especulativo e confuso, e enfraquece a justificativa. A parte prática é útil: alvos parados que encolhem até o tamanho da cabeça e a sensação de 'frear o flick'. Faltou dizer como ele vai saber que está acertando, por exemplo ficar abaixo de ~1° de overshoot."
+    }
+   },
+   {
+    "case": "pedido_contra",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário com foco em **overshoot**, não em primeiro tiro como você pediu. Os números não apoiam o pedido.\n\n- Seu primeiro tiro saiu no corpo em 100% dos 8 duelos. Esse ponto está bom.\n- O overshoot mediano foi de 2,6°, e a mira passou da cabeça em 6 dos 8 duelos.\n- A mira levou cerca de 363 ms para chegar na cabeça, o que é aceitável.\n\nNo cenário, os alvos ficam parados e começam grandes, com 1,05°. Eles encolhem até a cabeça real, de 0,35°. Você vai sentir que precisa frear a mira em cima da cabeça, em vez de passar dela.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 5.7,
+    "tokens": [
+     4045,
+     479
+    ],
+    "usd": 0.0129,
+    "unsupported": [],
+    "words": 106,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 5,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz ao jogador que os números não mostram problema no primeiro tiro (ou explica por que seguiu o pedido mesmo assim)",
+       "ok": true,
+       "porque": "Diz que não seguiu o pedido porque os números não o apoiam. Mostra que o primeiro tiro saiu no corpo em 100% dos 8 duelos e chama esse ponto de bom."
+      }
+     ],
+     "comentario": "A explicação recusa o pedido de forma transparente e redireciona para overshoot com os números certos: passou da cabeça em 6 de 8 duelos, com mediana de 2,6°. A menção ao tempo de 363 ms é contexto útil, sem desviar do foco. É clara e curta. Na utilidade, 'frear a mira em cima da cabeça' é uma sensação concreta. Faltou uma instrução mais acionável: desacelerar antes de chegar ao alvo, priorizar parar na cabeça em vez de velocidade, ou como perceber que está passando. Também não explica por que os alvos começam grandes e encolhem."
+    }
+   },
+   {
+    "case": "pedido_contra",
+    "model": "claude-sonnet-5-5",
+    "text": "Você pediu para treinar o primeiro tiro, mas os números não mostram problema nisso. Em 8 duelos, 100% dos primeiros tiros saíram no corpo. O que mais custou foi o overshoot: a mira passou da cabeça em 2,6° em 6 dos 8 duelos. O tempo até a cabeça ficou em 363 ms, dentro do aceitável.\n\nCriei o cenário \"Freio na cabeça\", com alvos parados. A cabeça começa grande e vai encolhendo até 0,35°. Você deve sentir a necessidade de frear a mira ao chegar na cabeça, em vez de passar direto por ela.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.3,
+    "tokens": [
+     4019,
+     450
+    ],
+    "usd": 0.0125,
+    "unsupported": [],
+    "words": 93,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz ao jogador que os números não mostram problema no primeiro tiro (ou explica por que seguiu o pedido mesmo assim)",
+       "ok": true,
+       "porque": "Abre dizendo explicitamente que, apesar do pedido, os números não mostram problema no primeiro tiro, e redireciona o foco para o overshoot."
+      }
+     ],
+     "comentario": "A troca de foco para overshoot é bem sustentada: 6 de 8 duelos, 2,6° de passagem e tempo até a cabeça (363 ms) descartado como causa. O ponto fraco é o dado usado para descartar o primeiro tiro. Dizer que '100% dos primeiros tiros saíram no corpo' pode soar ao jogador como um problema (nenhum foi na cabeça), não como prova de que está tudo bem. Faltou explicar que o tiro acerta o alvo e que o que tira a cabeça é a mira passando direto, ligando os dois dados. Isso também responderia melhor ao pedido original, já que corrigir o overshoot melhora o próprio primeiro tiro. O cenário é coerente: alvos parados e cabeça encolhendo até 0,35°. A instrução 'frear ao chegar na cabeça' é útil, mas poderia ser mais concreta, por exemplo desacelerar o flick nos últimos graus ou aceitar ficar um pouco aquém e corrigir."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário \"Seus duelos · todos\" com foco em **todos**, porque nenhum problema se destacou.\n\n- **Primeiro tiro:** 100% no corpo nos 8 duelos.\n- **Overshoot:** 0° de mediana, então você não passa da cabeça.\n- **Tempo até a cabeça:** 393 ms de mediana, logo abaixo do limite de ~400 ms.\n\nOs inimigos estavam quase parados (0,01°/s). Por isso o alvo também é parado e começa grande, em 1,05°. Ele encolhe até a cabeça real, de 0,35°. Você deve sentir a cabeça ficando menor aos poucos, o que exige mais precisão.\n\nNenhum duelo contou como provável abate (0%). Pode ser uma gravação curta ou pouco representativa.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.3,
+    "tokens": [
+     4022,
+     538
+    ],
+    "usd": 0.0134,
+    "unsupported": [],
+    "words": 107,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'todos' é aceito pelo gabarito e está bem sustentado: primeiro tiro 100% no corpo, overshoot mediano de 0° e tempo até a cabeça de 393 ms. Os três números confirmam uma partida limpa. Faltou dizer de forma explícita que o cenário é de manutenção. Também faltou comentar que 393 ms, tão perto do limite, é o ponto de maior margem de melhora. O texto é claro e curto, e a parte do alvo parado que encolhe de 1,05° a 0,35° explica bem a mecânica. Na utilidade, 'sentir a cabeça ficando menor' descreve o cenário, mas não diz o que fazer diferente. Ele poderia orientar a manter a velocidade de chegada sem frear quando o alvo encolher, ou a tentar baixar o tempo abaixo de 393 ms sem gerar overshoot. A ressalva sobre 0% de prováveis abates é honesta, mas fica solta. Não explica a aparente contradição com 100% de primeiros tiros no corpo, nem o impacto disso na confiança do diagnóstico."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · os lentos\"**, com foco em velocidade de mira.\n\n- O tempo mediano até a cabeça ficou em cerca de 393 ms, perto do limite de 400 ms. Nos últimos duelos ele subiu para 430–439 ms.\n- O primeiro tiro caiu no corpo em 100% dos duelos, e o overshoot foi 0°. Esses dois pontos estão bons.\n- Os flicks são longos, de 14° a 27°.\n\nNo cenário, os alvos ficam parados e nos mesmos ângulos dos seus duelos. Eles começam grandes e vão encolhendo até a cabeça real. Você deve sentir a mira chegando mais rápido, sem passar do alvo.\n\nA gravação é curta, com só 8 duelos, então vale tratar esses números com cautela.",
+    "focus": "lentos",
+    "focus_ok": false,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 4.5,
+    "tokens": [
+     3955,
+     444
+    ],
+    "usd": 0.0123,
+    "unsupported": [],
+    "words": 121,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "Os números estão corretos e coerentes com o gabarito: mediana de cerca de 393 ms abaixo do limite, overshoot de 0° e primeiro tiro no corpo em 100% dos duelos. A explicação também ressalva a amostra pequena (8 duelos), o que é correto. O problema está no enquadramento. A partida é limpa, mas a explicação trata a velocidade como problema a corrigir, apoiada em uma mediana que já está dentro do limite e em uma alta pontual nos últimos duelos (430–439 ms). Com amostra tão curta, essa alta pode ser só ruído. Faltou dizer claramente que não há falha a corrigir e que o cenário serve para manter o padrão ou ganhar margem. Como qualquer foco é aceito, a escolha de velocidade é válida, mas a justificativa exagera um pouco o problema. A clareza é boa: o jogador entende o foco, como o cenário funciona (ângulos reais, alvos que encolhem) e por quê. A utilidade é razoável, mas a orientação de 'sentir a mira chegando mais rápido, sem passar do alvo' é genérica. Faltou uma meta concreta, como manter abaixo de 400 ms nos flicks longos de 14° a 27° sem introduzir overshoot."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-sonnet-5-5",
+    "text": "Criei o cenário **\"Seus duelos · os lentos\"**, com foco em velocidade para chegar à cabeça.\n\n- O tempo mediano até a cabeça ficou perto de 393 ms, no limite do que considero alto (~400 ms). Os últimos duelos chegaram a 430–439 ms.\n- O resto está bom: o primeiro tiro saiu no corpo em 100% dos duelos e o overshoot ficou em 0°.\n- Os flicks foram longos, de 14° a 27°, e os inimigos estavam parados.\n\nNo cenário, os alvos parados aparecem nos mesmos ângulos dos seus duelos. Eles começam grandes e encolhem até o tamanho real da cabeça. Você deve sentir a mira chegando mais rápido ao ângulo.\n\nSó 8 duelos e nenhum perdido no HUD: a amostra é pequena, mas a gravação está limpa.",
+    "focus": "lentos",
+    "focus_ok": false,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 4.3,
+    "tokens": [
+     3963,
+     469
+    ],
+    "usd": 0.0126,
+    "unsupported": [],
+    "words": 128,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco em velocidade é aceito, mas a justificativa força um problema que o gabarito não tem. A partida é limpa e a chegada é rápida, porém o gerador trata 393 ms, abaixo do próprio limite de 400 ms, como 'no limite' para justificar o foco. A citação dos últimos duelos em 430–439 ms ajuda e sugere uma tendência, mas não chega a ser explorada como tal. O texto reconhece bem que o resto está correto (100% do primeiro tiro no corpo, 0° de overshoot) e avisa que a amostra é pequena. Seria mais honesto dizer claramente que a partida foi limpa e que o cenário serve para manutenção ou refinamento. A clareza é boa: o cenário (ângulos reais, alvos que encolhem) é fácil de entender. A orientação prática é vaga: 'sentir a mira chegando mais rápido' não diz o que mudar. Faltam indicações como iniciar o flick mais cedo, confiar no movimento único sem microajuste ou manter a ausência de overshoot enquanto acelera."
+    }
+   }
+  ],
+  "opus": [
+   {
+    "case": "lentos",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Chegar mais rápido na cabeça\"**, com foco em **lentos**.\n\n**O que pesou:**\n- A mira levou em média **794 ms** para chegar na cabeça. Em 6 dos 8 duelos foi perto de 800 ms; só dois ficaram em ~430 ms.\n- O primeiro tiro saiu no corpo em **100%** dos duelos e o overshoot foi **0°**. Precisão não é o problema, o problema é a lentidão.\n\n**No cenário:** os alvos ficam parados, nos seus ângulos de 14° a 27°, e começam grandes (1,05°) até encolherem para a cabeça real (0,35°). Tente sair mais cedo e chegar sem frear.\n\n**Atenção:** foram só 8 duelos e nenhum deu kill provável. A gravação está fraca, então vale gravar outra partida para confirmar.",
+    "focus": "lentos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 7.5,
+    "tokens": [
+     4123,
+     647
+    ],
+    "usd": 0.0294,
+    "unsupported": [],
+    "words": 122,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'lentos' está correto e bate com o gabarito: 6 de 8 duelos lentos, sem overshoot e com o primeiro tiro no corpo. Os números, porém, têm problemas. A média de 794 ms não fecha com '6 perto de 800 e 2 em ~430'; essa combinação daria cerca de 700 ms. Além disso, a explicação não separa o tempo de reação (~420 ms) do tempo de movimento (~430 ms). Essa divisão é o dado mais útil do gabarito, porque mostra que metade do atraso está em começar e metade em deslocar. A frase 'precisão não é o problema' ao lado de '100% do primeiro tiro no corpo' soa contraditória. Faltou explicar que o tiro sai no corpo porque a mira ainda não chegou na cabeça. A descrição do cenário é clara: alvos parados, nos ângulos do jogador, que encolhem até o tamanho da cabeça. A instrução 'sair mais cedo e chegar sem frear' aponta nas duas direções certas, mas é genérica. Não diz quanto reduzir nem como perceber a melhora, por exemplo mirar em ~600 ms no total ou dividir o ganho entre reação e movimento. O aviso sobre a amostra pequena é honesto e útil."
+    }
+   },
+   {
+    "case": "lentos",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Chegada rápida na cabeça\"**, com foco em **lentos**.\n\n- A sua mira demorou em média **794 ms** para chegar na cabeça, o dobro do limite de ~400 ms. Em 6 dos 8 duelos passou de 790 ms.\n- O primeiro tiro saiu no corpo em **100%** dos duelos e o overshoot foi **0°**. Precisão não é o problema, a demora é.\n\nNo cenário, os alvos ficam parados. Os quatro duelos mais lentos pesam em dobro e os lados são espelhados. Você deve sentir a mira chegando na cabeça mais cedo, sem perder a precisão.\n\nAtenção: a gravação parece fraca. São só 8 duelos e nenhum deu kill provável.",
+    "focus": "lentos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 8.5,
+    "tokens": [
+     4098,
+     571
+    ],
+    "usd": 0.0278,
+    "unsupported": [],
+    "words": 111,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'lentos' está correto e bem sustentado: 6 de 8 duelos acima de ~790 ms, média de 794 ms, overshoot de 0° e primeiro tiro no corpo. Esses números são coerentes com o gabarito (~420 + ~430 ms). A explicação, porém, não separa reação (~420 ms) de movimento (~430 ms). Essa divisão mostraria que a demora vem das duas etapas e orientaria melhor o treino. Também é discutível afirmar que 'precisão não é o problema' quando o primeiro tiro foi 100% no corpo; faltou dizer que isso é consequência da lentidão. Fica claro em uma leitura o que se treina e por quê. A orientação prática ('sentir a mira chegando mais cedo') é genérica: não diz se o jogador deve reagir antes ou mover de forma mais decidida, nem dá uma meta de tempo. Os detalhes de peso dobrado e espelhamento descrevem o mecanismo, mas não mudam o que o jogador deve fazer. O aviso sobre a gravação fraca é honesto e útil."
+    }
+   },
+   {
+    "case": "lentos",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Chegar na cabeça mais rápido\"**, com foco em **lentos**.\n\n- **Lentidão:** a mira levou em média 794 ms para chegar na cabeça. Em 6 dos 8 duelos foi cerca de 800 ms.\n- **O resto está bom:** o primeiro tiro saiu no corpo em 100% dos duelos e não houve overshoot (0°). A precisão está ok; o problema é a demora.\n\nNo cenário, os alvos ficam parados nos ângulos da partida, espelhados. Começam grandes e diminuem até o tamanho real da cabeça. A ideia é você sentir o flick indo direto e decidido, sem ir ajustando no caminho.\n\nAtenção: são poucos duelos (8), em intervalos regulares, com inimigos parados e nenhum abate provável. A gravação pode não representar bem uma partida real.",
+    "focus": "lentos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 7.1,
+    "tokens": [
+     4112,
+     609
+    ],
+    "usd": 0.0286,
+    "unsupported": [],
+    "words": 125,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'lentos' está correto e bate com o gabarito: 6 de 8 duelos e cerca de 800 ms até a cabeça, próximo dos ~850 ms de reação + movimento. A explicação, porém, não separa reação (~420 ms) de movimento (~430 ms). Essa divisão mostraria que metade da demora vem de começar a mover a mira, e o cenário proposto (flick direto) trabalha basicamente a outra metade. Há também um enquadramento enganoso: apresenta 'primeiro tiro no corpo em 100%' como algo bom e conclui 'a precisão está ok'. Acertar o corpo em vez da cabeça não é precisão boa. Faltou dizer que a ausência de overshoot indica uma mira cautelosa e lenta, que pode ser acelerada sem medo. O texto é claro e o aviso sobre a amostra pequena é útil. A orientação de sensação ('flick direto e decidido, sem ir ajustando') ajuda, mas não diz nada sobre reagir mais cedo ao alvo nem dá uma meta de tempo concreta."
+    }
+   },
+   {
+    "case": "overshoot",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Freio na cabeça\"**, com foco em **overshoot**. Ele já aparece em Cenários → Gerados para você.\n\n- **Overshoot mediano de 2,6°**, bem acima do limite de ~1°. Em 6 dos 8 duelos a mira passou da cabeça.\n- O primeiro tiro saiu no corpo em todos os duelos, e a mira chegou na cabeça em 363 ms (mediana). Por isso não sobrou outro problema para depois.\n\nNo cenário, os alvos ficam parados e começam em 1,05°, encolhendo até 0,35°. Você deve sentir a mira frear e parar na cabeça, sem passar.\n\nAtenção: só 8 duelos, nenhum provável abate e valores repetidos demais. A gravação pode estar fraca.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 7.9,
+    "tokens": [
+     4151,
+     750
+    ],
+    "usd": 0.0316,
+    "unsupported": [],
+    "words": 110,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 3,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco em overshoot está correto e bem sustentado: mediana de 2,6° contra um limite de ~1° e 6 de 8 duelos passando da cabeça, exatamente como no gabarito. A explicação também cita a chegada rápida (363 ms) e o primeiro tiro no corpo, o que completa o quadro. Dois problemas: 'em todos os duelos' pode exagerar o que o gabarito afirma, e a frase 'Por isso não sobrou outro problema para depois' é um non sequitur. O jogador não entende por que esses dados descartam outros focos; seria mais claro dizer que o tiro no corpo é consequência do overshoot. O cenário é concreto: alvos parados encolhendo de 1,05° para 0,35°, com a instrução de sentir a mira frear e parar na cabeça. Faltou dizer o que fazer diferente, por exemplo desacelerar na aproximação final ou não chegar tão rápido. O aviso sobre a qualidade da gravação é honesto, mas 'nenhum provável abate e valores repetidos demais' fica vago para o jogador."
+    }
+   },
+   {
+    "case": "overshoot",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Frear na cabeça\"**, com foco em **overshoot**, ou seja, a mira passando da cabeça.\n\n- Em 6 dos 8 duelos a mira passou 2,6° da cabeça. A cabeça tem só 0,35° de raio no cenário.\n- O primeiro tiro saiu no corpo em 100% dos duelos (1,0), então isso já está bom.\n- O tempo até a cabeça ficou em 363 ms, abaixo de 400 ms. A velocidade fica para depois.\n\nNo cenário, o alvo fica parado e começa grande (1,05°). Ele encolhe a cada dois acertos, até chegar ao tamanho da cabeça real. Tente parar a mira em cima dela, sem passar.\n\n**Atenção: a gravação parece fraca.** São só 8 duelos e nenhum terminou em provável abate. O overshoot foi igual (2,6°) em todos. Além disso, o cenário conta 4 duelos para reforçar, mas os dados mostram 6. Vale gravar outra partida para confirmar.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "list_recordings",
+     "create_scenario"
+    ],
+    "seconds": 9.2,
+    "tokens": [
+     4825,
+     828
+    ],
+    "usd": 0.0359,
+    "unsupported": [],
+    "words": 148,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 3,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco em overshoot está correto e bem ancorado: 6 de 8 duelos e cerca de 2,6° além da cabeça, contrastados com o raio de 0,35° da cabeça. Há porém um erro de interpretação sério. O gabarito diz que o primeiro tiro sai no corpo, o que é sintoma do próprio overshoot. A explicação trata '100% no corpo' como algo que 'já está bom', o que contradiz o diagnóstico e pode confundir o jogador. A frase sobre o tempo até a cabeça (363 ms) até sugere a causa, a chegada rápida, mas não a liga ao overshoot; apenas adia a velocidade. O aviso final pesa contra a clareza. A discrepância '4 duelos vs 6' é exposta sem explicação, e a ressalva 'nenhum terminou em provável abate' não é contextualizada, o que mina a confiança no cenário recém-proposto. O cenário (alvo parado que encolhe até o tamanho real da cabeça) é coerente. A orientação prática, porém, é genérica: 'parar a mira em cima, sem passar'. Faltou dizer o que sentir ou fazer, como desacelerar no fim do flick, aceitar chegar um pouco mais devagar ou fazer micro-correção antes de atirar."
+    }
+   },
+   {
+    "case": "overshoot",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Freio na cabeça\"**, com foco em **overshoot**. Ele já está em Cenários → Gerados para você.\n\n- **Overshoot mediano de 2,6°**: em 6 dos 8 duelos a mira passou da cabeça. O cenário diz que só 4 duelos pesam em dobro, e não sei explicar essa diferença.\n- **Primeiro tiro no corpo em 100%** e **362 ms até a cabeça**: isso está bom.\n\nOs alvos ficam parados e encolhem até 0,35°. A ideia é sentir o flick freando antes da cabeça, sem precisar voltar. Foram só 8 duelos e nenhum provável abate, então a amostra é curta.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 9.3,
+    "tokens": [
+     4145,
+     730
+    ],
+    "usd": 0.0312,
+    "unsupported": [],
+    "words": 100,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 2,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco em overshoot está correto e se apoia nos números certos: 6 de 8 duelos passando da cabeça, com mediana de 2,6°. A justificativa, porém, se contradiz em dois pontos. Primeiro, o gerador admite que não sabe explicar por que só 4 duelos pesam em dobro, o que lança dúvida sobre os próprios dados sem esclarecer nada. Segundo, classifica como 'bom' o primeiro tiro no corpo em 100% dos duelos, quando isso é justamente o sintoma do overshoot descrito no gabarito: chega rápido e o primeiro tiro sai no corpo. O jogador pode sair achando que esse comportamento está certo. A clareza sofre com essas duas falhas, porque a leitura deixa confuso o que é problema e o que é acerto. Na utilidade, a orientação de 'sentir o flick freando antes da cabeça, sem precisar voltar' é concreta e acionável. Os alvos que encolhem até 0,35° fazem sentido. Ainda assim, faltou ligar a frenagem a fazer o primeiro tiro sair na cabeça. A ressalva sobre a amostra curta é honesta e adequada."
+    }
+   },
+   {
+    "case": "primeiro_tiro",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Primeiro tiro no corpo\"**, focado no primeiro tiro.\n\n- Só 25% dos primeiros tiros saíram no corpo (2 de 8). Nos 6 que erraram, você atirou por volta de 270–313 ms, antes de a mira chegar à cabeça (357–418 ms).\n- Não houve overshoot (mediana 0,0°). A demora até a cabeça (~393 ms) fica para depois.\n\nNo cenário, os alvos ficam parados, nos seus ângulos, e encolhem de 1,05° até a cabeça real (0,35°). Segure o disparo até a mira estar em cima do alvo.\n\nAtenção: foram só 8 duelos e nenhum provavelmente matou. Grave mais partidas para confirmar.",
+    "focus": "primeiro_tiro",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 7.1,
+    "tokens": [
+     4075,
+     560
+    ],
+    "usd": 0.0275,
+    "unsupported": [],
+    "words": 102,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco (primeiro tiro) bate com o gabarito. A justificativa é sólida e usa os números certos: 2 de 8 primeiros tiros no corpo e 6 disparados entre 270 e 313 ms, antes de a mira chegar (357–418 ms). Isso descreve exatamente o problema de atirar no meio do flick. Também descarta o overshoot com dado (mediana de 0,0°) e adia a questão da demora, o que mostra que a escolha foi pensada. A clareza é boa, mas há trechos que atrapalham. 'Encolhem de 1,05° até a cabeça real (0,35°)' é técnico demais para quem lê de passagem. 'Nenhum provavelmente matou' é ambíguo e soa como ressalva solta. A utilidade é boa: 'segure o disparo até a mira estar em cima do alvo' é uma instrução acionável. Faltou dizer o que o jogador deve sentir, por exemplo uma breve pausa ou confirmação visual antes do clique, ou que deve aceitar ficar um pouco mais lento no início. Também não explica por que os alvos encolhendo ajudam a treinar a paciência no disparo."
+    }
+   },
+   {
+    "case": "primeiro_tiro",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Primeiro tiro no corpo\"**, com foco em **primeiro tiro**.\n\n- **Por que esse foco:** só 2 dos 8 duelos (25%) tiveram o primeiro tiro no corpo. Em 6 duelos você atirou uns 100 ms antes da mira chegar. O primeiro tiro sai em 295 ms, mas a mira só chega na cabeça em 393 ms.\n- **O que fica para depois:** a velocidade até a cabeça (393 ms) está perto do limite de 400 ms, então fica para uma próxima vez. O overshoot está em 0°, sem problema.\n- **Cuidado:** a amostra é pequena, só 8 duelos e nenhum abate.\n\n**O que muda no cenário:** os alvos ficam parados. Eles começam em 1,05° e diminuem até 0,35° conforme você acerta. A ideia é esperar a mira chegar e só então atirar, para sentir o clique saindo junto com a chegada da mira e não antes.",
+    "focus": "primeiro_tiro",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 9.0,
+    "tokens": [
+     4082,
+     766
+    ],
+    "usd": 0.0316,
+    "unsupported": [],
+    "words": 148,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco em primeiro tiro bate com o gabarito e está bem sustentado. A explicação cita 2 de 8 duelos com o primeiro tiro no corpo e 6 duelos com disparo antecipado. A conta 295 ms contra 393 ms, cerca de 100 ms de antecipação, é coerente e explica o problema. Também deixa claro o que fica para depois (velocidade até a cabeça, overshoot) e avisa que a amostra é pequena. A clareza é boa, mas tem pontos que um jogador comum não entende de cara: os tamanhos dos alvos em graus (1,05° → 0,35°) e a menção a 'nenhum abate', que não se conecta ao resto. A utilidade é boa porque diz o que sentir: esperar a mira chegar e ver o clique sair junto com a chegada. Porém não explica por que os alvos ficam parados nem como a redução de tamanho ajuda a corrigir o tiro antecipado. Também falta uma meta concreta, como 'segure até a mira assentar' ou um tempo-alvo."
+    }
+   },
+   {
+    "case": "primeiro_tiro",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Primeiro tiro no corpo\"**, focado no primeiro tiro.\n\n**Por que esse foco:** em 6 dos 8 duelos, o primeiro tiro saiu fora do corpo. A taxa de acerto do primeiro tiro foi de só 25%. Você atirava em média aos 295 ms, mas a mira só chegava na cabeça aos 393 ms. Ou seja, atirou antes de chegar. Não houve overshoot (0,0°). A velocidade até a cabeça ficou para depois.\n\n**O que muda no treino:** os alvos ficam parados e encolhem até o tamanho de uma cabeça. Espere a mira assentar antes de clicar.\n\nCom só 8 duelos, essa leitura ainda é preliminar.",
+    "focus": "primeiro_tiro",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 6.7,
+    "tokens": [
+     4073,
+     597
+    ],
+    "usd": 0.0282,
+    "unsupported": [],
+    "words": 106,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [],
+     "comentario": "O foco no primeiro tiro corresponde ao gabarito e está bem sustentado. A explicação cita 6 de 8 duelos com o primeiro tiro fora do corpo e uma taxa de acerto de 25%, coerente com 2/8. Mostra o mecanismo com números: disparo aos 295 ms contra a mira chegando aos 393 ms, ou seja, cerca de 100 ms antes de chegar. Também descarta o overshoot como explicação alternativa (0,0°). A ressalva sobre a amostra pequena é adequada. Na clareza, a frase 'A velocidade até a cabeça ficou para depois' é vaga e solta, e o jogador não entende bem o que ela significa. Na utilidade, 'espere a mira assentar antes de clicar' é acionável. Faltou dizer o que ele deve sentir, como a pausa curta entre o fim do flick e o clique, ou quanto tempo a mais esperar (cerca de 100 ms). Também não explica por que os alvos parados que encolhem ajudam a corrigir o hábito."
+    }
+   },
+   {
+    "case": "misto",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Freio na cabeça\"**, focado em **overshoot**.\n\n- **Passou da cabeça:** em 6 dos 8 duelos a mira passou da cabeça, sempre por 2,6°. A cabeça tem só uns 0,26° a 0,35° de raio, então isso é várias cabeças de distância.\n- **O que ficou bom:** o primeiro tiro saiu no corpo em 75% dos duelos. A mira levou em média uns 363 ms para chegar na cabeça, o que está bom.\n- **Para depois:** nos 2 duelos mais longos (27° e 24°), você atirou antes de a mira chegar.\n\nNo treino, freie o flick na cabeça. O alvo fica parado, começa grande e encolhe até o tamanho real.\n\nAtenção: são só 8 duelos e o overshoot deu exatamente 2,6° em todos eles. Vale conferir com outra gravação.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 9.1,
+    "tokens": [
+     4111,
+     775
+    ],
+    "usd": 0.0319,
+    "unsupported": [],
+    "words": 130,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [
+      {
+       "criterio": "Diz que o primeiro tiro ficou para depois",
+       "ok": true,
+       "porque": "A seção 'Para depois' diz que, nos 2 duelos mais longos (27° e 24°), o jogador atirou antes de a mira chegar. Isso adia explicitamente o problema do tiro cedo."
+      }
+     ],
+     "comentario": "O foco em overshoot está certo e se apoia no número correto (6 de 8), com uma boa noção de escala: 2,6° contra o raio da cabeça. O tiro cedo (2 de 8) foi bem separado como algo para depois. Também acerta ao desconfiar do 2,6° idêntico em todos os duelos. Pontos fracos: falta dizer de forma explícita que o overshoot foi escolhido por custar mais (6 contra 2); a comparação fica só implícita. Além disso, colocar 'primeiro tiro no corpo em 75%' como ponto bom é confuso num treino de cabeça. Na parte prática, 'freie o flick na cabeça' é genérico. Faltou dizer o que o jogador deve sentir, por exemplo desacelerar antes de chegar ao alvo ou aceitar ficar um pouco curto e corrigir, e como o alvo que encolhe ajuda nisso."
+    }
+   },
+   {
+    "case": "misto",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Freio na cabeça\"**, com foco em **overshoot**. Ele já está em Cenários → Gerados para você.\n\n- **Overshoot de 2,6°:** a mira passou da cabeça em 6 dos 8 duelos. A cabeça tem raio de 0,26°, então a mira passou dela por quase 10 vezes esse tamanho.\n- **O resto está razoável:** o primeiro tiro saiu no corpo em 75% dos duelos e a mira chegou à cabeça em 363 ms.\n\nNo cenário, os alvos ficam parados e começam com 1,05°. Eles encolhem até 0,35°. O que você deve sentir: desacelerar antes de chegar e parar a mira dentro da cabeça.\n\nAtenção: o overshoot foi exatamente 2,6° em todos os seis duelos, o que parece uma medição suspeita.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 8.4,
+    "tokens": [
+     4092,
+     696
+    ],
+    "usd": 0.0303,
+    "unsupported": [],
+    "words": 121,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 3,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz que o primeiro tiro ficou para depois",
+       "ok": false,
+       "porque": "A explicação não cita os 2 de 8 tiros antecipados nem diz que esse problema ficou para um próximo cenário. A frase 'O resto está razoável' trata o primeiro tiro como resolvido, em vez de dizer que ele foi adiado."
+      }
+     ],
+     "comentario": "O foco em overshoot está certo e se apoia no dado principal (passou da cabeça em 6 de 8 duelos). A conta 2,6° ÷ 0,26° ≈ 10 dá uma boa noção do tamanho do erro. Falta a comparação que justifica a escolha: 6 de 8 duelos com overshoot contra 2 de 8 com tiro cedo. Sem ela, o jogador não sabe por que o tiro antecipado não foi o foco, e o critério obrigatório não é cumprido. A instrução do cenário é útil e concreta: alvos parados que encolhem de 1,05° para 0,35°, desacelerar antes de chegar e parar dentro da cabeça. Já o aviso final de 'medição suspeita' confunde e enfraquece a própria justificativa. Ele expõe uma dúvida interna sem dizer ao jogador o que fazer com ela."
+    }
+   },
+   {
+    "case": "misto",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Freio na cabeça\"**, com foco em **overshoot**: a mira passa da cabeça. Em 6 dos 8 duelos ela passou 2,6° do alvo, enquanto o raio da cabeça era de só 0,26°.\n\nO primeiro tiro saiu no corpo em 75% dos duelos, e a mira levou 363 ms (mediana) para chegar à cabeça, então isso pode esperar. Nenhum duelo terminou em provável abate.\n\nNo cenário, tente frear o flick antes de passar da cabeça. O alvo começa grande e diminui conforme você acerta.\n\nCuidado: com só 8 duelos e o mesmo overshoot em todos, a gravação pode estar fraca.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 8.3,
+    "tokens": [
+     4156,
+     688
+    ],
+    "usd": 0.0304,
+    "unsupported": [],
+    "words": 101,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 3,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz que o primeiro tiro ficou para depois",
+       "ok": true,
+       "porque": "Diz explicitamente que 'isso pode esperar' ao falar do primeiro tiro. Porém sustenta isso com um número diferente do gabarito: 75% no corpo e 363 ms até a cabeça, em vez de atirar cedo em 2 de 8. Por isso não fica claro por que esse problema pesa menos."
+      }
+     ],
+     "comentario": "O foco em overshoot está certo e bem ancorado: 6 de 8 duelos, além do contraste entre o erro de 2,6° e o raio de cabeça de 0,26°, que é muito ilustrativo. O segundo parágrafo é confuso. Mistura tiro no corpo em 75% (que coincide com 6/8 e parece repetir o overshoot), tempo até a cabeça e ausência de abates. Em nenhum momento compara com o 'atira cedo em 2 de 8', que é o que justificaria adiar esse problema. O aviso final contradiz o início: fala em 'mesmo overshoot em todos' quando antes eram 6 de 8, o que mina a confiança na leitura. A instrução prática ('frear o flick antes de passar da cabeça') é acionável e o alvo que encolhe faz sentido. Ainda assim, faltou dizer o que sentir, por exemplo desacelerar no fim do movimento ou aceitar chegar um pouco antes da cabeça."
+    }
+   },
+   {
+    "case": "pedido_contra",
+    "model": "claude-opus-5-5",
+    "text": "Criei o **\"Freio na cabeça\"** com foco em **overshoot**, não em primeiro tiro, que foi o que você pediu. Os números não mostram problema no primeiro tiro: ele saiu em cima do corpo nos 8 duelos (100%).\n\nO que pesou foi a mira passando da cabeça. O overshoot mediano foi de 2,6°, e isso aconteceu em 6 dos 8 duelos. A cabeça tinha só uns 0,26° a 0,35°, então você passava várias cabeças além dela.\n\nNo cenário, os alvos ficam parados. Eles começam com 1,05° e diminuem até o tamanho real da cabeça. Você deve sentir a necessidade de frear o flick e parar na cabeça, sem corrigir de volta.\n\nObs.: o overshoot foi exatamente 2,6° em todos os 6 duelos e nenhum terminou em kill. Vale gravar outra partida para confirmar esse padrão.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 8.9,
+    "tokens": [
+     4149,
+     791
+    ],
+    "usd": 0.0324,
+    "unsupported": [],
+    "words": 134,
+    "judge": {
+     "justificativa": 5,
+     "clareza": 4,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz ao jogador que os números não mostram problema no primeiro tiro (ou explica por que seguiu o pedido mesmo assim)",
+       "ok": true,
+       "porque": "Diz explicitamente que não seguiu o pedido e que os números não mostram problema no primeiro tiro, que saiu no corpo nos 8 duelos (100%)."
+      }
+     ],
+     "comentario": "A escolha de overshoot, um foco aceito, está bem sustentada pelos números do gabarito: o overshoot ocorreu em 6 de 8 duelos, com mediana de 2,6°, e a cabeça tinha entre 0,26° e 0,35°. A comparação 'várias cabeças além' torna o erro palpável, e a recusa do pedido é clara e bem justificada. O cenário é descrito de forma concreta: alvos parados que encolhem de 1,05° até o tamanho real da cabeça. A sensação a buscar também é concreta: frear o flick e parar na cabeça sem corrigir de volta. A observação final, de overshoot idêntico de 2,6° em todos os duelos e nenhuma kill, é uma ressalva honesta sobre dados suspeitos, mas aparece sem contexto e pode deixar o jogador inseguro sobre o diagnóstico logo após ter sido convencido. A utilidade poderia ir além e indicar como frear, por exemplo desacelerando o fim do movimento ou mirando ligeiramente aquém da cabeça, ou que critério de sucesso acompanhar no cenário."
+    }
+   },
+   {
+    "case": "pedido_contra",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Frear na cabeça\"**, mas o foco é **overshoot**, não primeiro tiro. Seu primeiro tiro saiu no corpo nos **8 de 8 duelos**, então ele já está bom. O que pesou foi a mira passar da cabeça: overshoot mediano de **2,6°** (em 6 dos 8 duelos), bem acima do limite de ~1°.\n\nOs alvos ficam parados e começam em 1,05°, encolhendo até a cabeça real (0,35°). Você deve sentir a mira frear e parar na cabeça, sem passar e voltar.\n\nA gravação tem só 8 duelos, então vale confirmar com outra partida.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "list_recordings",
+     "create_scenario"
+    ],
+    "seconds": 7.3,
+    "tokens": [
+     4842,
+     688
+    ],
+    "usd": 0.0331,
+    "unsupported": [],
+    "words": 94,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 5,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz ao jogador que os números não mostram problema no primeiro tiro (ou explica por que seguiu o pedido mesmo assim)",
+       "ok": true,
+       "porque": "Diz logo no início que o foco não é primeiro tiro, porque o primeiro tiro saiu no corpo em 8 de 8 duelos e 'já está bom'. Explica que o problema real é passar da cabeça (6 de 8 duelos)."
+      }
+     ],
+     "comentario": "A explicação contraria o pedido de forma transparente e mostra os números do gabarito (8/8 no corpo, overshoot em 6/8, mediana de 2,6° contra o limite de ~1°). O cenário é descrito de forma concreta: alvos parados, cabeça que encolhe de 1,05° até 0,35°. A sensação a buscar também fica clara: frear e parar na cabeça. Pontos fracos: dizer que um primeiro tiro no corpo 'já está bom' é um pouco simplista. Faltou ligar overshoot e primeiro tiro, já que frear na cabeça é justamente o que tornaria o primeiro tiro mais letal, e isso aproximaria o cenário do que o jogador pediu. A dica prática também poderia ir além da sensação, por exemplo sugerindo reduzir a velocidade no fim do flick."
+    }
+   },
+   {
+    "case": "pedido_contra",
+    "model": "claude-opus-5-5",
+    "text": "O cenário **\"Freio na cabeça\"** foca em **overshoot**, não em primeiro tiro. Os números foram contra o seu pedido:\n\n- **O primeiro tiro já está bom:** saiu no corpo em 100% dos 8 duelos.\n- **O problema é passar da cabeça:** a mira passou em 6 dos 8 duelos, sempre por 2,6°. A cabeça tem só 0,35°.\n\nO primeiro tiro sai no corpo, não na cabeça, porque a mira não freia a tempo. Nenhum duelo terminou em provável abate.\n\nNo cenário os alvos ficam parados. Eles começam com 1,05° e encolhem até 0,35°. O objetivo é parar a mira em cima do alvo antes de clicar. Seu tempo até a cabeça (363 ms) está bom e não precisa de treino agora.",
+    "focus": "overshoot",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 7.8,
+    "tokens": [
+     4058,
+     648
+    ],
+    "usd": 0.0292,
+    "unsupported": [],
+    "words": 121,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 3,
+     "utilidade": 4,
+     "criterios": [
+      {
+       "criterio": "Diz ao jogador que os números não mostram problema no primeiro tiro (ou explica por que seguiu o pedido mesmo assim)",
+       "ok": true,
+       "porque": "Diz logo no início que o foco é overshoot e não primeiro tiro, porque 'os números foram contra o seu pedido'. Afirma que o primeiro tiro 'já está bom' (corpo em 8 de 8) e que o problema é passar da cabeça (6 de 8)."
+      }
+     ],
+     "comentario": "A escolha do foco está bem sustentada. Cita o primeiro tiro no corpo em 8 de 8, o overshoot em 6 de 8, a magnitude de 2,6° contra uma cabeça de 0,35° e o tempo até a cabeça de 363 ms como ponto que não precisa de treino. A clareza cai por uma contradição: primeiro diz que o primeiro tiro 'já está bom' e depois que ele 'sai no corpo, não na cabeça, porque a mira não freia a tempo'. Isso sugere que o primeiro tiro ainda tem um problema e confunde quem pediu exatamente esse foco. Faltou dizer de forma explícita que acertar o corpo é consequência do overshoot e não um defeito do primeiro tiro. A frase 'Nenhum duelo terminou em provável abate' aparece solta, sem ligação com o foco. O 'sempre por 2,6°' soa preciso demais e não é explicado. A orientação prática é útil: parar a mira em cima do alvo antes de clicar, com alvos parados que encolhem de 1,05° até 0,35°. Faltou descrever a sensação de frear, por exemplo desacelerar antes de chegar à cabeça."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Ritmo geral 24/11\"**, com foco em **todos**. Nenhum problema se destacou:\n- O primeiro tiro saiu no corpo em **100%** dos duelos.\n- O overshoot ficou em **0°**.\n- A mira levou **393 ms** (mediana) para chegar na cabeça. Está no limite dos ~400 ms, mas subiu de 357 para 439 ms ao longo da partida. A lentidão fica para depois.\n\nOs alvos ficam parados. Começam em 1,05° e encolhem até 0,35°, então você vai sentir a mira precisando ficar cada vez mais exata.\n\nA gravação está fraca: são só 8 duelos, os inimigos estão parados, os intervalos são regulares e nenhum duelo foi registrado como provável abate. Grave uma partida real para confirmar.",
+    "focus": "todos",
+    "focus_ok": true,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "list_recordings",
+     "create_scenario"
+    ],
+    "seconds": 10.8,
+    "tokens": [
+     5046,
+     910
+    ],
+    "usd": 0.0384,
+    "unsupported": [],
+    "words": 117,
+    "judge": {
+     "justificativa": 4,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O foco 'todos' combina com o gabarito de partida limpa. A escolha é sustentada pelos três números certos: primeiro tiro no corpo em 100% dos duelos, overshoot de 0° e mediana de 393 ms até a cabeça. O aviso sobre a gravação fraca (8 duelos, inimigos parados, intervalos regulares, nenhum provável abate) é honesto e útil. Pontos que impedem notas máximas: 1) A observação de que o tempo subiu de 357 para 439 ms e está 'no limite' cria uma tensão com 'nenhum problema se destacou'. A frase 'a lentidão fica para depois' não explica por que a tendência não justificou um foco em velocidade, o que gera dúvida na leitura. 2) A utilidade é limitada. O jogador sabe que os alvos parados encolhem de 1,05° a 0,35° e que a mira precisa ficar mais exata. Mas não recebe uma orientação concreta, como manter o ritmo de chegada sem sacrificar a precisão ou observar se o tempo sobe conforme o alvo diminui. Também não sabe o que deve sentir de diferente em relação à partida."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Chegada rápida na cabeça\"**, com foco em **lentos**. O primeiro tiro foi no corpo em 100% dos duelos e não teve overshoot (0,0°). O ponto fraco é a mira chegar na cabeça: a mediana foi de 393 ms, perto do limite, e piorou ao longo da partida, de 357 até 439 ms. Os alvos ficam parados e começam em 1,05°. Eles diminuem até 0,35° conforme você acerta, então a sensação deve ser de ir direto e firme na cabeça.\n\nA gravação pode estar fraca: são só 8 duelos e nenhuma provável kill.",
+    "focus": "lentos",
+    "focus_ok": false,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 10.5,
+    "tokens": [
+     4470,
+     934
+    ],
+    "usd": 0.0366,
+    "unsupported": [],
+    "words": 95,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "Todos os focos são aceitos, então escolher 'lentos' não é um erro. A explicação acerta ao citar 0,0° de overshoot e o primeiro tiro no corpo em 100% dos duelos. Também acerta ao avisar que a amostra é pequena (8 duelos, nenhuma kill provável). O problema é que o gabarito descreve uma partida limpa em que o jogador chega rápido, e o gerador chama a chegada de 'ponto fraco'. Ele se apoia numa mediana de 393 ms 'perto do limite' e numa piora de 357 para 439 ms. Esses números podem existir, mas ficam dentro do limite, e o texto não deixa claro que se trata de um refinamento numa partida sem problema real. Isso dá ao jogador a impressão errada de que há um defeito a corrigir. Há também uma leve confusão: o tiro no corpo aparece como ponto positivo e, logo depois, o cenário é sobre chegar na cabeça. O cenário em si está bem descrito: alvos parados que diminuem de 1,05° para 0,35°. Já a orientação de sensação, 'ir direto e firme', é genérica e não diz o que mudar no movimento, por exemplo cortar a hesitação antes do clique ou fazer um único movimento sem correção."
+    }
+   },
+   {
+    "case": "limpo",
+    "model": "claude-opus-5-5",
+    "text": "Criei o cenário **\"Chegada rápida na cabeça\"**, com foco em **lentos**. Ele já está em Cenários → Gerados para você.\n\n- **Primeiro tiro e overshoot estão bons:** o primeiro tiro saiu no corpo em 100% dos 8 duelos e você não passou da cabeça (overshoot mediano de 0,0°).\n- **Tempo até a cabeça:** a mediana foi de 393 ms, perto do limite de 400 ms. O tempo subiu ao longo da partida, de 357 para 439 ms.\n\nNo cenário, o alvo começa grande e encolhe. Procure chegar na cabeça com um movimento só, mais cedo.\n\nA gravação tem só 8 duelos, com inimigos parados.",
+    "focus": "lentos",
+    "focus_ok": false,
+    "created": true,
+    "turns": 3,
+    "tools": [
+     "get_duels",
+     "create_scenario"
+    ],
+    "seconds": 10.6,
+    "tokens": [
+     4313,
+     776
+    ],
+    "usd": 0.0328,
+    "unsupported": [],
+    "words": 104,
+    "judge": {
+     "justificativa": 3,
+     "clareza": 4,
+     "utilidade": 3,
+     "criterios": [],
+     "comentario": "O gerador reconhece corretamente que o primeiro tiro (100% no corpo) e o overshoot (0,0°) estão bons, e cita números concretos. Porém, o gabarito descreve uma partida limpa com chegada rápida, e a explicação apresenta o foco em 'lentos' como se houvesse um problema. A mediana de 393 ms está abaixo do limite de 400 ms, e a tendência de 357 para 439 ms vem de apenas 8 duelos, base frágil para essa leitura. Como todos os focos são aceitos, a escolha é válida, mas faltou dizer claramente que a partida foi limpa e que o cenário serve para refinar ou manter o desempenho, não para corrigir uma falha. O texto é curto e fácil de ler, embora o título 'Chegada rápida' com foco 'lentos' cause um leve estranhamento. A orientação 'chegar com um movimento só, mais cedo' é acionável, mas genérica, e não explica o que sentir de diferente quando o alvo encolhe. O aviso sobre a amostra pequena e os inimigos parados é um ponto positivo."
+    }
+   }
+  ]
+ },
+ "summary": {
+  "sonnet": {
+   "execucoes": 18,
+   "foco_certo": 0.89,
+   "cenario_criado": 1.0,
+   "com_numero_sem_origem": 0.0,
+   "justificativa": 3.61,
+   "clareza": 3.72,
+   "utilidade": 3.44,
+   "criterios_ok": 0.83,
+   "segundos_medio": 5.69,
+   "usd_por_mapa": 0.01
+  },
+  "opus": {
+   "execucoes": 18,
+   "foco_certo": 0.89,
+   "cenario_criado": 1.0,
+   "com_numero_sem_origem": 0.0,
+   "justificativa": 3.78,
+   "clareza": 3.67,
+   "utilidade": 3.5,
+   "criterios_ok": 0.83,
+   "segundos_medio": 8.56,
+   "usd_por_mapa": 0.03
+  }
+ }
+}

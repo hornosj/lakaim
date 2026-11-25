@@ -33,6 +33,14 @@ from . import checks
 from .cases import CASES, Case
 
 OUT = Path(__file__).with_name("resultados")
+JUDGE_MODEL = "claude-opus-5-5"  # fixo: compara rodadas com coaches de modelos diferentes
+# o que o juiz lê como "mapa adequado": o nome do KovaaK's de cada família do Lakaim
+FAMILY_NAMES = {
+    "faisca": "VT Pasu (Dynamic Clicking)", "grade": "VT 1w4ts / 1w3ts / 1w2ts (Static Clicking)",
+    "trilho": "VT Frogtagon (Linear Clicking)", "fio": "VT PGT (Precise Tracking)", "vespa": "VT Aether (Reactive Tracking)",
+    "orbita": "VT Raw Control (Control Tracking)", "relampago": "VT DotTS (Speed Switching)",
+    "esquiva": "VT FlyTS (Evasive Switching)", "ricochete": "VT Penta Bounce (Stability Switching)",
+}
 ROLE_START, ROLE_END = "## Dado e conhecimento", "## O que prescrever"
 
 JUDGE_SYSTEM = """\
@@ -149,13 +157,14 @@ def judge(case: Case, text: str, client) -> dict:
     musts = "\n".join(f"- {m}" for m in case.musts) or "- (nenhum)"
     user = (
         f"GABARITO: {case.weakness}\n"
-        f"Mapas adequados (famílias do catálogo do Lakaim): {', '.join(sorted(case.families)) or 'não se aplica'}\n"
+        f"Mapas adequados (cenários do Lakaim com os nomes do KovaaK's, em qualquer nível; um mapa do KovaaK's da mesma "
+        f"categoria também vale): {'; '.join(FAMILY_NAMES[f] for f in sorted(case.families)) or 'não se aplica'}\n"
         f"Critérios obrigatórios:\n{musts}\n\n"
         + (f"MENSAGEM DO JOGADOR: {case.message}\n\n" if case.message else "TAREFA DO COACH: a leitura da sessão que o jogador acabou de jogar.\n\n")
         + f"RESPOSTA DO COACH:\n<<<\n{text}\n>>>"
     )
     resp = client.messages.create(
-        model=llm.MODEL,
+        model=JUDGE_MODEL,
         max_tokens=4000,
         system=JUDGE_SYSTEM,
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": JUDGE_SCHEMA}},
@@ -236,8 +245,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cases", nargs="*", default=None)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--repeat", type=int, default=1, help="quantas vezes cada caso roda (mede o ruído)")
+    ap.add_argument("--model", default=None, help="o modelo do coach de análise (padrão: llm.MODEL)")
+    ap.add_argument("--effort", default=None, help="o esforço do coach (padrão: agent.EFFORT)")
     args = ap.parse_args(argv)
 
+    if args.model:
+        llm.MODEL = args.model  # o agente lê llm.MODEL a cada ida
+    if args.effort:
+        agent.EFFORT = args.effort
     client = llm.make_client()
     if client is None:
         print("sem credencial: defina CLAUDE_API_KEY ou ANTHROPIC_API_KEY", file=sys.stderr)
@@ -245,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     cases = [c for c in CASES if not args.cases or c.id in args.cases]
     runs = [c for c in cases for _ in range(max(1, args.repeat))]
 
-    report = {"when": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": llm.MODEL,
+    report = {"when": datetime.now().strftime("%Y-%m-%d %H:%M"), "model": llm.MODEL, "judge": JUDGE_MODEL,
               "cases": [c.id for c in cases], "repeat": max(1, args.repeat), "rows": {}, "summary": {}}
     saved_system, saved_tools = prompts.SYSTEM, agent.TOOLS
     try:

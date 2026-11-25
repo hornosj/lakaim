@@ -32,6 +32,7 @@ class SynthDuel:
     move_ms: float = 180.0
     overshoot_deg: float = 0.0
     shoot: bool = True
+    early_shot: bool = False  # o primeiro tiro sai no meio do flick, antes de chegar no corpo
 
 
 def _min_jerk(n: int) -> np.ndarray:
@@ -98,6 +99,8 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
             yaw[t], pitch[t] = ey, ep + d.body_deg * 0.41
         if stop > end:
             cam_y, cam_p = yaw[min(stop, n) - 1], pitch[min(stop, n) - 1]
+        if d.early_shot:
+            clicks.append(float(start + int(d.move_ms * 0.35)))
         if d.shoot:
             clicks.append(float(end + 15))
         t_cursor = min(stop, n)

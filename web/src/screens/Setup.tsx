@@ -196,11 +196,11 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
               : familiesOf(c.id as Exclude<Category, "diagnostico">).map((f) => (
                   <button key={f.family} className="scenario" disabled={!valid} onClick={() => onStart(`${f.family}-${tier}`)}>
                     <strong>
-                      {f.name} <small className="muted">· {f.subcategory}</small>
+                      {f.kvk[tier]} <small className="muted">· {f.subcategory}</small>
                     </strong>
                     <span>{f.blurb}</span>
                     <em>
-                      {TIERS.find((t) => t.id === tier)!.label} · 60 s · treina como {f.voltaic.join(", ")}
+                      {TIERS.find((t) => t.id === tier)!.label} · 60 s · na mesma categoria: {f.voltaic[1]}
                     </em>
                   </button>
                 ))}
@@ -217,7 +217,7 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
             .map((f) => (
               <button key={f.family} className="scenario adaptive" disabled={!valid} onClick={() => onStart(`${f.family}-adaptativo`)}>
                 <strong>
-                  {f.name} adaptativa <small className="muted">· {f.subcategory}</small>
+                  {f.name} Adaptive <small className="muted">· {f.subcategory}</small>
                 </strong>
                 <span>
                   A velocidade do alvo se ajusta a você, alvo a alvo, até você acertar ~70%. O resultado é a velocidade em que você
@@ -229,8 +229,8 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
         </div>
       </section>
       <p className="muted small">
-        Os cenários são do Lakaim. "Treina como" aponta o cenário do benchmark da Voltaic (KovaaK's S5.5, nível{" "}
-        {TIERS.find((t) => t.id === tier)!.voltaic}) que trabalha a mesma habilidade.
+        Nomes e categorias do benchmark Voltaic S5 do KovaaK's (nível {TIERS.find((t) => t.id === tier)!.voltaic}). Os
+        parâmetros são do motor do Lakaim, no navegador: o placar daqui não se compara um a um com o do KovaaK's.
       </p>
     </>
   );

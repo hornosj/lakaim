@@ -62,7 +62,7 @@ def test_every_family_has_a_scenario_card_and_every_weakness_says_what_to_check(
         ("minha sens tá errada?", "metodo:sensibilidade"),
         ("dor no pulso", "metodo:descanso"),
         ("quando subir de nível", "metodo:subir-de-nivel"),
-        ("Relâmpago", "cenario:relampago"),
+        ("VT DotTS", "cenario:relampago"),
         ("equivalente do PGT", "cenario:fio"),
     ],
 )
@@ -94,9 +94,41 @@ def test_tool_returns_cards_with_resolved_sources(tmp_path):
     card = json.loads(out)["cards"][0]
     assert card["sources"] and all("title" in s for s in card["sources"])
     assert "search_knowledge" in tools.HANDLERS
-    assert {t["name"] for t in tools.TOOLS} == set(tools.HANDLERS)
+    assert {t["name"] for t in tools.TOOLS} == set(tools.HANDLERS) - {"create_scenario"}
 
 
 def test_prompt_states_the_roles():
     assert "search_knowledge" in prompts.SYSTEM
     assert "O QUE está errado" in prompts.SYSTEM and "COMO treinar" in prompts.SYSTEM
+
+
+# ------------------------------------------------------------ mapas do KovaaK's
+
+MAPS = json.loads(knowledge.MAPS_PATH.read_text(encoding="utf-8")) if knowledge.MAPS_PATH.exists() else None
+needs_maps = pytest.mark.skipif(MAPS is None, reason="kovaaks_maps.json ainda não gerado")
+
+
+@needs_maps
+def test_maps_follow_the_schema():
+    sch = MAPS["schema"]
+    weak_cards = {c["id"].split(":", 1)[1] for c in CARDS if c["kind"] == "fraqueza"}
+    assert set(sch["weaknesses"]) <= weak_cards  # toda fraqueza do esquema tem cartão
+    ids = [m["id"] for m in MAPS["maps"]]
+    assert len(ids) == len(set(ids)) and len(ids) > 100
+    for m in MAPS["maps"]:
+        assert m["subcategory"] in sch["categories"][m["category"]], m["name"]
+        assert set(m["skills"]) <= set(sch["skills"]), m["name"]
+        assert set(m["weaknesses"]) <= weak_cards, m["name"]
+        assert m["lakaim_family"] in (None, *game.FAMILY_LABEL), m["name"]
+        assert m["difficulty"] in sch["levels"] and m["summary"], m["name"]
+
+
+@needs_maps
+def test_maps_stay_out_of_the_default_search_and_come_with_kind_or_weakness():
+    assert all(c["kind"] != "mapa" for c in knowledge.search("overshoot", limit=6)["cards"])
+    only = knowledge.search("tracking suave alvo pequeno", kind="mapa", limit=6)["cards"]
+    assert only and all(c["kind"] == "mapa" and c["kovaaks_name"] for c in only)
+    r = knowledge.search(weakness="overshoot", limit=6)["cards"]
+    assert r[0]["id"] == "fraqueza:overshoot"
+    assert r[1:] and all("overshoot" in c["weaknesses"] for c in r[1:])
+    assert any(c["kind"] == "mapa" for c in knowledge.search(family="fio", kind="mapa")["cards"])

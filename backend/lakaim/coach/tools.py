@@ -179,7 +179,8 @@ def get_duels(store: Store, recording_id: str, limit: int = 30) -> dict:
     }, 2)
 
 
-def generate_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:
+def create_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:
+    """A ferramenta do AGENTE GERADOR: cria o cenário com o foco escolhido."""
     from .. import generator
 
     duels = store.duels(recording_id)
@@ -203,6 +204,7 @@ def generate_scenario(store: Store, recording_id: str, focus: str = "todos", nam
         return {"error": "o cenário foi reprovado na validação: " + "; ".join(problems)}
     store.save_generated(spec)
     return _round({
+        "created": {"id": spec["id"], "name": spec["name"], "focus": focus},
         "scenario_id": spec["id"],
         "name": spec["name"],
         "rules": spec["source"]["rules"],
@@ -212,6 +214,20 @@ def generate_scenario(store: Store, recording_id: str, focus: str = "todos", nam
         "note": "o cenário já aparece para o jogador em Cenários → Gerados para você",
     })
 
+
+
+def generate_scenario(store: Store, recording_id: str, request: str = "", client=None) -> dict:
+    """A ferramenta do COACH DE ANÁLISE: delega a geração ao agente gerador (outro
+    modelo, llm.GEN_MODEL), que lê os duelos, escolhe o foco, cria e explica."""
+    from . import agent
+
+    if store.duels(recording_id) is None:
+        return {"error": f"gravação {recording_id} não existe ou não foi processada"}
+    res = agent.generate_map(store, recording_id, request, client=client)
+    if res.spec is None:
+        return {"error": "o gerador não criou o cenário", "gerador": res.text}
+    return {"cenario": res.spec, "explicacao_do_gerador": res.text, "modelo": res.model,
+            "note": "repasse ao jogador a explicação, com as suas palavras; o cenário já está em Cenários → Gerados para você"}
 
 def get_progress(store: Store) -> dict:
     """O placar da gamificação (game.py): energia das 9 habilidades, Lakaim
@@ -252,12 +268,13 @@ def remember(store: Store, note: str) -> dict:
 
 
 def search_knowledge(store: Store, query: str = "", kind: str | None = None, family: str | None = None,
-                     measure: str | None = None, limit: int = 4) -> dict:
-    """Os cartões curados: que cenário cura que fraqueza e como conduzir o treino.
-    Não depende do jogador (o `store` só existe pela assinatura comum)."""
+                     measure: str | None = None, weakness: str | None = None, limit: int = 4) -> dict:
+    """Os cartões curados (que cenário cura que fraqueza, como conduzir o treino) e
+    os mapas do KovaaK's das playlists do jogador. Não depende do jogador (o
+    `store` só existe pela assinatura comum)."""
     from . import knowledge
 
-    return knowledge.search(query, kind=kind, family=family, measure=measure, limit=limit)
+    return knowledge.search(query, kind=kind, family=family, measure=measure, weakness=weakness, limit=limit)
 
 # --------------------------------------------------------------- schemas
 
@@ -324,6 +341,22 @@ TOOLS: list[dict] = [
     },
     {
         "name": "generate_scenario",
+        "description": "Gera um cenário de treino a partir de uma partida gravada e publica para o jogador. Quem gera "
+        "é o agente gerador de mapas: ele lê os duelos, escolhe o foco pelos números e devolve o cenário e a "
+        "explicação. Passe a gravação e, se o jogador pediu algo específico, o pedido dele.",
+        "input_schema": _schema(
+            {
+                "recording_id": {"type": "string"},
+                "request": {"type": "string", "description": "o que o jogador pediu, nas palavras dele (opcional)"},
+            },
+            ["recording_id"],
+        ),
+    },
+]
+
+# A ferramenta do AGENTE GERADOR (fora da lista do coach de análise)
+CREATE_SCHEMA: dict = {
+        "name": "create_scenario",
         "description": "Gera um cenário de treino a partir dos duelos de uma partida e publica para o jogador. "
         "Os alvos nascem nos ângulos dos duelos, com o movimento dos inimigos medidos, e o tamanho se adapta "
         "até a cabeça real. Escolha o FOCO pelos números dos duelos: 'lentos' (a mira demora a chegar), "
@@ -336,7 +369,9 @@ TOOLS: list[dict] = [
             },
             ["recording_id", "focus"],
         ),
-    },
+}
+
+TOOLS += [
     {
         "name": "get_progress",
         "description": "O progresso do jogador na gamificação: energia (100–1200, escala da Voltaic) de cada "
@@ -355,7 +390,9 @@ TOOLS: list[dict] = [
         "input_schema": _schema(
             {
                 "query": {"type": "string", "description": "a fraqueza, a pergunta ou o termo (pode ser o da comunidade)"},
-                "kind": {"type": "string", "enum": ["cenario", "fraqueza", "metodo"]},
+                "kind": {"type": "string", "enum": ["cenario", "fraqueza", "metodo", "mapa"],
+                         "description": "'mapa' = os mapas do KovaaK's das playlists do jogador (fora da busca padrão)"},
+                "weakness": {"type": "string", "description": "id da fraqueza (ex.: 'overshoot', 'realinhar', 'troca-lenta'): devolve o cartão dela e os mapas do KovaaK's que a tratam"},
                 "family": {"type": "string", "description": "família do catálogo (ex.: 'grade', 'vespa'), 'flick', 'tracking' ou 'gerado'"},
                 "measure": {"type": "string", "description": "nome exato da medida (ex.: 'overshoot_deg', 'reversal_lag_ms', 'switch_ms')"},
                 "limit": {"type": "integer", "description": "quantos cartões (1 a 6, padrão 4)"},
@@ -376,6 +413,9 @@ TOOLS: list[dict] = [
     },
 ]
 
+# o agente gerador de mapas: só lê partidas e cria o cenário
+GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels")] + [CREATE_SCHEMA]
+
 HANDLERS: dict[str, Callable[..., dict]] = {
     "list_sessions": list_sessions,
     "get_session": get_session,
@@ -384,6 +424,7 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "list_recordings": list_recordings,
     "get_duels": get_duels,
     "generate_scenario": generate_scenario,
+    "create_scenario": create_scenario,
     "get_progress": get_progress,
     "search_knowledge": search_knowledge,
     "read_memory": read_memory,
@@ -391,7 +432,7 @@ HANDLERS: dict[str, Callable[..., dict]] = {
 }
 
 
-def run_tool(store: Store, name: str, args: dict) -> tuple[str, bool]:
+def run_tool(store: Store, name: str, args: dict, client=None) -> tuple[str, bool]:
     """Executa a ferramenta; devolve (conteúdo JSON, é_erro)."""
     fn = HANDLERS.get(name)
     if fn is None:
@@ -399,7 +440,7 @@ def run_tool(store: Store, name: str, args: dict) -> tuple[str, bool]:
     try:
         if name in ("list_sessions", "list_recordings", "get_duels") and "limit" in args:
             args = {**args, "limit": max(1, min(30, int(args["limit"])))}
-        out = fn(store, **args)
+        out = fn(store, **args, client=client) if name == "generate_scenario" else fn(store, **args)
     except TypeError as e:
         return json.dumps({"error": f"argumentos inválidos: {e}"}), True
     return json.dumps(out, ensure_ascii=False), "error" in out

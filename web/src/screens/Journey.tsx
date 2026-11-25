@@ -9,8 +9,7 @@ import Radar, { skillShort } from "./Radar";
 // mapas gerados com estrelas e conquistas.
 
 export const PLACEMENT_MS = 40000;
-const TIER_LABEL: Record<string, string> = { novato: "Novato", intermediario: "Intermediário", avancado: "Avançado" };
-const GROUP_LABEL: Record<string, string> = { clicking: "Clicking", tracking: "Tracking", switching: "Switching" };
+const TIER_LABEL: Record<string, string> = { novato: "Novice", intermediario: "Intermediate", avancado: "Advanced" };
 
 export function placementSpec(family: string): ScenarioSpec {
   return { ...buildSpec(family, "intermediario"), durationMs: PLACEMENT_MS };
@@ -184,7 +183,7 @@ function UnitCard({ u, suggested, valid, onStart }: { u: Unit; suggested: boolea
         </span>
       </div>
       <span className="muted small">
-        {GROUP_LABEL[u.group]} · {u.name}
+        {u.name}
       </span>
       <span className="unit-energy">
         {u.energy ?? "—"} {u.rank && <small>{u.rank.name}</small>}

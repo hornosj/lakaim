@@ -18,10 +18,11 @@ def _conv(*results):
 
 
 def test_primary_family_reads_the_prescription_first():
-    text = "A Vespa foi bem.\n\n**Treine agora:** Grade, intermediário. Depois, Fio."
+    text = "O VT Aether foi bem.\n\n**Treine agora:** VT 1w3ts Intermediate S5. Depois, VT PGT."
     assert checks.primary_family(text) == "grade"
-    assert checks.primary_family("Jogue o Relâmpago no novato.") == "relampago"
-    assert checks.primary_family("Isso é um desafio de mira.") is None  # "fio" dentro de "desafio" não conta
+    assert checks.primary_family("Jogue o VT DotTS Novice S5.") == "relampago"
+    assert checks.primary_family("Isso é um desafio de mira no chão.") is None
+    assert checks.primary_family("Treine agora: Pasu Reload, depois PGT.") == "faisca"  # o mapa do KovaaK's também conta
 
 
 def test_numbers_from_tools_rates_and_derived_are_supported():

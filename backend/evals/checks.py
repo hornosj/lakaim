@@ -15,8 +15,10 @@ import re
 import unicodedata
 
 FAMILY_WORDS = {
-    "faisca": "faisca", "grade": "grade", "trilho": "trilho", "fio": "fio", "vespa": "vespa",
-    "orbita": "orbita", "relampago": "relampago", "esquiva": "esquiva", "ricochete": "ricochete",
+    # os nomes do KovaaK's (benchmark Voltaic S5) de cada família e o par da mesma categoria
+    r"pasu|popcorn": "faisca", r"1w[234]ts|ww5t": "grade", r"frogtagon|floating heads": "trilho",
+    r"pgt|snake track": "fio", r"aether|ground": "vespa", r"raw control|controlsphere": "orbita",
+    r"dotts|eddiets": "relampago", r"flyts|driftts": "esquiva", r"penta bounce|controlts": "ricochete",
 }
 NUM_RE = re.compile(r"(?<![\w.,])-?\d+(?:[.,]\d+)?")
 
@@ -37,7 +39,7 @@ def primary_family(text: str) -> str | None:
     p = prescription(text)
     best = None
     for word, fam in FAMILY_WORDS.items():
-        m = re.search(rf"\b{word}\b", p)
+        m = re.search(rf"\b(?:{word})\b", p)
         if m and (best is None or m.start() < best[0]):
             best = (m.start(), fam)
     return best[1] if best else None

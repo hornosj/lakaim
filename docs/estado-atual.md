@@ -37,6 +37,9 @@ Machine. O Sprite recebe apenas o sha256 do código do dono.
 | Gamificação | avaliação, Score e estrela, trilha, XP, ofensiva, missões, conquistas, liga por evolução, estrelas dos mapas gerados, âncora do KovaaK's | testes de `game.py` e das rotas; telas conferidas no navegador com dados do harness |
 | Sala e controles | sala 3D do tamanho da área dos alvos, tela cheia ao abrir o cenário, 2 teclas por ação | sala conferida na prévia e na arena; captura das teclas conferida |
 | Pacote do KovaaK's | aba KovaaK's: 138 temas, 73 miras e 480 sons do "KVK Settings 2025" em `/kvk`, mais o botão que aplica as settings do autor ([design](design-kovaaks.md)) | 480 sons decodificam e 73 miras carregam no navegador; sessão renderiza o tema e a mira em imagem; publicado em 24/11 (Sprite e Machine; /kvk responde 200 em lakaim.fly.dev) |
+| Nomes do KovaaK's | o catálogo usa os nomes e as categorias do benchmark Voltaic S5 (VT Pasu Novice S5, Static Clicking…); ids internos iguais ([ADR 0010](adr/0010-nomes-do-kovaaks-e-modelos.md)) | nomes tirados da API do KovaaK's; typecheck e 148 testes |
+| Modelos | Sonnet 5.5 na análise e no agente gerador de mapas (o coach delega a geração) ([design](design-modelos.md)) | benchmark da geração: empate com o Opus a 40% do custo; evals da análise: Sonnet com prompt novo empata com o Opus |
+| Mapas das playlists | 749 mapas das 101 playlists inscritas do dono, classificados no esquema do Lakaim e consultáveis pelo coach (`kind="mapa"`, `weakness`) ([design](design-mapas-kovaaks.md)) | chat real recomendou um mapa das playlists pelo nome exato |
 
 ## O que falta (por prioridade)
 

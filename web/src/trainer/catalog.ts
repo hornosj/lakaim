@@ -1,8 +1,8 @@
-// O catálogo de cenários do Lakaim. São cenários PRÓPRIOS, um por habilidade
-// que os benchmarks da Voltaic (KovaaK's S5.5) medem: clicking, tracking e
-// switching, cada um com três subcategorias. O campo `voltaic` diz qual cenário
-// do benchmark treina a mesma habilidade (é referência, não cópia: os
-// parâmetros daqui são do Lakaim).
+// O catálogo de cenários do Lakaim: um por categoria do benchmark Voltaic S5
+// do KovaaK's (Clicking, Tracking e Switching, cada um com três categorias).
+// Os NOMES são os exatos do KovaaK's (ex.: "VT Pasu Novice S5"); os parâmetros
+// são do motor do Lakaim, que roda no navegador. O id interno (família-nível,
+// ex.: "faisca-novato") não muda: as sessões e a régua guardam por ele.
 
 import type { StaircaseConfig } from "./staircase";
 
@@ -57,7 +57,8 @@ export interface ScenarioSpec {
 
 interface Family {
   family: string;
-  name: string;
+  name: string; // o cenário do KovaaK's, sem o nível (ex.: "VT Pasu")
+  kvk: Record<Tier, string>; // o nome exato no KovaaK's em cada nível
   category: Exclude<Category, "diagnostico">;
   subcategory: string;
   interaction: Interaction;
@@ -75,14 +76,15 @@ const FAMILIES: Family[] = [
   // ---------------------------------------------------------------- clicking
   {
     family: "faisca",
-    name: "Faísca",
+    name: "VT Pasu",
+    kvk: { novato: "VT Pasu Novice S5", intermediario: "VT Pasu Intermediate S5", avancado: "VT Pasu Advanced S5" },
     category: "clicking",
-    subcategory: "Dinâmico",
+    subcategory: "Dynamic Clicking",
     interaction: "click",
     targets: 1,
     box: { yaw: 30, pitch: 10 },
     minSpawnSepDeg: 8,
-    voltaic: ["Pasu", "Popcorn", "domiClick"],
+    voltaic: ["VT Pasu", "VT Popcorn"],
     blurb: "Um alvo que faz strafe e muda de lado. Clique enquanto ele se move.",
     tiers: {
       novato: { radiusDeg: 1.8, motion: { kind: "strafe", speed: 22, minMs: 500, maxMs: 1300, bob: 1.5 } },
@@ -104,14 +106,15 @@ const FAMILIES: Family[] = [
   },
   {
     family: "grade",
-    name: "Grade",
+    name: "VT 1w4ts",
+    kvk: { novato: "VT 1w4ts Novice S5", intermediario: "VT 1w3ts Intermediate S5", avancado: "VT 1w2ts Advanced S5" },
     category: "clicking",
-    subcategory: "Estático",
+    subcategory: "Static Clicking",
     interaction: "click",
     targets: 3,
     box: { yaw: 24, pitch: 12 },
     minSpawnSepDeg: 6,
-    voltaic: ["1w4ts", "ww5t"],
+    voltaic: ["VT 1w4ts", "VT ww5t"],
     blurb: "Três alvos parados na parede. Clique rápido e preciso; cada abate nasce outro.",
     tiers: {
       novato: { radiusDeg: 1.6, motion: { kind: "static" } },
@@ -121,14 +124,15 @@ const FAMILIES: Family[] = [
   },
   {
     family: "trilho",
-    name: "Trilho",
+    name: "VT Frogtagon",
+    kvk: { novato: "VT Frogtagon Novice S5", intermediario: "VT Frogtagon Intermediate S5", avancado: "VT Frogtagon Advanced S5" },
     category: "clicking",
-    subcategory: "Linear",
+    subcategory: "Linear Clicking",
     interaction: "click",
     targets: 2,
     box: { yaw: 32, pitch: 12 },
     minSpawnSepDeg: 8,
-    voltaic: ["Frogtagon", "Floating Heads"],
+    voltaic: ["VT Frogtagon", "VT Floating Heads"],
     blurb: "Dois alvos em linha reta, quicando nas bordas. Leia a trajetória e clique na frente.",
     tiers: {
       novato: { radiusDeg: 1.6, motion: { kind: "linear", speed: 18 } },
@@ -139,14 +143,15 @@ const FAMILIES: Family[] = [
   // ---------------------------------------------------------------- tracking
   {
     family: "fio",
-    name: "Fio",
+    name: "VT PGT",
+    kvk: { novato: "VT PGT Novice S5", intermediario: "VT PGT Intermediate S5", avancado: "VT PGT Advanced S5" },
     category: "tracking",
-    subcategory: "Preciso",
+    subcategory: "Precise Tracking",
     interaction: "track",
     targets: 1,
     box: { yaw: 22, pitch: 10 },
     minSpawnSepDeg: 0,
-    voltaic: ["PGT", "Snake Track"],
+    voltaic: ["VT PGT", "VT Snake Track"],
     blurb: "Um alvo pequeno em curvas suaves. Segure o clique e não saia de cima dele.",
     tiers: {
       novato: { radiusDeg: 0.95, motion: { kind: "smooth", speed: 14, turn: 90 } },
@@ -156,14 +161,15 @@ const FAMILIES: Family[] = [
   },
   {
     family: "vespa",
-    name: "Vespa",
+    name: "VT Aether",
+    kvk: { novato: "VT Aether Novice S5", intermediario: "VT Aether Intermediate S5", avancado: "VT Aether Advanced S5" },
     category: "tracking",
-    subcategory: "Reativo",
+    subcategory: "Reactive Tracking",
     interaction: "track",
     targets: 1,
     box: { yaw: 30, pitch: 12 },
     minSpawnSepDeg: 0,
-    voltaic: ["Aether", "Air Angelic", "Ground"],
+    voltaic: ["VT Aether", "VT Ground"],
     blurb: "Um alvo que muda de direção de repente. Reaja e realinhe rápido.",
     tiers: {
       novato: { radiusDeg: 1.9, motion: { kind: "erratic", speed: 32, minMs: 450, maxMs: 1100 } },
@@ -173,14 +179,15 @@ const FAMILIES: Family[] = [
   },
   {
     family: "orbita",
-    name: "Órbita",
+    name: "VT Raw Control",
+    kvk: { novato: "VT Raw Control Novice S5", intermediario: "VT Raw Control Intermediate S5", avancado: "VT Raw Control Advanced S5" },
     category: "tracking",
-    subcategory: "Controle",
+    subcategory: "Control Tracking",
     interaction: "track",
     targets: 1,
     box: { yaw: 50, pitch: 18 },
     minSpawnSepDeg: 0,
-    voltaic: ["Raw Control", "Controlsphere"],
+    voltaic: ["VT Raw Control", "VT Controlsphere"],
     blurb: "Um alvo grande que percorre a parede inteira. Controle de braço, sem perder o ritmo.",
     tiers: {
       novato: { radiusDeg: 2.5, motion: { kind: "smooth", speed: 40, turn: 70 } },
@@ -191,14 +198,15 @@ const FAMILIES: Family[] = [
   // ---------------------------------------------------------------- switching
   {
     family: "relampago",
-    name: "Relâmpago",
+    name: "VT DotTS",
+    kvk: { novato: "VT DotTS Novice S5", intermediario: "VT DotTS Intermediate S5", avancado: "VT DotTS Advanced S5" },
     category: "switching",
-    subcategory: "Velocidade",
+    subcategory: "Speed Switching",
     interaction: "hold-kill",
     targets: 3,
     box: { yaw: 34, pitch: 13 },
     minSpawnSepDeg: 8,
-    voltaic: ["DotTS", "voxTS", "EddieTS"],
+    voltaic: ["VT DotTS", "VT EddieTS"],
     blurb: "Três alvos parados que morrem com a mira em cima segurando. Troque de alvo sem parar.",
     tiers: {
       novato: { radiusDeg: 1.45, hpMs: 260, motion: { kind: "static" } },
@@ -208,14 +216,15 @@ const FAMILIES: Family[] = [
   },
   {
     family: "esquiva",
-    name: "Esquiva",
+    name: "VT FlyTS",
+    kvk: { novato: "VT FlyTS Novice S5", intermediario: "VT FlyTS Intermediate S5", avancado: "VT FlyTS Advanced S5" },
     category: "switching",
-    subcategory: "Evasivo",
+    subcategory: "Evasive Switching",
     interaction: "hold-kill",
     targets: 3,
     box: { yaw: 32, pitch: 12 },
     minSpawnSepDeg: 8,
-    voltaic: ["AvasiveTS", "FlyTS"],
+    voltaic: ["VT FlyTS", "VT DriftTS"],
     blurb: "Três alvos fugindo em zigue-zague. Pegue, segure até morrer e passe ao próximo.",
     tiers: {
       novato: { radiusDeg: 1.65, hpMs: 420, motion: { kind: "erratic", speed: 22, minMs: 450, maxMs: 1100 } },
@@ -225,14 +234,15 @@ const FAMILIES: Family[] = [
   },
   {
     family: "ricochete",
-    name: "Ricochete",
+    name: "VT Penta Bounce",
+    kvk: { novato: "VT Penta Bounce Novice S5", intermediario: "VT Penta Bounce Intermediate S5", avancado: "VT Penta Bounce Advanced S5" },
     category: "switching",
-    subcategory: "Estabilidade",
+    subcategory: "Stability Switching",
     interaction: "hold-kill",
     targets: 3,
     box: { yaw: 40, pitch: 15 },
     minSpawnSepDeg: 8,
-    voltaic: ["ControlTS", "Penta Bounce"],
+    voltaic: ["VT Penta Bounce", "VT ControlTS"],
     blurb: "Três alvos quicando em linha reta. Trajetória previsível: estabilidade ao segurar e trocar.",
     tiers: {
       novato: { radiusDeg: 1.55, hpMs: 460, motion: { kind: "linear", speed: 20 } },
@@ -243,9 +253,9 @@ const FAMILIES: Family[] = [
 ];
 
 export const TIERS: { id: Tier; label: string; voltaic: string }[] = [
-  { id: "novato", label: "Novato", voltaic: "Novice" },
-  { id: "intermediario", label: "Intermediário", voltaic: "Intermediate" },
-  { id: "avancado", label: "Avançado", voltaic: "Advanced" },
+  { id: "novato", label: "Novice", voltaic: "Novice" },
+  { id: "intermediario", label: "Intermediate", voltaic: "Intermediate" },
+  { id: "avancado", label: "Advanced", voltaic: "Advanced" },
 ];
 
 export const CATEGORIES: { id: Category; label: string }[] = [
@@ -265,7 +275,7 @@ export function buildSpec(family: string, tier: Tier | "adaptativo"): ScenarioSp
   return {
     id: `${f.family}-${tier}`,
     family: f.family,
-    name: f.name,
+    name: tier === "adaptativo" ? `${f.name} Adaptive` : f.kvk[tier],
     category: f.category,
     subcategory: f.subcategory,
     tier,

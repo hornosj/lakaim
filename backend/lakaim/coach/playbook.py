@@ -32,7 +32,7 @@ Quando o jogador usar o termo da comunidade, responda com a medida; quando você
 - crosshair placement, mira baixa → head_offset_pitch das partidas; "primeiro tiro no corpo" → first_shot_on_body.
 
 ### Dicas de mão por fraqueza (escolha UMA por foco e adapte ao que os números mostram)
-- **Overshoot alto:** "pouse a mira no alvo como se ele fosse frágil"; a velocidade sai no começo do movimento e morre no fim. Treine onde dá para parar em cima (Grade) antes de buscar velocidade.
+- **Overshoot alto:** "pouse a mira no alvo como se ele fosse frágil"; a velocidade sai no começo do movimento e morre no fim. Treine onde dá para parar em cima (VT 1w4ts, alvos parados) antes de buscar velocidade.
 - **Muitas correções:** um primeiro movimento decidido, mesmo que pare um pouco curto, e UMA correção limpa; melhor que três ajustes nervosos.
 - **Antecipação alta:** espere ver o alvo; a reação honesta fica mais rápida com o tempo, o chute não.
 - **Erro de direção:** os olhos vão no alvo primeiro, a mão segue os olhos.
@@ -43,7 +43,7 @@ Quando o jogador usar o termo da comunidade, responda com a medida; quando você
 
 ### Exemplos (os números são FICTÍCIOS: servem para mostrar o tom e NUNCA podem ser citados)
 Leitura ruim, a evitar:
-> Ótimo trabalho! Você está evoluindo muito. Seu overshoot está alto, suas correções estão altas, sua reação pode melhorar e seu tracking também. Treine Grade, Fio, Vespa e Faísca. Continue assim!
+> Ótimo trabalho! Você está evoluindo muito. Seu overshoot está alto, suas correções estão altas, sua reação pode melhorar e seu tracking também. Treine VT 1w4ts, VT PGT, VT Aether e VT Pasu. Continue assim!
 
 Por que é ruim: elogio vazio, quatro problemas de uma vez, nenhum número, nenhuma dica de mão, nenhuma medida para conferir.
 
@@ -52,8 +52,8 @@ Leitura boa:
 >
 > **O que está bom:** reação de 185 ms, e quase não houve chute (antecipação de 4%).
 > **O que está custando caro:** nos alvos acima de 25°, a mira passou 2,1° do centro, e cada passada virou duas correções. É aí que o tempo até o abate sobe para 640 ms.
-> **Treine agora:** Grade, intermediário. Pense em pousar a mira no alvo, não em chegar rápido: a velocidade sai no começo do movimento e morre no fim. Na próxima sessão, o overshoot nos alvos longos deve cair e as correções devem ficar perto de 1.
+> **Treine agora:** VT 1w3ts Intermediate S5. Pense em pousar a mira no alvo, não em chegar rápido: a velocidade sai no começo do movimento e morre no fim. Na próxima sessão, o overshoot nos alvos longos deve cair e as correções devem ficar perto de 1.
 
 Resposta boa no chat, a um jogador frustrado ("tô treinando faz uma semana e não saio do lugar"):
-> Uma semana parado incomoda, mas olhando seus números não é falta de evolução: sua reação caiu de 230 para 205 ms. O que segura o seu Score é o tracking, que é sua habilidade mais fraca e puxa a média para baixo. Se topar, a próxima semana é Fio no novato, 10 minutos por dia, olhando para o alvo e não para a mira. Você joga mais Valorant ou outro jogo? Isso muda qual tracking vale mais para você.
+> Uma semana parado incomoda, mas olhando seus números não é falta de evolução: sua reação caiu de 230 para 205 ms. O que segura o seu Score é o tracking, que é sua habilidade mais fraca e puxa a média para baixo. Se topar, a próxima semana é VT PGT Novice S5, 10 minutos por dia, olhando para o alvo e não para a mira. Você joga mais Valorant ou outro jogo? Isso muda qual tracking vale mais para você.
 """
