@@ -1,11 +1,73 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchChat, fetchCoach, retryCoach, sendChat, type ChatLine, type CoachReading } from "../api";
+import { fetchChat, fetchCoach, fetchKvkLibrary, fetchKvkVariants, retryCoach, sendChat, type ChatLine, type CoachReading } from "../api";
+import type { ScenarioSpec } from "../trainer/catalog";
+import { kvkSpec, type KvkMap, type KvkVariant } from "../trainer/kvkMaps";
 import Markdown from "./Markdown";
+
+type Play = (spec: ScenarioSpec) => void;
+
+function escapeRe(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Os mapas do KovaaK's (e as variações do coach) citados pelo nome exato no texto. */
+export function mentionedMaps(text: string, maps: KvkMap[], variants: KvkVariant[]): { label: string; spec: ScenarioSpec }[] {
+  const out: { label: string; spec: ScenarioSpec }[] = [];
+  const seen = new Set<string>();
+  const byId = new Map(maps.map((m) => [m.id, m]));
+  let rest = text;
+  const take = (name: string) => {
+    if (name.trim().length < 4) return false;
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(name)}(?=$|[^\\p{L}\\p{N}])`, "iu");
+    if (!re.test(rest)) return false;
+    rest = rest.replace(re, "$1"); // o nome longo não deixa o curto casar dentro dele
+    return true;
+  };
+  for (const v of [...variants].sort((a, b) => b.name.length - a.name.length)) {
+    const m = byId.get(v.map_id);
+    if (m && take(v.name) && !seen.has(v.id)) {
+      seen.add(v.id);
+      out.push({ label: v.name, spec: kvkSpec(m, v) });
+    }
+  }
+  for (const m of [...maps].sort((a, b) => b.name.length - a.name.length)) {
+    if (take(m.name) && !seen.has(m.id)) {
+      seen.add(m.id);
+      out.push({ label: m.name, spec: kvkSpec(m) });
+    }
+  }
+  return out.slice(0, 4);
+}
+
+/** Botões "Jogar" para os mapas que o coach citou. */
+function PlayChips({ text, onPlay }: { text: string; onPlay?: Play }) {
+  const [found, setFound] = useState<{ label: string; spec: ScenarioSpec }[]>([]);
+  useEffect(() => {
+    if (!onPlay) return;
+    let alive = true;
+    Promise.all([fetchKvkLibrary(), fetchKvkVariants()])
+      .then(([lib, vs]) => alive && setFound(mentionedMaps(text, lib.maps, vs)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [text, onPlay]);
+  if (!onPlay || !found.length) return null;
+  return (
+    <div className="play-chips">
+      {found.map((f) => (
+        <button key={f.spec.id} className="chip" onClick={() => onPlay(f.spec)} title="Aproximação do mapa no motor do Lakaim">
+          ▶ Jogar {f.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const POLL_MS = 2000;
 const POLL_LIMIT_MS = 4 * 60 * 1000;
 
-export function CoachReadingPanel({ sessionId }: { sessionId: string }) {
+export function CoachReadingPanel({ sessionId, onPlay }: { sessionId: string; onPlay?: Play }) {
   const [reading, setReading] = useState<CoachReading>({ status: "pending" });
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -40,7 +102,12 @@ export function CoachReadingPanel({ sessionId }: { sessionId: string }) {
       <h3>Leitura do coach</h3>
       {failed && <p className="error">{failed}</p>}
       {reading.status === "pending" && <p className="muted pulse">O coach está lendo a sua sessão e o seu histórico…</p>}
-      {reading.status === "done" && reading.text && <Markdown text={reading.text} />}
+      {reading.status === "done" && reading.text && (
+        <>
+          <Markdown text={reading.text} />
+          <PlayChips text={reading.text} onPlay={onPlay} />
+        </>
+      )}
       {reading.status === "off" && <p className="muted">O coach está desligado neste servidor. As medidas acima continuam valendo.</p>}
       {reading.status === "limit" && (
         <p className="muted">O coach já leu o máximo de sessões de hoje para convidados. As medidas acima continuam valendo; amanhã ele volta.</p>
@@ -58,7 +125,7 @@ export function CoachReadingPanel({ sessionId }: { sessionId: string }) {
   );
 }
 
-export function CoachChat({ sessionId }: { sessionId?: string }) {
+export function CoachChat({ sessionId, onPlay }: { sessionId?: string; onPlay?: Play }) {
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,7 +164,14 @@ export function CoachChat({ sessionId }: { sessionId?: string }) {
         {lines.length === 0 && <p className="muted small">Pergunte sobre esta sessão, o seu histórico ou o que treinar.</p>}
         {lines.map((l, i) => (
           <div key={i} className={`bubble ${l.role}`}>
-            {l.role === "coach" ? <Markdown text={l.text} /> : l.text}
+            {l.role === "coach" ? (
+              <>
+                <Markdown text={l.text} />
+                <PlayChips text={l.text} onPlay={onPlay} />
+              </>
+            ) : (
+              l.text
+            )}
           </div>
         ))}
         {busy && <div className="bubble coach muted pulse">pensando…</div>}

@@ -18,5 +18,6 @@ Lakaim é a evolução.
 | [0008](0008-sala-tela-cheia-e-duas-teclas-por-acao.md) | Sala em volta dos alvos, tela cheia no clique que abre e duas teclas por ação | aceito; falta teste humano |
 | [0009](0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md) | A linguagem do coach é destilada no prompt; o conhecimento de mapas vem por ferramenta | aceito; com evals |
 | [0010](0010-nomes-do-kovaaks-e-modelos.md) | Nomes do KovaaK's no catálogo, Sonnet 5.5 no coach (análise e geração) e mapas das playlists como conhecimento | aceito |
+| [0011](0011-mapas-do-kovaaks-jogaveis-por-aproximacao.md) | Os mapas do KovaaK's rodam no site por aproximação, e o coach cria variações como receita | aceito |
 
 O estado atual do projeto e a linha do tempo estão em [../estado-atual.md](../estado-atual.md).

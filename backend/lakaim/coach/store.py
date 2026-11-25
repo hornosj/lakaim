@@ -115,6 +115,13 @@ class Store:
         specs = [json.loads(p.read_text(encoding="utf-8")) for p in self.generated_dir.glob("gerado-*.json")]
         return sorted(specs, key=lambda s: s.get("source", {}).get("created_at", ""), reverse=True)
 
+    def variants(self) -> list[dict]:
+        """As variações de mapas do KovaaK's que o coach criou (create_map_variant), a mais nova primeiro."""
+        return list(reversed(self._read("kvk_variants.jsonl")))
+
+    def add_variant(self, item: dict) -> None:
+        self._append("kvk_variants.jsonl", item)
+
     def faisca_equilibrium(self) -> float | None:
         """O equilíbrio da Faísca adaptativa mais recente (a 'pontuação' que o gerador usa)."""
         for sid in self.session_ids():

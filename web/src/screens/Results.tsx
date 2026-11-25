@@ -1,4 +1,5 @@
 import type { Analysis, Summary } from "../api";
+import { catalogName, type ScenarioSpec } from "../trainer/catalog";
 import { CoachChat, CoachReadingPanel } from "./Coach";
 import StaircaseChart from "./StaircaseChart";
 import { RewardsPanel } from "./Rewards";
@@ -43,6 +44,8 @@ const TIER_LABEL: Record<string, string> = {
   intermediario: "Intermediário",
   avancado: "Avançado",
   adaptativo: "Adaptativo",
+  gerado: "Gerado",
+  kovaaks: "Mapa do KovaaK's",
 };
 
 function fmt(v: number | undefined | null, digits = 1) {
@@ -75,7 +78,15 @@ function Rate({ label, value, hint }: { label: string; value: number | null; hin
   );
 }
 
-export default function Results({ analysis, onAgain }: { analysis: Analysis; onAgain(): void }) {
+export default function Results({
+  analysis,
+  onAgain,
+  onPlay,
+}: {
+  analysis: Analysis;
+  onAgain(): void;
+  onPlay?(spec: ScenarioSpec): void;
+}) {
   const { score, summary, quality } = analysis;
   return (
     <main className="results">
@@ -83,7 +94,7 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
       <section className="panel">
         <h2>
           {analysis.spec
-            ? `${analysis.spec.name} · ${TIER_LABEL[analysis.spec.tier] ?? analysis.spec.tier}`
+            ? `${catalogName(analysis.scenario) ?? analysis.spec.name} · ${TIER_LABEL[analysis.spec.tier] ?? analysis.spec.tier}`
             : analysis.scenario === "flick"
               ? "Flick"
               : "Tracking"}
@@ -92,6 +103,18 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
           <p className="muted small">
             {analysis.category} · {analysis.spec.subcategory} · Voltaic S5: {analysis.spec.voltaic.join(", ")}
           </p>
+        )}
+        {analysis.spec?.origin && (
+          <details className="map-rules">
+            <summary className="muted small">
+              Aproximação de {analysis.spec.origin.map} no motor do Lakaim: o placar não se compara com o do KovaaK's
+            </summary>
+            <ul className="small muted">
+              {analysis.spec.origin.rules.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </details>
         )}
         <div className="score-row">
           {Object.entries(score).map(([k, v]) => (
@@ -188,8 +211,8 @@ export default function Results({ analysis, onAgain }: { analysis: Analysis; onA
         </section>
       )}
 
-      <CoachReadingPanel sessionId={analysis.session_id} />
-      <CoachChat sessionId={analysis.session_id} />
+      <CoachReadingPanel sessionId={analysis.session_id} onPlay={onPlay} />
+      <CoachChat sessionId={analysis.session_id} onPlay={onPlay} />
 
       <button className="primary" onClick={onAgain} style={{ marginTop: 4 }}>
         Treinar de novo

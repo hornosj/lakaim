@@ -19,6 +19,8 @@ from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
+from .. import names
+
 CARDS_PATH = Path(__file__).with_name("cards.json")
 MAPS_PATH = Path(__file__).with_name("kovaaks_maps.json")
 KINDS = ("cenario", "fraqueza", "metodo", "mapa")
@@ -96,13 +98,38 @@ def map_card(m: dict, weakness_cards: dict[str, dict]) -> dict:
 
 
 @lru_cache(maxsize=1)
+def raw_maps() -> dict:
+    """O kovaaks_maps.json como está (ou vazio, se ainda não foi gerado)."""
+    if not MAPS_PATH.exists():
+        return {"version": None, "maps": []}
+    return json.loads(MAPS_PATH.read_text(encoding="utf-8"))
+
+
+def maps_payload() -> dict:
+    """O que a aba Mapas do site recebe: a versão e os mapas (o site converte cada um em cenário)."""
+    data = raw_maps()
+    return {"version": data.get("version"), "maps": data.get("maps", [])}
+
+
+def find_map(ref: str) -> dict | None:
+    """Um mapa pelo id ("mapa:<slug>"), pelo slug ou pelo nome exato do KovaaK's (sem caixa nem acento)."""
+    key = fold(ref or "").strip()
+    if not key:
+        return None
+    for m in raw_maps().get("maps", []):
+        if key in (fold(m["id"]), fold(m["id"]).split(":", 1)[-1], fold(m["name"]).strip()):
+            return m
+    return None
+
+
+@lru_cache(maxsize=1)
 def load() -> dict:
     data = json.loads(CARDS_PATH.read_text(encoding="utf-8"))
     cards = list(data["cards"])
     sources = dict(data["sources"])
     maps_version = None
     if MAPS_PATH.exists():
-        maps = json.loads(MAPS_PATH.read_text(encoding="utf-8"))
+        maps = raw_maps()
         maps_version = maps.get("version")
         weak = {c["id"].split(":", 1)[1]: c for c in cards if c["kind"] == "fraqueza"}
         cards += [map_card(m, weak) for m in maps.get("maps", [])]
@@ -152,6 +179,11 @@ def _popularity(card: dict, weak: str | None = None) -> float:
 def _public(card: dict, sources: dict) -> dict:
     """O cartão como o modelo vê: sem campos vazios e com as fontes resolvidas."""
     out = {k: v for k, v in card.items() if v not in (None, "", [], {}) and k != "sources"}
+    if out.get("families"):  # o id é interno; o nome do KovaaK's vai junto, para o coach não inventar
+        out["families"] = [f"{f} = {names.FAMILY[f]}" if f in names.FAMILY else f for f in out["families"]]
+    for k in ("title", "body", "progress", "check"):
+        if isinstance(out.get(k), str):
+            out[k] = names.modernize(out[k])
     out["sources"] = [
         {"title": sources[s]["title"], **({"url": sources[s]["url"]} if sources[s].get("url") else {})}
         for s in card.get("sources", [])
@@ -206,10 +238,11 @@ def search(query: str = "", kind: str | None = None, family: str | None = None,
         "cards": [_public(cards[i], sources) for i in hits],
         "note": (
             "Conhecimento curado (versão " + idx["data"]["version"] + "): diz COMO treinar. "
-            "Os números do jogador vêm só das ferramentas de medida. Em 'recommend', o id é a família do Lakaim "
-            "(ex.: 'grade' = VT 1w4ts; escolha o nível pela trilha) e 'gerado:<foco>' quer dizer gerar um cenário da "
-            "partida com esse foco. Cartões kind='mapa' são mapas do KovaaK's das playlists do jogador: cite o "
-            "nome exato (kovaaks_name)."
+            "Os números do jogador vêm só das ferramentas de medida. Em 'families', o id é interno: para o jogador, "
+            "use só o nome do KovaaK's que vem junto (ex.: 'grade = VT 1w4ts'; escolha o nível pela trilha); "
+            "'gerado' quer dizer gerar um cenário da partida. Cartões kind='mapa' são mapas do KovaaK's das playlists do jogador: cite o "
+            "nome exato (kovaaks_name). Eles também rodam no site (aba Mapas, numa aproximação pelo motor do "
+            "Lakaim), e create_map_variant cria uma versão ajustada de um deles."
         )
         if hits
         else "Nenhum cartão casou. Tente outras palavras (o nome da medida, o termo da comunidade) ou menos filtros.",

@@ -7,6 +7,7 @@ import ControlsPanel from "./ControlsPanel";
 import type { Controls } from "../trainer/keys";
 import Preview from "./Preview";
 import KvkPanel from "./KvkPanel";
+import MapsPanel from "./MapsPanel";
 import PlayersPanel from "./PlayersPanel";
 import type { SessionKind } from "../api";
 import RecorderPanel from "./RecorderPanel";
@@ -26,7 +27,7 @@ const DIAGNOSTIC: { id: ScenarioId; title: string; text: string }[] = [
   { id: "tracking", title: "Tracking", text: "Um alvo que muda de direção. Mede tempo na mira, erro e atraso ao realinhar." },
 ];
 
-type Tab = "trilha" | "cenarios" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
+type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
 
 interface Props {
   isOwner: boolean;
@@ -95,6 +96,7 @@ export default function Setup(p: Props) {
           [
             ["trilha", "Trilha"],
             ["cenarios", "Cenários"],
+            ["mapas", "Mapas"],
             ["gravador", "Gravador"],
             ["aparencia", "Aparência"],
             ["som", "Som"],
@@ -113,6 +115,7 @@ export default function Setup(p: Props) {
         <Journey valid={valid} onStart={(spec, kind) => p.onStart(spec.id, spec, kind)} onPlacement={p.onPlacement} />
       )}
       {tab === "cenarios" && <Scenarios valid={valid} onStart={p.onStart} />}
+      {tab === "mapas" && <MapsPanel valid={valid} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "gravador" && <RecorderPanel settings={settings} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "aparencia" && <AppearancePanel value={p.appearance} onChange={p.onAppearance} />}
       {tab === "som" && <SoundPanel value={p.sound} onChange={p.onSound} />}

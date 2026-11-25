@@ -264,6 +264,11 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
             history.replaceState(null, "", location.pathname);
             setScreen({ kind: "setup" });
           }}
+          onPlay={(spec) => {
+            fullscreenNow();
+            history.replaceState(null, "", location.pathname);
+            setScreen({ kind: "train", scenario: spec.id, spec });
+          }}
         />
       )}
     </div>

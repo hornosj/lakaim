@@ -1262,3 +1262,69 @@ label.check {
   font-size: 13px;
   padding: 4px 10px;
 }
+
+/* ---------------------------------------------- mapas do KovaaK's */
+
+.maps-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.maps-filters input,
+.maps-filters select {
+  min-width: 0;
+}
+
+.maps-filters input {
+  grid-column: 1 / -1;
+}
+
+.scenario.map {
+  cursor: default;
+}
+
+.scenario.map .row {
+  margin: 2px 0 0;
+}
+
+.scenario.map .primary {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.map-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scenario .map-tag {
+  font-size: 12px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.map-rules summary {
+  cursor: pointer;
+}
+
+.map-rules ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+a.button-link {
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.play-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}

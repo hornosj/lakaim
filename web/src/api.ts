@@ -1,4 +1,5 @@
 import type { SessionPayload } from "./trainer/types";
+import type { KvkMap, KvkVariant } from "./trainer/kvkMaps";
 
 // O código de acesso do site público fica no navegador e vai em toda chamada.
 const CODE_KEY = "lakaim.code";
@@ -112,7 +113,7 @@ export interface Analysis {
   scenario: string;
   scenario_name?: string;
   category?: string;
-  spec?: { name: string; tier: string; subcategory: string; voltaic: string[] } | null;
+  spec?: { name: string; tier: string; subcategory: string; voltaic: string[]; origin?: { map: string; rules: string[] } } | null;
   quality: {
     input_event: string;
     unadjusted_movement: boolean;
@@ -374,3 +375,28 @@ export const game = {
   linkBench: (account: string) => postJson<{ bench: Progress["bench"] }>("/api/bench", { account }),
   unlinkBench: () => postJson<{ ok: boolean }>("/api/bench/unlink", {}),
 };
+
+// ------------------------------------------------- mapas do KovaaK's
+
+export interface KvkLibrary {
+  version: string | null;
+  maps: KvkMap[];
+}
+
+let libraryCache: Promise<KvkLibrary> | null = null;
+
+/** Os mapas das playlists do dono (não mudam durante a visita: busca uma vez). */
+export function fetchKvkLibrary(): Promise<KvkLibrary> {
+  if (!libraryCache) {
+    libraryCache = getJson<KvkLibrary>("/api/kovaaks/maps", "os mapas do KovaaK's").catch((e) => {
+      libraryCache = null;
+      throw e;
+    });
+  }
+  return libraryCache;
+}
+
+/** As variações que o coach criou para este jogador (mudam a cada conversa). */
+export function fetchKvkVariants(): Promise<KvkVariant[]> {
+  return getJson<KvkVariant[]>("/api/kovaaks/variants", "as variações do coach").catch(() => []);
+}

@@ -82,7 +82,9 @@ def test_filters_and_no_match():
     assert r["cards"][0]["id"] == "fraqueza:troca-lenta"  # só filtro: o remédio primeiro
     assert all("switch_ms" in c["measures"] for c in r["cards"])
     assert all(c["kind"] == "cenario" for c in knowledge.search("overshoot", kind="cenario")["cards"])
-    assert all("vespa" in c.get("families", []) for c in knowledge.search("", family="Vespa")["cards"])
+    # o id vai junto com o nome do KovaaK's ("vespa = VT Aether")
+    assert all(any(f.startswith("vespa") for f in c.get("families", []))
+               for c in knowledge.search("", family="Vespa")["cards"])
     none = knowledge.search("pizza de calabresa")
     assert none["cards"] == [] and "Nenhum" in none["note"]
     assert len(knowledge.search("tracking", limit=50)["cards"]) <= 6

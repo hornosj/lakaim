@@ -3,9 +3,12 @@ tirados das análises guardadas; é a única fonte de número que o modelo tem."
 
 from __future__ import annotations
 
+import hashlib
 import json
+import time
 from typing import Any, Callable
 
+from .. import names
 from .store import Store
 
 # medidas principais por cenário (mediana), na ordem em que o coach lê
@@ -44,7 +47,7 @@ def _headline(sid: str, a: dict) -> dict:
     out = {
         "session_id": sid,
         "scenario": a["scenario"],
-        "scenario_name": a.get("scenario_name") or a["scenario"],
+        "scenario_name": _scenario_name(a),
         "category": a.get("category") or "diagnostico",
         "trainer_version": a.get("trainer_version") or 1,
         "score": a["score"],
@@ -55,6 +58,12 @@ def _headline(sid: str, a: dict) -> dict:
     if a.get("adaptive"):
         out["adaptive"] = _adaptive_brief(a["adaptive"])
     return _round(out)
+
+
+def _scenario_name(a: dict) -> str:
+    """O nome do KovaaK's, também nas sessões gravadas antes do ADR 0010 (que
+    guardaram 'Faísca Intermediário' e afins)."""
+    return names.scenario_name(a.get("scenario")) or names.modernize(a.get("scenario_name") or a.get("scenario") or "")
 
 
 def _adaptive_brief(ad: dict) -> dict:
@@ -95,6 +104,9 @@ def get_session(store: Store, session_id: str) -> dict:
         )
     }
     keep["trainer_version"] = keep["trainer_version"] or 1
+    keep["scenario_name"] = _scenario_name(a)
+    if isinstance(keep.get("spec"), dict):
+        keep["spec"] = {**keep["spec"], "name": keep["scenario_name"]}
     if a.get("adaptive"):
         keep["adaptive"] = _adaptive_brief(a["adaptive"])
     keep["settings"] = {k: a["settings"].get(k) for k in ("dpi", "game", "sens", "cm_per_360", "fov_h")}
@@ -143,7 +155,7 @@ def compare_sessions(store: Store, older_id: str, newer_id: str) -> dict:
         y = b["summary"].get(k, {}).get("median")
         delta[k] = {"antes": x, "depois": y, "diferenca": (y - x) if x is not None and y is not None else None}
     score = {k: {"antes": a["score"].get(k), "depois": b["score"].get(k)} for k in b["score"]}
-    out = {"scenario": a["scenario"], "medians": delta, "score": score}
+    out = {"scenario": a["scenario"], "scenario_name": _scenario_name(b), "medians": delta, "score": score}
     if a.get("adaptive") and b.get("adaptive"):
         x, y = a["adaptive"].get("equilibrium"), b["adaptive"].get("equilibrium")
         out["equilibrium"] = {
@@ -240,11 +252,13 @@ def get_progress(store: Store) -> dict:
     t = game.trail(recs, game.energies(recs, prof))
     return {
         "score": p["score"], "rank": (p["rank"] or {}).get("name"), "provisional_ruler": p["provisional"],
-        "skills": {s["family"]: {"name": s["name"], "energy": s["energy"], "rank": (s["rank"] or {}).get("name")}
+        "skills": {s["family"]: {"kovaaks": names.FAMILY.get(s["family"]), "name": s["name"], "energy": s["energy"],
+                                 "rank": (s["rank"] or {}).get("name")}
                    for s in p["skills"]},
         "placement": p["placement"], "first_score": p["first_score"], "week": p["week"],
         "streak_days": p["streak"]["days"], "daily_goal": p["daily_goal"], "fatigue": p["fatigue"],
         "suggested_order": t["suggested"],
+        "suggested_order_names": [names.FAMILY.get(f, f) for f in t["suggested"]],
         "units": [{k: u[k] for k in ("family", "tier", "lessons_done", "prova_ready", "crowns", "plays")}
                   for u in t["units"]],
         "generated_maps": [{k: c[k] for k in ("id", "stars", "plays", "head_deg", "best_equilibrium")}
@@ -254,7 +268,9 @@ def get_progress(store: Store) -> dict:
 
 
 def read_memory(store: Store) -> dict:
-    return {"notes": store.notes()}
+    # notas antigas podem trazer os nomes de antes do ADR 0010 (Faísca, Grade…)
+    return {"notes": [{**n, "text": names.modernize(n.get("text", ""))} if isinstance(n, dict) else n
+                      for n in store.notes()]}
 
 
 def remember(store: Store, note: str) -> dict:
@@ -265,6 +281,52 @@ def remember(store: Store, note: str) -> dict:
         return {"error": "nota longa demais (máx. 600 caracteres): guarde o essencial"}
     return {"saved": store.add_note(note)}
 
+
+
+VARIANT_LIMITS = {"radius_scale": (0.5, 1.6), "speed_scale": (0.5, 1.6), "targets": (1, 6), "duration_s": (30, 120)}
+
+
+def create_map_variant(store: Store, map: str, name: str | None = None, radius_scale: float = 1.0,
+                       speed_scale: float = 1.0, targets: int | None = None, duration_s: int = 60,
+                       why: str = "") -> dict:
+    """Uma versão ajustada de um mapa do KovaaK's das playlists (alvo, velocidade,
+    quantidade, duração). Guarda a RECEITA; o site monta o cenário a partir do mapa
+    (web/src/trainer/kvkMaps.ts), do mesmo jeito que monta o mapa original."""
+    from . import knowledge
+
+    m = knowledge.find_map(map)
+    if m is None:
+        return {"error": f"mapa não encontrado: {map!r}. Use o nome exato (kovaaks_name) que veio do search_knowledge."}
+    vals = {"radius_scale": float(radius_scale), "speed_scale": float(speed_scale),
+            "targets": None if targets in (None, 0) else int(targets), "duration_s": int(duration_s)}
+    problems = [f"{k} fora da faixa {lo}–{hi}: {vals[k]}" for k, (lo, hi) in VARIANT_LIMITS.items()
+                if vals[k] is not None and not (lo <= vals[k] <= hi)]
+    if m["category"] == "Tracking" and vals["targets"] not in (None, 1):
+        problems.append("tracking roda com um alvo só no motor do Lakaim")
+    if problems:
+        return {"error": "variação reprovada: " + "; ".join(problems)}
+    if vals == {"radius_scale": 1.0, "speed_scale": 1.0, "targets": None, "duration_s": 60}:
+        return {"error": "a variação não muda nada: o mapa original já roda na aba Mapas"}
+    digest = hashlib.sha1(json.dumps([m["id"], vals], sort_keys=True).encode()).hexdigest()[:8]
+    vid = f"v{digest}"
+    known = next((v for v in store.variants() if v["id"] == vid), None)
+    item = known or {
+        "id": vid,
+        "map_id": m["id"],
+        "name": (name or "").strip()[:60] or f"{m['name']} · ajustado",
+        **vals,
+        "why": (why or "").strip()[:200],
+        "created_at": time.strftime("%Y-%m-%d %H:%M"),
+    }
+    if not known:
+        store.add_variant(item)
+    return {
+        "created": item,
+        "base": {"name": m["name"], "subcategory": m["subcategory"], "difficulty": m["difficulty"],
+                 "target": m.get("target")},
+        "note": "a variação já aparece para o jogador em Mapas → Criados pelo coach, com o botão Jogar"
+        + (" (já existia, nada mudou)" if known else ""),
+    }
 
 
 def search_knowledge(store: Store, query: str = "", kind: str | None = None, family: str | None = None,
@@ -401,6 +463,26 @@ TOOLS += [
         ),
     },
     {
+        "name": "create_map_variant",
+        "description": "Cria uma versão ajustada de um mapa do KovaaK's das playlists do jogador, que ele joga no "
+        "site (aba Mapas → Criados pelo coach). Use quando o mapa certo para a fraqueza existe mas o nível não "
+        "serve: alvo maior ou menor, mais lento ou mais rápido, menos ou mais alvos, sessão mais curta. O mapa "
+        "vem do search_knowledge (kovaaks_name). Ajuste pelos números do jogador, não no chute: diga em 'why' o "
+        "porquê. Escalas: 1 = como o mapa; 0,8 = 20% menor/mais lento.",
+        "input_schema": _schema(
+            {
+                "map": {"type": "string", "description": "o nome exato do mapa (kovaaks_name) ou o id 'mapa:<slug>'"},
+                "name": {"type": "string", "description": "nome curto da variação (até 60 caracteres)"},
+                "radius_scale": {"type": "number", "description": "tamanho do alvo, 0,5 a 1,6 (padrão 1)"},
+                "speed_scale": {"type": "number", "description": "velocidade dos alvos, 0,5 a 1,6 (padrão 1)"},
+                "targets": {"type": "integer", "description": "alvos ao mesmo tempo, 1 a 6 (tracking: só 1)"},
+                "duration_s": {"type": "integer", "description": "duração em segundos, 30 a 120 (padrão 60)"},
+                "why": {"type": "string", "description": "o porquê, em uma frase, com o número que levou ao ajuste"},
+            },
+            ["map", "why"],
+        ),
+    },
+    {
         "name": "read_memory",
         "description": "Lê as notas duráveis que você guardou sobre este jogador em conversas anteriores.",
         "input_schema": _schema({}, []),
@@ -427,6 +509,7 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "create_scenario": create_scenario,
     "get_progress": get_progress,
     "search_knowledge": search_knowledge,
+    "create_map_variant": create_map_variant,
     "read_memory": read_memory,
     "remember": remember,
 }

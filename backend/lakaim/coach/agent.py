@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 import anthropic
 
+from .. import names
 from . import llm, prompts
 from .store import Store
 from .tools import TOOLS, run_tool
@@ -118,10 +119,11 @@ def chat(store: Store, text: str, session_id: str | None = None, client=None) ->
     messages: list[dict] = []
     for h in history:
         role = "assistant" if h["role"] == "coach" else "user"
+        said = names.modernize(h["text"])  # conversas antigas usam os nomes de antes do ADR 0010
         if messages and messages[-1]["role"] == role:
-            messages[-1]["content"] += "\n\n" + h["text"]
+            messages[-1]["content"] += "\n\n" + said
         else:
-            messages.append({"role": role, "content": h["text"]})
+            messages.append({"role": role, "content": said})
     if messages and messages[0]["role"] != "user":
         messages.pop(0)
     context = prompts.CHAT_TASK

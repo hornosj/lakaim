@@ -5,9 +5,10 @@
 //   npx esbuild scripts/bot.ts --bundle --platform=node --outfile=<saÃ­da>.mjs --format=esm
 //   node <saÃ­da>.mjs <pasta de saÃ­da>
 
-import { writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { families, TIERS } from "../src/trainer/catalog";
+import { families, TIERS, type ScenarioSpec } from "../src/trainer/catalog";
+import { kvkSpec, type KvkMap } from "../src/trainer/kvkMaps";
 import { makeScenario } from "../src/trainer/scenarios";
 import { angularSep, type Camera } from "../src/trainer/world";
 
@@ -22,8 +23,8 @@ function angles(p: { x: number; y: number; z: number }): [number, number] {
   return [yaw, pitch];
 }
 
-function play(id: string) {
-  const sc = makeScenario(id);
+function play(id: string, spec?: ScenarioSpec) {
+  const sc = makeScenario(id, spec);
   const cam: Camera = { yaw: 0, pitch: 0 };
   const mouse: [number, number, number][] = [];
   const clicks: [number, "down" | "up", number][] = [];
@@ -95,6 +96,46 @@ function play(id: string) {
     targets: sc.records(),
     target_path: sc.path(),
   };
+}
+
+// --kvk <kovaaks_maps.json> <pasta> [por subcategoria]: converte TODOS os mapas do
+// KovaaK's, confere as faixas e joga uma amostra de cada subcategoria
+function kvk(mapsPath: string, out: string, perSub: number) {
+  const maps: KvkMap[] = JSON.parse(readFileSync(mapsPath, "utf-8")).maps;
+  const problems: string[] = [];
+  const bySub = new Map<string, ScenarioSpec[]>();
+  for (const m of maps) {
+    const s = kvkSpec(m);
+    const speed = "speed" in s.motion ? s.motion.speed : 0;
+    if (!(s.radiusDeg >= 0.3 && s.radiusDeg <= 3.5)) problems.push(`${m.name}: raio ${s.radiusDeg}`);
+    if (speed > 140) problems.push(`${m.name}: velocidade ${speed}`);
+    if (!(s.targets >= 1 && s.targets <= 6)) problems.push(`${m.name}: ${s.targets} alvos`);
+    if (s.interaction === "hold-kill" && !(s.hpMs > 0)) problems.push(`${m.name}: hold-kill sem vida`);
+    if (s.interaction === "track" && s.targets !== 1) problems.push(`${m.name}: tracking com ${s.targets} alvos`);
+    if (!s.origin?.rules.length) problems.push(`${m.name}: sem regras`);
+    bySub.set(m.subcategory, [...(bySub.get(m.subcategory) ?? []), s]);
+  }
+  console.log(`${maps.length} mapas convertidos, ${problems.length} problemas`);
+  problems.slice(0, 20).forEach((p) => console.log("  " + p));
+  mkdirSync(out, { recursive: true });
+  for (const [sub, specs] of bySub) {
+    const step = Math.max(1, Math.floor(specs.length / perSub));
+    for (const s of specs.filter((_, i) => i % step === 0).slice(0, perSub)) {
+      const sess = play(s.id, s);
+      writeFileSync(join(out, `${s.id}.json`), JSON.stringify(sess));
+      const killed = sess.targets.filter((t) => t.killed).length;
+      console.log(`${sub.padEnd(20)} ${s.name.slice(0, 34).padEnd(34)} ${s.interaction.padEnd(9)} r ${s.radiusDeg.toFixed(2)}  ${s.motion.kind.padEnd(7)} alvos ${String(sess.targets.length).padStart(3)} abatidos ${String(killed).padStart(3)}`);
+    }
+  }
+  if (problems.length) process.exit(1);
+}
+
+// aceita `node bot.mjs --kvk ...` e `npm run bot -- --kvk ...` (o npm põe a pasta antes)
+const kvkAt = process.argv.indexOf("--kvk");
+if (kvkAt > 0) {
+  const [maps, out, per] = process.argv.slice(kvkAt + 1);
+  kvk(maps, out ?? "bot-kvk", Number(per ?? 3));
+  process.exit(0);
 }
 
 const out = process.argv[2] ?? "bot-sessions";

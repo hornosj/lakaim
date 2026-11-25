@@ -21,12 +21,13 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import bench, game, generator, players, recording
 from .analyze import InvalidSession, analyze
-from .coach import agent, llm
+from .coach import agent, knowledge, llm
 from .coach.store import Store
 
 logging.basicConfig(level=logging.INFO)
@@ -51,6 +52,8 @@ GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
 RUN_COACH_INLINE = False
 
 app = FastAPI(title="Lakaim")
+# a biblioteca de mapas do KovaaK's tem ~500 KB de JSON; comprimida, ~60 KB
+app.add_middleware(GZipMiddleware, minimum_size=4096)
 
 # o jogador deste pedido (o middleware define; store() e o teto leem)
 _player: contextvars.ContextVar[players.Player | None] = contextvars.ContextVar("player", default=None)
@@ -384,6 +387,16 @@ else:
     @app.get("/api/scenarios/generated")
     def generated_scenarios() -> list[dict]:
         return store().generated()
+
+    @app.get("/api/kovaaks/maps")
+    def kovaaks_maps() -> dict:
+        """Os mapas das playlists do dono, classificados (a aba Mapas os roda no motor)."""
+        return knowledge.maps_payload()
+
+    @app.get("/api/kovaaks/variants")
+    def kovaaks_variants() -> list[dict]:
+        """As variações de mapas que o coach criou para este jogador."""
+        return store().variants()
 
     @app.get("/api/memory")
     def memory() -> list[dict]:

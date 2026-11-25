@@ -36,12 +36,15 @@ export interface ScenarioSpec {
   name: string;
   category: Category;
   subcategory: string;
-  tier: Tier | "adaptativo" | "gerado";
+  tier: Tier | "adaptativo" | "gerado" | "kovaaks";
   adaptive: AdaptiveSpec | null;
   // cenário GERADO dos duelos de uma partida: os alvos nascem nesses ângulos
   // relativos à mira (graus: +yaw direita, +pitch cima), com um pouco de variação
   spawn?: { kind: "offsets"; offsets: [number, number][]; jitterDeg: number };
   source?: { recordings: string[]; duels: number; focus: string; focus_duels: number; rules: string[]; created_at: string };
+  // mapa do KovaaK's (das playlists do jogador) rodando no motor do Lakaim: uma
+  // APROXIMAÇÃO pela classificação do mapa, com as regras escritas (kvkMaps.ts)
+  origin?: { kind: "kovaaks"; map: string; mapId: string; rules: string[]; variant?: string };
   durationMs: number;
   interaction: Interaction;
   targets: number; // quantos ao mesmo tempo
@@ -299,4 +302,16 @@ export function families(): Family[] {
 
 export function familiesOf(category: Category): Family[] {
   return FAMILIES.filter((f) => f.category === category);
+}
+
+/** O nome do KovaaK's pelo id ("grade-intermediario" -> "VT 1w3ts Intermediate S5"),
+ *  também para sessões gravadas antes dos nomes novos (que guardaram "Grade Intermediário"). */
+export function catalogName(id: string | null | undefined): string | null {
+  const cut = (id ?? "").lastIndexOf("-");
+  if (cut < 0) return null;
+  const fam = FAMILIES.find((f) => f.family === id!.slice(0, cut));
+  const tier = id!.slice(cut + 1);
+  if (!fam) return null;
+  if (tier === "adaptativo") return fam.adaptive ? `${fam.name} Adaptive` : null;
+  return (fam.kvk as Record<string, string>)[tier] ?? null;
 }

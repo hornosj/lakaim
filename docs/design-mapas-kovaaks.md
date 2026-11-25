@@ -1,7 +1,9 @@
 # Mapas do KovaaK's das playlists do dono
 
 Status: **no código** desde 24/11/2026: 749 mapas classificados e consultáveis
-pelo coach (`search_knowledge`, `kind="mapa"`).
+pelo coach (`search_knowledge`, `kind="mapa"`). Desde 25/11 eles também **rodam
+no site** (aba Mapas) e o coach cria **variações** deles
+([ADR 0011](adr/0011-mapas-do-kovaaks-jogaveis-por-aproximacao.md)).
 
 ## De onde vêm
 
@@ -74,6 +76,36 @@ Por isso cada mapa traz a `confidence`, e os nomes opacos ("jane test",
   jogador e o mais jogado.
 - **Regra do prompt:** além do cenário do Lakaim, indicar **um** mapa do
   KovaaK's para a mesma fraqueza, pelo nome exato, e nunca inventar nome.
+
+## Como o jogador joga (aba Mapas)
+
+- `GET /api/kovaaks/maps` entrega os mapas, e `web/src/trainer/kvkMaps.ts` converte cada um em `ScenarioSpec`:
+
+| Da classificação | Vira |
+|---|---|
+| `category` | interação: Clicking → clicar, Tracking → segurar na mira, Switching → segurar até matar; Movement e Other ficam com a da família |
+| `lakaim_family` (ou a subcategoria) | a família de base, no nível da `difficulty` (Expert = Advanced com +15% de velocidade e alvo 15% menor) |
+| `target.size` | raio: tiny 0,6°, small 0,95°, medium 1,4°, large 2,2° no Advanced; Novice ×1,3, Intermediate ×1,12 |
+| `target.motion` | o movimento da família que o tem: strafe do VT Pasu, linear do Frogtagon ou Penta Bounce, smooth do PGT ou Raw Control, erratic do Aether ou FlyTS; o 3D vira zigue-zague |
+| `target.count` ou o nome | alvos ao mesmo tempo ("1w3ts" = 3); tracking sempre 1 |
+
+- As regras de cada mapa ficam em `origin.rules` e aparecem em "Como foi convertido" e no resultado.
+- "Abrir no KovaaK's" usa `steam://run/824270/?action=jump-to-scenario;name=<nome>`.
+- Na leitura e no chat do coach, todo mapa citado pelo nome exato ganha o botão "▶ Jogar".
+- A sessão leva `tier: "kovaaks"` e a família da base: conta nas missões, mas não na energia nem no Score.
+
+## Variações do coach (`create_map_variant`)
+
+- O coach guarda uma receita em `kvk_variants.jsonl`, na pasta do jogador: mapa de base, `radius_scale` e `speed_scale` (0,5–1,6), `targets` (1–6), `duration_s` (30–120) e `why`.
+- O site monta a variação com a mesma conversão e lista em Mapas → Criados pelo coach (`GET /api/kovaaks/variants`).
+- A mesma receita não se repete, e uma receita que não muda nada é recusada.
+
+```powershell
+cd web
+npm run bot -- --kvk ../backend/lakaim/coach/kovaaks_maps.json ../sprite/.build/bot-kvk 3
+```
+
+Converte os 749 mapas, confere as faixas e joga 3 de cada subcategoria com o robô.
 
 ## Como atualizar
 
