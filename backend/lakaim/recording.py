@@ -54,9 +54,10 @@ class Recording:
     manifest: dict
     mouse: np.ndarray  # (n, 4): t_ms, dx, dy, button_flags
     frames_ms: np.ndarray  # instantes dos quadros
-    enemies: np.ndarray  # (m, 8): t_ms, k, cx, cy, w, h, top, cells
+    enemies: np.ndarray  # (m, 9): t_ms, k, cx, cy, w, h, top, cells, sw (largura da tela no quadro)
     width: int
     height: int
+    screen_stats: dict = field(default_factory=dict)  # screen_stats.json do gravador (saúde da captura, censo de cor)
 
 
 def _qpc_to_ms(ts, manifest: dict) -> np.ndarray:
@@ -75,17 +76,21 @@ def load(folder: Path) -> Recording:
     frames = np.array([])
     if (folder / "screen.parquet").exists():
         frames = _qpc_to_ms(pq.read_table(folder / "screen.parquet", columns=["ts_qpc"]).to_pydict()["ts_qpc"], man)
-    enemies = np.zeros((0, 8))
-    if (folder / "enemies.parquet").exists():
-        e = pq.read_table(folder / "enemies.parquet").to_pydict()
-        if e["ts_qpc"]:
-            enemies = np.column_stack(
-                [_qpc_to_ms(e["ts_qpc"], man), e["k"], e["cx"], e["cy"], e["w"], e["h"], e["top"], e["cells"]]
-            ).astype(float)
     stats = {}
     if (folder / "screen_stats.json").exists():
         stats = json.loads((folder / "screen_stats.json").read_text(encoding="utf-8"))
-    return Recording(man, mouse, frames, enemies, int(stats.get("width", 1920)), int(stats.get("height", 1080)))
+    width = int(stats.get("width") or 1920)
+    enemies = np.zeros((0, 9))
+    if (folder / "enemies.parquet").exists():
+        e = pq.read_table(folder / "enemies.parquet").to_pydict()
+        if e["ts_qpc"]:
+            # desde o gravador 0.3.0 cada caixa traz a largura da tela do quadro (o
+            # monitor pode mudar no meio da partida); antes, a do screen_stats
+            sw = e.get("sw") or [width] * len(e["ts_qpc"])
+            enemies = np.column_stack(
+                [_qpc_to_ms(e["ts_qpc"], man), e["k"], e["cx"], e["cy"], e["w"], e["h"], e["top"], e["cells"], sw]
+            ).astype(float)
+    return Recording(man, mouse, frames, enemies, width, int(stats.get("height") or 1080), stats)
 
 
 # ------------------------------------------------------------------ duelos
@@ -117,9 +122,14 @@ class Duel:
 class DuelReport:
     duels: list[Duel] = field(default_factory=list)
     candidates: int = 0  # caixas que passaram na forma
+    boxes: int = 0  # caixas da cor do contorno, antes de qualquer filtro
+    dropped_shape: int = 0
     dropped_hud: int = 0
     dropped_short: int = 0
     quality: dict = field(default_factory=dict)
+    # o que impediu (ou atrapalhou) achar duelos, do mais grave para o menos:
+    # [{"code": ..., "message": ...}], em português, para a tela
+    problems: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -145,29 +155,38 @@ def extract(rec: Recording) -> DuelReport:
     rep = DuelReport()
     if len(rec.mouse) < 10:
         rep.quality = {"error": "a gravação quase não tem movimento de mouse"}
+        rep.problems = [{"code": "no_mouse", "message": "A gravação quase não tem movimento de mouse: o gravador "
+                         "estava aberto durante a partida?"}]
+        rep.quality["problems"] = rep.problems
         return rep
     duration = float(max(rec.mouse[-1, 0], rec.frames_ms[-1] if len(rec.frames_ms) else 0.0)) + 1.0
     kin = from_mouse(rec.mouse[:, :3], dpc, duration)
     clicks = rec.mouse[(rec.mouse[:, 3].astype(int) & LEFT_DOWN) != 0, 0]
 
     e = rec.enemies
-    shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * rec.width) if len(e) else np.array([], bool)
+    rep.boxes = int(len(e))
+    shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * e[:, 8]) if len(e) else np.array([], bool)
     e = e[shape] if len(e) else e
     rep.candidates = int(len(e))
+    rep.dropped_shape = rep.boxes - rep.candidates
 
     # tudo em graus: o ângulo da caixa na tela e a posição dela no mundo
     rows = []
-    for t, _k, cx, cy, w, h, top, _cells in e:
+    for t, _k, cx, cy, w, h, top, _cells, sw in e:
         # a câmera NO INSTANTE do quadro: num flick de 200°/s, 1 ms de desencontro já
         # desloca o inimigo meio grau no mundo e inventa troca de lado
         cam_y = float(np.interp(t, kin.t, kin.yaw))
         cam_p = float(np.interp(t, kin.t, kin.pitch))
-        ax = float(_pixel_to_deg(np.array([cx]), rec.width, fov)[0])
-        ay = -float(_pixel_to_deg(np.array([cy]), rec.width, fov)[0])  # tela: +y para baixo
+
+        def deg(px: float) -> float:
+            return float(_pixel_to_deg(np.array([px]), int(sw), fov)[0])
+
+        ax = deg(cx)
+        ay = -deg(cy)  # tela: +y para baixo
         head_y = top + HEAD_FROM_TOP * h
-        ahead = -float(_pixel_to_deg(np.array([head_y]), rec.width, fov)[0])
-        hdeg = float(_pixel_to_deg(np.array([cy + h / 2]), rec.width, fov)[0] - _pixel_to_deg(np.array([cy - h / 2]), rec.width, fov)[0])
-        wdeg = float(_pixel_to_deg(np.array([cx + w / 2]), rec.width, fov)[0] - _pixel_to_deg(np.array([cx - w / 2]), rec.width, fov)[0])
+        ahead = -deg(head_y)
+        hdeg = deg(cy + h / 2) - deg(cy - h / 2)
+        wdeg = deg(cx + w / 2) - deg(cx - w / 2)
         rows.append((t, ax, ay, ahead, hdeg, wdeg, cam_y + ax, cam_p + ay))
 
     tracks: list[list[tuple]] = []
@@ -208,8 +227,132 @@ def extract(rec: Recording) -> DuelReport:
         "fov_h": fov,
         "deg_per_count": dpc,
         "enemy_color": man.get("enemy_color"),
+        "recorder_version": man.get("app_version"),
+        **_screen_coverage(rec),
     }
+    rep.problems = diagnose(rec, rep)
+    rep.quality["problems"] = rep.problems
     return rep
+
+
+# ------------------------------------------------------------- diagnóstico
+
+SCREEN_GAP_MS = 1000.0  # sem quadro por mais que isto = a tela não estava sendo capturada
+COLOR_PT = {"red": "vermelho", "purple": "roxo", "yellow": "amarelo"}
+# a mesma faixa de matiz do gravador (recorder/crates/vision), para gravações antigas
+HUE_RANGE = {"red": (345.0, 12.0), "purple": (268.0, 305.0), "yellow": (48.0, 66.0)}
+HUE_NEAR_DEG = 20.0  # "perto da cor": até 20° fora da faixa aceita
+RECORDER_REOPENS = (0, 3, 0)  # a partir desta versão o gravador reabre a captura de tela sozinho
+WHERE_COLOR = "Configurações do Valorant → Geral → Acessibilidade → cor de destaque dos inimigos"
+WHERE_WINDOW = "Configurações do Valorant → Vídeo → Modo de exibição → Janela sem bordas"
+
+
+def _version(v) -> tuple[int, ...] | None:
+    try:
+        return tuple(int(x) for x in str(v).split(".")[:3])
+    except ValueError:
+        return None  # "synth" e afins
+
+
+def _screen_coverage(rec: Recording) -> dict:
+    """Quanto da gravação teve imagem: a captura de tela pode cair no meio
+    (troca de modo de tela) e o mouse seguir gravando sozinho."""
+    f = rec.frames_ms
+    end = max(float(rec.mouse[-1, 0]) if len(rec.mouse) else 0.0, float(f[-1]) if len(f) else 0.0)
+    if len(f) < 2:
+        return {"recording_s": end / 1000.0, "screen_s": 0.0, "screen_last_s": float(f[-1]) / 1000.0 if len(f) else None,
+                "screen_coverage": 0.0}
+    d = np.diff(f)
+    covered = float(d[d <= SCREEN_GAP_MS].sum()) / 1000.0
+    return {
+        "recording_s": end / 1000.0,
+        "screen_s": covered,
+        "screen_last_s": float(f[-1]) / 1000.0,
+        "screen_coverage": covered / (end / 1000.0) if end > 0 else 0.0,
+    }
+
+
+def _in_hue(h: np.ndarray, lo: float, hi: float) -> np.ndarray:
+    return (h >= lo) | (h <= hi) if lo > hi else (h >= lo) & (h <= hi)
+
+
+def _census_hint(stats: dict, color: str, cor: str) -> str:
+    """O censo de cor do gravador (0.3.0+): pixels de cor viva por faixa de 10° de
+    matiz. Separa "a cor configurada no jogo é outra" de "a faixa precisa de ajuste"."""
+    hist = np.asarray(stats.get("hue_hist") or [], float)
+    check = f" Confira a cor do contorno ({WHERE_COLOR}) e o modo de janela sem borda ({WHERE_WINDOW})."
+    if len(hist) != 36 or hist.sum() <= 0:
+        return check
+    lo, hi = stats.get("enemy_hue_range") or HUE_RANGE.get(color, (0.0, 0.0))
+    centers = np.arange(36) * 10.0 + 5.0
+    inside = _in_hue(centers, lo, hi)
+    near = _in_hue(centers, (lo - HUE_NEAR_DEG) % 360, (hi + HUE_NEAR_DEG) % 360) & ~inside
+    total, n_in, n_near = hist.sum(), hist[inside].sum(), hist[near].sum()
+    if n_near > max(2 * n_in, 0.02 * total):
+        peak = int(centers[near][np.argmax(hist[near])])
+        return (f" Mas a tela teve bastante cor viva perto do {cor} (matiz por volta de {peak}°), logo fora da faixa que o "
+                f"gravador aceita ({lo:.0f}°–{hi:.0f}°): pode ser a calibração da cor. Avise o Lakaim com esta gravação.")
+    if n_in > 0.01 * total:
+        return (f" A tela teve {cor} vivo, mas em manchas pequenas demais para um contorno (menos de 4 células de 9 px)."
+                f" Os inimigos estavam muito longe, ou o {cor} era do cenário.")
+    return f" A tela quase não teve {cor} vivo: o contorno dos inimigos está noutra cor?" + check
+
+
+def diagnose(rec: Recording, rep: DuelReport) -> list[dict]:
+    """Por que a gravação deu poucos (ou nenhum) duelos, do mais grave para o
+    menos, em frases que o jogador entende e consegue corrigir."""
+    from .generator import MIN_DUELS
+
+    out: list[dict] = []
+    q, st, man = rep.quality, rec.screen_stats, rec.manifest
+    color = man.get("enemy_color")
+    cor = COLOR_PT.get(color or "", color or "?")
+    ver = _version(man.get("app_version"))
+    old = ver is not None and ver < RECORDER_REOPENS
+    total, screen_s, last = q["recording_s"], q["screen_s"], q["screen_last_s"]
+    exclusive = man.get("game_window_mode") == "fullscreen"
+    fix_mode = (f" O seu Valorant estava em tela cheia exclusiva: troque para janela sem borda ({WHERE_WINDOW})."
+                if exclusive else f" Jogue em janela sem borda ({WHERE_WINDOW}).")
+
+    if not color:
+        out.append({"code": "no_color", "message": "A gravação foi feita sem detecção de inimigos (sem cor de contorno). "
+                    "Grave de novo pela aba Gravador, escolhendo a cor."})
+        return out
+    if not len(rec.frames_ms):
+        err = f" O gravador disse: {st['last_error']}." if st.get("last_error") else ""
+        out.append({"code": "no_screen", "message": "A tela não foi capturada: nenhum quadro." + err + fix_mode})
+        return out
+    if total >= 30 and q["screen_coverage"] < 0.5:
+        if last is not None and last < 0.5 * total and (old or "reopens" not in st):
+            msg = (f"A captura de tela parou aos {last:.0f} s de {total:.0f} s de gravação, e o resto da partida ficou sem "
+                   "imagem: o mouse gravou sozinho. O Windows interrompe a captura quando o jogo troca o modo de tela "
+                   "(ao abrir em tela cheia ou no alt-tab)")
+            msg += (f", e o gravador {man.get('app_version')} desistia na primeira vez. Baixe o gravador novo nesta página: "
+                    "a partir da 0.3.0 ele reabre a captura sozinho." if old else ".")
+            out.append({"code": "screen_stopped", "message": msg + fix_mode})
+        else:
+            err = f" Último erro do gravador: {st['last_error']}." if st.get("last_error") else ""
+            out.append({"code": "screen_gaps", "message": (
+                f"A tela só foi capturada em {screen_s:.0f} s de {total:.0f} s de gravação.{err} A tela cheia exclusiva "
+                "pode não entregar quadros ao gravador." + fix_mode)})
+
+    if rep.boxes == 0:
+        out.append({"code": "no_color_seen", "message": f"Nenhum contorno {cor} visto em {screen_s:.0f} s de tela."
+                    + _census_hint(st, color, cor)})
+    elif rep.candidates == 0:
+        out.append({"code": "no_person_shape", "message": (
+            f"Vimos {rep.boxes} caixas {cor}, mas nenhuma com forma de pessoa (mais alta que larga): parecem HUD ou "
+            f"cenário. Confira se o contorno dos inimigos é mesmo {cor} ({WHERE_COLOR}).")})
+    elif not rep.duels:
+        out.append({"code": "no_tracks", "message": (
+            f"Vimos {rep.candidates} caixas {cor} com forma de pessoa, mas nenhuma virou duelo: {rep.dropped_short} "
+            f"sumiram em menos de {MIN_TRACK_MS:.0f} ms e {rep.dropped_hud} ficaram paradas na tela enquanto a câmera "
+            "girava (HUD).")})
+    if 0 < len(rep.duels) < MIN_DUELS:
+        out.append({"code": "few_duels", "message": (
+            f"Só {len(rep.duels)} duelo(s) na partida; o gerador precisa de pelo menos {MIN_DUELS}. Grave uma partida "
+            "mais longa (um mata-mata serve).")})
+    return out
 
 
 def _duel(tr: list[tuple], kin: Kinematics, clicks: np.ndarray) -> Duel:

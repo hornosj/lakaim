@@ -1,4 +1,4 @@
-//! Captura de tela via DXGI Desktop Duplication (v0.3).
+//! Captura de tela via DXGI Desktop Duplication.
 //!
 //! Ponto-chave do design: `DXGI_OUTDUPL_FRAME_INFO.LastPresentTime` vem em
 //! unidades de QueryPerformanceCounter — a MESMA base de tempo do Raw Input.
@@ -9,17 +9,26 @@
 //! + o delta global. O sensor Python detecta eventos visuais (spawn de alvo,
 //! kill-pop) offline nesse sinal. Leve em disco (~KB/min), zero ffmpeg.
 //!
-//! Limitação conhecida: fullscreen EXCLUSIVO não é capturado pelo Desktop
-//! Duplication — jogue em borderless/janela (como para OBS Display Capture).
+//! A duplicação CAI em toda troca de modo de tela (o jogo abrindo em tela
+//! cheia, alt-tab, troca de resolução, UAC): o Windows devolve
+//! DXGI_ERROR_ACCESS_LOST. A primeira partida real de Valorant (25/11/2026)
+//! perdeu tudo por isso: a captura desistia no primeiro ACCESS_LOST, aos 4,7 s
+//! de 303 s. Agora a duplicação é REABERTA (a cada 250 ms até voltar) e segue o
+//! monitor da janela em tela cheia que está em primeiro plano (o jogo), não o
+//! "monitor 0". O tempo sem tela vai para screen_stats.json (lost_s).
+//!
+//! Limitação: a tela cheia EXCLUSIVA pode não entregar quadros ao Desktop
+//! Duplication — jogue em janela sem borda (como para o OBS Display Capture).
 
 use anyhow::{anyhow, Context, Result};
 use std::fs::File;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
-use arrow_array::{Float32Array, Int64Array, RecordBatch};
+use arrow_array::{Float32Array, Int32Array, Int64Array, RecordBatch};
 use arrow_schema::{DataType, Field, Schema};
 use parquet::arrow::ArrowWriter;
 use parquet::basic::{Compression, ZstdLevel};
@@ -27,15 +36,16 @@ use parquet::file::properties::WriterProperties;
 
 use serde::Serialize;
 use windows::core::Interface;
-use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_HARDWARE, D3D_FEATURE_LEVEL};
+use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_UNKNOWN, D3D_FEATURE_LEVEL};
 use windows::Win32::Graphics::Direct3D11::{
     D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D,
     D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_FLAG, D3D11_MAPPED_SUBRESOURCE, D3D11_MAP_READ,
     D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING,
 };
 use windows::Win32::Graphics::Dxgi::{
-    IDXGIAdapter, IDXGIDevice, IDXGIOutput1, IDXGIOutputDuplication, IDXGIResource,
-    DXGI_ERROR_ACCESS_LOST, DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO,
+    CreateDXGIFactory1, IDXGIAdapter, IDXGIAdapter1, IDXGIFactory1, IDXGIOutput, IDXGIOutput1,
+    IDXGIOutputDuplication, IDXGIResource, DXGI_ERROR_ACCESS_LOST, DXGI_ERROR_WAIT_TIMEOUT,
+    DXGI_OUTDUPL_FRAME_INFO, DXGI_OUTPUT_DESC,
 };
 
 const GRID: usize = 3; // 3x3 células na ROI central (agregadas da grade fina)
@@ -44,44 +54,88 @@ const ROI_FRACTION: f32 = 0.6; // 60% central da tela (onde o jogo acontece)
 // 48x27 = mesma proporção 16:9; não é armazenada — só cx/cy/cw derivados.
 const FINE_X: usize = 48;
 const FINE_Y: usize = 27;
+/// espera entre tentativas de reabrir a duplicação
+const RETRY: Duration = Duration::from_millis(250);
+/// de quanto em quanto tempo conferimos se o jogo foi para outro monitor
+const FOLLOW_EVERY: Duration = Duration::from_secs(1);
+/// o censo de cor roda num quadro a cada N (barato, mas não precisa de todos)
+const CENSUS_EVERY: u64 = 15;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ScreenStats {
     pub frames: u64,
     pub duration_s: f64,
     pub mean_fps: f64,
+    /// dimensões do último monitor capturado
     pub width: u32,
     pub height: u32,
     /// Lakaim: quadros com pelo menos um inimigo detectado, e o total de caixas.
     pub enemy_frames: u64,
     pub enemy_boxes: u64,
+    /// quantas vezes o Windows derrubou a duplicação (troca de modo, alt-tab, UAC)
+    pub access_lost: u64,
+    /// quantas vezes ela foi reaberta (depois de cair ou de trocar de monitor)
+    pub reopens: u64,
+    /// trocas de monitor seguindo a janela em tela cheia em primeiro plano
+    pub monitor_switches: u64,
+    /// tentativas de abrir a duplicação que falharam
+    pub open_failures: u64,
+    /// segundos SEM captura de tela (entre cair e voltar)
+    pub lost_s: f64,
+    pub last_error: Option<String>,
+    /// os monitores capturados: "\\.\DISPLAY1 1920x1080"
+    pub outputs: Vec<String>,
+    /// censo de cor: pixels de cor viva (s, v >= 0,45) por faixa de 10° de matiz,
+    /// na área central, em `hue_frames` quadros. Calibra a cor do contorno sem vídeo.
+    pub hue_hist: Vec<u64>,
+    pub hue_frames: u64,
+    /// a faixa de matiz aceita para a cor escolhida, em graus
+    pub enemy_hue_range: Option<(f32, f32)>,
+}
+
+/// Estado ao vivo da captura de tela, para o /status do gravador.
+#[derive(Default)]
+pub struct ScreenLive {
+    pub frames: AtomicU64,
+    pub enemy_frames: AtomicU64,
+    pub enemy_boxes: AtomicU64,
+    pub capturing: AtomicBool,
+    pub reopens: AtomicU64,
+    /// QPC do último quadro (0 = nenhum ainda)
+    pub last_frame_qpc: AtomicI64,
+    pub last_error: Mutex<Option<String>>,
 }
 
 pub struct ScreenCapture {
     thread: JoinHandle<Result<ScreenStats>>,
     stop: Arc<AtomicBool>,
-    frames: Arc<AtomicU64>,
+    live: Arc<ScreenLive>,
 }
 
 impl ScreenCapture {
     /// `enemies`: Lakaim — cor do contorno e o caminho do enemies.parquet.
-    pub fn start(out_path: PathBuf, enemies: Option<(vision::EnemyColor, PathBuf)>) -> Result<ScreenCapture> {
+    /// Devolve também um aviso se a PRIMEIRA abertura falhou (ela segue tentando).
+    pub fn start(out_path: PathBuf, enemies: Option<(vision::EnemyColor, PathBuf)>) -> Result<(ScreenCapture, Option<String>)> {
         let stop = Arc::new(AtomicBool::new(false));
-        let frames = Arc::new(AtomicU64::new(0));
-        let (tx_ready, rx_ready) = std::sync::mpsc::channel::<Result<()>>();
+        let live = Arc::new(ScreenLive::default());
+        let (tx_ready, rx_ready) = std::sync::mpsc::channel::<Result<Option<String>>>();
         let stop2 = stop.clone();
-        let frames2 = frames.clone();
+        let live2 = live.clone();
         let thread = std::thread::Builder::new()
             .name("lakaim-screen".into())
-            .spawn(move || capture_loop(out_path, enemies, stop2, frames2, tx_ready))?;
-        rx_ready
+            .spawn(move || capture_loop(out_path, enemies, stop2, live2, tx_ready))?;
+        let warning = rx_ready
             .recv()
             .map_err(|_| anyhow!("thread de tela morreu na inicialização"))??;
-        Ok(ScreenCapture { thread, stop, frames })
+        Ok((ScreenCapture { thread, stop, live }, warning))
+    }
+
+    pub fn live(&self) -> Arc<ScreenLive> {
+        self.live.clone()
     }
 
     pub fn live_frames(&self) -> u64 {
-        self.frames.load(Ordering::Relaxed)
+        self.live.frames.load(Ordering::Relaxed)
     }
 
     pub fn stop(self) -> Result<ScreenStats> {
@@ -145,7 +199,8 @@ fn derive(fine: &[f32], prev: &[f32], cells: &mut [f32; GRID * GRID]) -> (f32, f
 }
 
 /// Lakaim: o enemies.parquet, uma linha por caixa detectada.
-/// cx, cy, top em pixels relativos ao centro da tela (+y para baixo); w, h em pixels.
+/// cx, cy, top em pixels relativos ao centro da tela (+y para baixo); w, h em pixels;
+/// sw, sh: o tamanho da tela daquele quadro (o monitor pode mudar no meio).
 struct EnemyWriter {
     det: vision::Detector,
     boxes: Vec<vision::EnemyBox>,
@@ -159,6 +214,8 @@ struct EnemyWriter {
     h: Vec<f32>,
     top: Vec<f32>,
     cells: Vec<i32>,
+    sw: Vec<i32>,
+    sh: Vec<i32>,
     frames_with: u64,
     total: u64,
 }
@@ -174,6 +231,8 @@ impl EnemyWriter {
             Field::new("h", DataType::Float32, false),
             Field::new("top", DataType::Float32, false),
             Field::new("cells", DataType::Int32, false),
+            Field::new("sw", DataType::Int32, false),
+            Field::new("sh", DataType::Int32, false),
         ]));
         let props = WriterProperties::builder()
             .set_compression(Compression::ZSTD(ZstdLevel::default()))
@@ -191,12 +250,14 @@ impl EnemyWriter {
             h: Vec::new(),
             top: Vec::new(),
             cells: Vec::new(),
+            sw: Vec::new(),
+            sh: Vec::new(),
             frames_with: 0,
             total: 0,
         })
     }
 
-    fn push_frame(&mut self, ts: i64) {
+    fn push_frame(&mut self, ts: i64, sw: u32, sh: u32) {
         if !self.boxes.is_empty() {
             self.frames_with += 1;
         }
@@ -209,6 +270,8 @@ impl EnemyWriter {
             self.h.push(b.h);
             self.top.push(b.top);
             self.cells.push(b.cells as i32);
+            self.sw.push(sw as i32);
+            self.sh.push(sh as i32);
             self.total += 1;
         }
     }
@@ -219,34 +282,101 @@ impl EnemyWriter {
         }
         let cols: Vec<Arc<dyn arrow_array::Array>> = vec![
             Arc::new(Int64Array::from(std::mem::take(&mut self.ts))),
-            Arc::new(arrow_array::Int32Array::from(std::mem::take(&mut self.k))),
+            Arc::new(Int32Array::from(std::mem::take(&mut self.k))),
             Arc::new(Float32Array::from(std::mem::take(&mut self.cx))),
             Arc::new(Float32Array::from(std::mem::take(&mut self.cy))),
             Arc::new(Float32Array::from(std::mem::take(&mut self.w))),
             Arc::new(Float32Array::from(std::mem::take(&mut self.h))),
             Arc::new(Float32Array::from(std::mem::take(&mut self.top))),
-            Arc::new(arrow_array::Int32Array::from(std::mem::take(&mut self.cells))),
+            Arc::new(Int32Array::from(std::mem::take(&mut self.cells))),
+            Arc::new(Int32Array::from(std::mem::take(&mut self.sw))),
+            Arc::new(Int32Array::from(std::mem::take(&mut self.sh))),
         ];
         self.writer.write(&RecordBatch::try_new(self.schema.clone(), cols)?)?;
         Ok(())
     }
 }
 
-fn capture_loop(
-    out_path: PathBuf,
-    enemies: Option<(vision::EnemyColor, PathBuf)>,
-    stop: Arc<AtomicBool>,
-    frames_ctr: Arc<AtomicU64>,
-    ready: std::sync::mpsc::Sender<Result<()>>,
-) -> Result<ScreenStats> {
-    // ---- D3D11 + duplicação -------------------------------------------------
-    let mut device: Option<ID3D11Device> = None;
-    let mut context: Option<ID3D11DeviceContext> = None;
-    let init = (|| -> Result<(ID3D11Device, ID3D11DeviceContext, IDXGIOutputDuplication, u32, u32)> {
+/// O monitor da janela em primeiro plano, SE ela cobre o monitor inteiro (um
+/// jogo em tela cheia ou janela sem borda). Uma janela comum (o Discord, o
+/// navegador maximizado) não puxa a captura para o monitor dela.
+fn fullscreen_foreground_monitor() -> Option<isize> {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONULL};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect};
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let mut r: RECT = std::mem::zeroed();
+        if GetWindowRect(hwnd, &mut r) == 0 {
+            return None;
+        }
+        let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+        if mon.is_null() {
+            return None;
+        }
+        let mut mi: MONITORINFO = std::mem::zeroed();
+        mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(mon, &mut mi) == 0 {
+            return None;
+        }
+        let m = mi.rcMonitor;
+        let covers = r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom;
+        covers.then_some(mon as isize)
+    }
+}
+
+fn output_name(desc: &DXGI_OUTPUT_DESC) -> String {
+    let n = desc.DeviceName.iter().position(|&c| c == 0).unwrap_or(desc.DeviceName.len());
+    String::from_utf16_lossy(&desc.DeviceName[..n])
+}
+
+/// Uma duplicação aberta num monitor.
+struct Dup {
+    device: ID3D11Device,
+    context: ID3D11DeviceContext,
+    dupl: IDXGIOutputDuplication,
+    staging: Option<ID3D11Texture2D>,
+    width: u32,
+    height: u32,
+    monitor: isize,
+    name: String,
+}
+
+impl Dup {
+    /// Abre a duplicação no monitor `want` (HMONITOR); sem ele, no principal.
+    fn open(want: Option<isize>) -> Result<Dup> {
+        let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.context("CreateDXGIFactory1")?;
+        let mut outputs: Vec<(IDXGIAdapter1, IDXGIOutput, DXGI_OUTPUT_DESC)> = Vec::new();
+        let mut ai = 0;
+        while let Ok(adapter) = unsafe { factory.EnumAdapters1(ai) } {
+            let mut oi = 0;
+            while let Ok(output) = unsafe { adapter.EnumOutputs(oi) } {
+                if let Ok(desc) = unsafe { output.GetDesc() } {
+                    if desc.AttachedToDesktop.as_bool() {
+                        outputs.push((adapter.clone(), output, desc));
+                    }
+                }
+                oi += 1;
+            }
+            ai += 1;
+        }
+        let pick = want
+            .and_then(|m| outputs.iter().position(|(_, _, d)| d.Monitor.0 as isize == m))
+            .or_else(|| outputs.iter().position(|(_, _, d)| d.DesktopCoordinates.left == 0 && d.DesktopCoordinates.top == 0))
+            .or(if outputs.is_empty() { None } else { Some(0) })
+            .context("nenhum monitor ligado à área de trabalho")?;
+        let (adapter1, output, desc) = outputs.swap_remove(pick);
+        let adapter: IDXGIAdapter = adapter1.cast().context("cast IDXGIAdapter")?;
+
+        let mut device: Option<ID3D11Device> = None;
+        let mut context: Option<ID3D11DeviceContext> = None;
         unsafe {
             D3D11CreateDevice(
-                None,
-                D3D_DRIVER_TYPE_HARDWARE,
+                &adapter,
+                D3D_DRIVER_TYPE_UNKNOWN,
                 windows::Win32::Foundation::HMODULE::default(),
                 D3D11_CREATE_DEVICE_FLAG(0),
                 None,
@@ -257,51 +387,86 @@ fn capture_loop(
             )
             .context("D3D11CreateDevice")?;
         }
-        let device = device.clone().context("sem device D3D11")?;
-        let context = context.clone().context("sem context D3D11")?;
-        let dxgi: IDXGIDevice = device.cast().context("cast IDXGIDevice")?;
-        let adapter: IDXGIAdapter = unsafe { dxgi.GetAdapter() }.context("GetAdapter")?;
-        let output = unsafe { adapter.EnumOutputs(0) }.context("EnumOutputs(0)")?;
+        let device = device.context("sem device D3D11")?;
+        let context = context.context("sem context D3D11")?;
         let output1: IDXGIOutput1 = output.cast().context("cast IDXGIOutput1")?;
         let dupl = unsafe { output1.DuplicateOutput(&device) }
-            .context("DuplicateOutput (outro app capturando em exclusivo?)")?;
-        let desc = unsafe { dupl.GetDesc() };
-        Ok((device, context, dupl, desc.ModeDesc.Width, desc.ModeDesc.Height))
-    })();
+            .context("DuplicateOutput (tela cheia exclusiva, tela de UAC ou outro app capturando?)")?;
+        let dd = unsafe { dupl.GetDesc() };
+        Ok(Dup {
+            device,
+            context,
+            dupl,
+            staging: None,
+            width: dd.ModeDesc.Width,
+            height: dd.ModeDesc.Height,
+            monitor: desc.Monitor.0 as isize,
+            name: output_name(&desc),
+        })
+    }
+}
 
-    let (device, context, dupl, width, height) = match init {
-        Ok(v) => {
-            let _ = ready.send(Ok(()));
-            v
+#[derive(Default)]
+struct Health {
+    access_lost: u64,
+    reopens: u64,
+    monitor_switches: u64,
+    open_failures: u64,
+    lost: Duration,
+    last_error: Option<String>,
+    outputs: Vec<String>,
+}
+
+impl Health {
+    fn error(&mut self, live: &ScreenLive, msg: String) {
+        eprintln!("[screen] {msg}");
+        *live.last_error.lock().unwrap() = Some(msg.clone());
+        self.last_error = Some(msg);
+    }
+}
+
+fn capture_loop(
+    out_path: PathBuf,
+    enemies: Option<(vision::EnemyColor, PathBuf)>,
+    stop: Arc<AtomicBool>,
+    live: Arc<ScreenLive>,
+    ready: std::sync::mpsc::Sender<Result<Option<String>>>,
+) -> Result<ScreenStats> {
+    let mut ready = Some(ready);
+    // ---- writers parquet (antes de abrir a tela: um erro aqui é fatal) --------
+    let setup = (|| -> Result<_> {
+        let mut fields = vec![
+            Field::new("ts_qpc", DataType::Int64, false),
+            Field::new("diff", DataType::Float32, false),
+            Field::new("lum", DataType::Float32, false),
+        ];
+        for i in 0..GRID * GRID {
+            fields.push(Field::new(format!("c{i}"), DataType::Float32, false));
         }
+        // centroide da mudança visual (posição do alvo em ROI normalizada)
+        fields.push(Field::new("cx", DataType::Float32, false));
+        fields.push(Field::new("cy", DataType::Float32, false));
+        fields.push(Field::new("cw", DataType::Float32, false));
+        let schema = Arc::new(Schema::new(fields));
+        let props = WriterProperties::builder()
+            .set_compression(Compression::ZSTD(ZstdLevel::default()))
+            .build();
+        let writer = ArrowWriter::try_new(File::create(&out_path)?, schema.clone(), Some(props))?;
+        let enemy_w = match &enemies {
+            Some((color, path)) => Some(EnemyWriter::new(*color, path)?),
+            None => None,
+        };
+        Ok((schema, writer, enemy_w))
+    })();
+    let (schema, mut writer, mut enemy_w) = match setup {
+        Ok(v) => v,
         Err(e) => {
-            let msg = format!("{e:#}");
-            let _ = ready.send(Err(anyhow!(msg)));
+            if let Some(r) = ready.take() {
+                let _ = r.send(Err(anyhow!("{e:#}")));
+            }
             return Err(e);
         }
     };
-
-    // staging texture (CPU-readable), criada uma vez no tamanho do desktop
-    let mut staging: Option<ID3D11Texture2D> = None;
-
-    // ---- writer parquet ------------------------------------------------------
-    let mut fields = vec![
-        Field::new("ts_qpc", DataType::Int64, false),
-        Field::new("diff", DataType::Float32, false),
-        Field::new("lum", DataType::Float32, false),
-    ];
-    for i in 0..GRID * GRID {
-        fields.push(Field::new(format!("c{i}"), DataType::Float32, false));
-    }
-    // centroide da mudança visual (posição do alvo em ROI normalizada)
-    fields.push(Field::new("cx", DataType::Float32, false));
-    fields.push(Field::new("cy", DataType::Float32, false));
-    fields.push(Field::new("cw", DataType::Float32, false));
-    let schema = Arc::new(Schema::new(fields));
-    let props = WriterProperties::builder()
-        .set_compression(Compression::ZSTD(ZstdLevel::default()))
-        .build();
-    let mut writer = ArrowWriter::try_new(File::create(&out_path)?, schema.clone(), Some(props))?;
 
     let mut ts_col: Vec<i64> = Vec::new();
     let mut diff_col: Vec<f32> = Vec::new();
@@ -311,11 +476,6 @@ fn capture_loop(
     let mut cy_col: Vec<f32> = Vec::new();
     let mut cw_col: Vec<f32> = Vec::new();
 
-    let mut enemy_w = match &enemies {
-        Some((color, path)) => Some(EnemyWriter::new(*color, path)?),
-        None => None,
-    };
-
     let mut fine_cur = vec![0f32; FINE_X * FINE_Y];
     let mut fine_prev = vec![0f32; FINE_X * FINE_Y];
     let mut cells = [0f32; GRID * GRID];
@@ -323,6 +483,8 @@ fn capture_loop(
     let mut first_ts: Option<i64> = None;
     let mut last_ts: i64 = 0;
     let mut total: u64 = 0;
+    let mut hue_hist = [0u64; vision::HUE_BINS];
+    let mut hue_frames: u64 = 0;
 
     let flush = |writer: &mut ArrowWriter<File>,
                  ts: &mut Vec<i64>,
@@ -351,32 +513,130 @@ fn capture_loop(
         Ok(())
     };
 
+    // Só para testar a reabertura sem um jogo: derruba a duplicação a cada N s.
+    let drop_every = std::env::var("LAKAIM_SCREEN_DROP_EVERY_S")
+        .ok()
+        .and_then(|s| s.parse::<f64>().ok())
+        .filter(|s| *s > 0.0)
+        .map(Duration::from_secs_f64);
+
+    let mut health = Health::default();
+    let mut dup: Option<Dup> = None;
+    let mut want = fullscreen_foreground_monitor();
+    let mut retry_at = Instant::now();
+    let mut lost_at: Option<Instant> = Some(Instant::now());
+    let mut opened_at = Instant::now();
+    let mut followed_at = Instant::now();
+    let (mut width, mut height) = (0u32, 0u32);
+
     // ---- loop ---------------------------------------------------------------
     while !stop.load(Ordering::Relaxed) {
+        // (re)abre a duplicação
+        if dup.is_none() {
+            if Instant::now() < retry_at {
+                std::thread::sleep(Duration::from_millis(20));
+                continue;
+            }
+            match Dup::open(want) {
+                Ok(d) => {
+                    if ready.is_none() {
+                        health.reopens += 1;
+                        live.reopens.store(health.reopens, Ordering::Relaxed);
+                        eprintln!("[screen] captura reaberta em {} ({}x{})", d.name, d.width, d.height);
+                    }
+                    if let Some(r) = ready.take() {
+                        let _ = r.send(Ok(None));
+                    }
+                    if let Some(t) = lost_at.take() {
+                        health.lost += t.elapsed();
+                    }
+                    let tag = format!("{} {}x{}", d.name, d.width, d.height);
+                    if !health.outputs.contains(&tag) {
+                        health.outputs.push(tag);
+                    }
+                    (width, height) = (d.width, d.height);
+                    have_prev = false; // outra tela: o delta do quadro anterior não vale
+                    live.capturing.store(true, Ordering::Relaxed);
+                    opened_at = Instant::now();
+                    dup = Some(d);
+                }
+                Err(e) => {
+                    health.open_failures += 1;
+                    let msg = format!("{e:#}");
+                    if let Some(r) = ready.take() {
+                        // não é fatal: o mouse grava e a tela segue tentando
+                        let _ = r.send(Ok(Some(format!("captura de tela indisponível por enquanto: {msg}"))));
+                    }
+                    health.error(&live, msg);
+                    retry_at = Instant::now() + RETRY;
+                    continue;
+                }
+            }
+        }
+
+        // segue o jogo: se a janela em tela cheia em primeiro plano está noutro monitor, troca
+        if followed_at.elapsed() >= FOLLOW_EVERY {
+            followed_at = Instant::now();
+            let cur = dup.as_ref().map(|d| d.monitor);
+            if let Some(m) = fullscreen_foreground_monitor() {
+                // `want` já é m: a abertura caiu noutro monitor (m não é uma saída
+                // DXGI); insistir trocaria de monitor a cada segundo
+                if Some(m) != cur && Some(m) != want {
+                    want = Some(m);
+                    health.monitor_switches += 1;
+                    eprintln!("[screen] o jogo está noutro monitor: trocando a captura");
+                    dup = None;
+                    lost_at = Some(Instant::now());
+                    live.capturing.store(false, Ordering::Relaxed);
+                    continue;
+                }
+            }
+        }
+        if let Some(every) = drop_every {
+            if opened_at.elapsed() >= every {
+                health.access_lost += 1;
+                eprintln!("[screen] LAKAIM_SCREEN_DROP_EVERY_S: simulando ACCESS_LOST");
+                dup = None;
+                lost_at = Some(Instant::now());
+                live.capturing.store(false, Ordering::Relaxed);
+                continue;
+            }
+        }
+
+        let d = dup.as_mut().unwrap();
         let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
         let mut resource: Option<IDXGIResource> = None;
-        let acq = unsafe { dupl.AcquireNextFrame(16, &mut info, &mut resource) };
+        let acq = unsafe { d.dupl.AcquireNextFrame(16, &mut info, &mut resource) };
         match acq {
             Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => continue,
-            Err(e) if e.code() == DXGI_ERROR_ACCESS_LOST => {
-                eprintln!("[screen] access lost (troca de modo?) — encerrando captura de tela");
-                break;
+            Err(e) => {
+                if e.code() == DXGI_ERROR_ACCESS_LOST {
+                    health.access_lost += 1;
+                    eprintln!("[screen] o Windows derrubou a duplicação (troca de modo de tela); reabrindo");
+                } else {
+                    health.error(&live, format!("AcquireNextFrame: {e}"));
+                    retry_at = Instant::now() + RETRY;
+                }
+                dup = None;
+                lost_at = Some(Instant::now());
+                live.capturing.store(false, Ordering::Relaxed);
+                continue;
             }
-            Err(e) => return Err(anyhow!("AcquireNextFrame: {e}")),
             Ok(()) => {}
         }
 
         // frames sem update de imagem (só cursor) têm LastPresentTime == 0
         if info.LastPresentTime == 0 {
-            unsafe { dupl.ReleaseFrame().ok() };
+            unsafe { d.dupl.ReleaseFrame().ok() };
             continue;
         }
         let ts = info.LastPresentTime;
+        let census = enemy_w.is_some() && total % CENSUS_EVERY == 0;
 
         let ok = (|| -> Result<()> {
             let res = resource.as_ref().context("sem resource")?;
             let tex: ID3D11Texture2D = res.cast()?;
-            if staging.is_none() {
+            if d.staging.is_none() {
                 let mut desc = D3D11_TEXTURE2D_DESC::default();
                 unsafe { tex.GetDesc(&mut desc) };
                 desc.Usage = D3D11_USAGE_STAGING;
@@ -384,38 +644,41 @@ fn capture_loop(
                 desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
                 desc.MiscFlags = 0;
                 let mut st: Option<ID3D11Texture2D> = None;
-                unsafe { device.CreateTexture2D(&desc, None, Some(&mut st)) }?;
-                staging = st;
+                unsafe { d.device.CreateTexture2D(&desc, None, Some(&mut st)) }?;
+                d.staging = st;
             }
-            let st = staging.as_ref().unwrap();
-            unsafe { context.CopyResource(st, &tex) };
+            let st = d.staging.as_ref().unwrap();
+            unsafe { d.context.CopyResource(st, &tex) };
             let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-            unsafe { context.Map(st, 0, D3D11_MAP_READ, 0, Some(&mut mapped)) }?;
-            sample_fine(
-                mapped.pData as *const u8,
-                mapped.RowPitch as usize,
-                width as usize,
-                height as usize,
-                &mut fine_cur,
-            );
+            unsafe { d.context.Map(st, 0, D3D11_MAP_READ, 0, Some(&mut mapped)) }?;
+            let (pitch, w, h) = (mapped.RowPitch as usize, d.width as usize, d.height as usize);
+            sample_fine(mapped.pData as *const u8, pitch, w, h, &mut fine_cur);
             if let Some(ew) = enemy_w.as_mut() {
                 // o quadro mapeado tem RowPitch * height bytes válidos
                 unsafe {
                     let (det, boxes) = (&mut ew.det, &mut ew.boxes);
-                    det.detect_raw(
-                        mapped.pData as *const u8,
-                        mapped.RowPitch as usize,
-                        width as usize,
-                        height as usize,
-                        boxes,
-                    );
+                    det.detect_raw(mapped.pData as *const u8, pitch, w, h, boxes);
+                    if census {
+                        let frame = std::slice::from_raw_parts(mapped.pData as *const u8, pitch * h);
+                        vision::hue_census(frame, pitch, w, h, 0.8, 6, &mut hue_hist);
+                    }
                 }
             }
-            unsafe { context.Unmap(st, 0) };
+            unsafe { d.context.Unmap(st, 0) };
             Ok(())
         })();
-        unsafe { dupl.ReleaseFrame().ok() };
-        ok?;
+        unsafe { d.dupl.ReleaseFrame().ok() };
+        if let Err(e) = ok {
+            health.error(&live, format!("lendo o quadro: {e:#}"));
+            dup = None;
+            lost_at = Some(Instant::now());
+            retry_at = Instant::now() + RETRY;
+            live.capturing.store(false, Ordering::Relaxed);
+            continue;
+        }
+        if census {
+            hue_frames += 1;
+        }
 
         let lum = fine_cur.iter().sum::<f32>() / fine_cur.len() as f32;
         let (diff, ccx, ccy, ccw) = if have_prev {
@@ -435,7 +698,9 @@ fn capture_loop(
         cy_col.push(ccy);
         cw_col.push(ccw);
         if let Some(ew) = enemy_w.as_mut() {
-            ew.push_frame(ts);
+            ew.push_frame(ts, width, height);
+            live.enemy_frames.store(ew.frames_with, Ordering::Relaxed);
+            live.enemy_boxes.store(ew.total, Ordering::Relaxed);
             if ew.ts.len() >= 30_000 {
                 ew.flush()?;
             }
@@ -446,12 +711,19 @@ fn capture_loop(
         first_ts.get_or_insert(ts);
         last_ts = ts;
         total += 1;
-        frames_ctr.store(total, Ordering::Relaxed);
+        live.frames.store(total, Ordering::Relaxed);
+        live.last_frame_qpc.store(ts, Ordering::Relaxed);
 
         if ts_col.len() >= 30_000 {
             flush(&mut writer, &mut ts_col, &mut diff_col, &mut lum_col, &mut cell_cols,
                   &mut cx_col, &mut cy_col, &mut cw_col)?;
         }
+    }
+    if let Some(r) = ready.take() {
+        let _ = r.send(Ok(None));
+    }
+    if let Some(t) = lost_at.take() {
+        health.lost += t.elapsed();
     }
 
     flush(&mut writer, &mut ts_col, &mut diff_col, &mut lum_col, &mut cell_cols,
@@ -480,5 +752,15 @@ fn capture_loop(
         height,
         enemy_frames,
         enemy_boxes,
+        access_lost: health.access_lost,
+        reopens: health.reopens,
+        monitor_switches: health.monitor_switches,
+        open_failures: health.open_failures,
+        lost_s: health.lost.as_secs_f64(),
+        last_error: health.last_error,
+        outputs: health.outputs,
+        hue_hist: hue_hist.to_vec(),
+        hue_frames,
+        enemy_hue_range: enemies.as_ref().map(|(c, _)| c.hue_range()),
     })
 }

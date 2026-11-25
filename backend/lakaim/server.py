@@ -282,6 +282,9 @@ else:
     def retry_coach(sid: str) -> JSONResponse:
         if store().session_dir(sid) is None:
             raise HTTPException(404)
+        done = store().coach(sid)
+        if done and done.get("status") == "done":
+            return JSONResponse(done)  # a leitura já está gravada: não paga o modelo de novo
         return JSONResponse({"status": start_coach(sid)})
 
     @app.post("/api/chat")
@@ -344,7 +347,8 @@ else:
         (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
         return JSONResponse({"id": rid, "summary": rep["summary"], "dropped_hud": rep["dropped_hud"],
                              "dropped_short": rep["dropped_short"], "candidates": rep["candidates"],
-                             "quality": rep["quality"]})
+                             "boxes": rep["boxes"], "dropped_shape": rep["dropped_shape"],
+                             "quality": rep["quality"], "problems": rep["problems"]})
 
     @app.get("/api/recordings")
     def list_recordings() -> list[dict]:
@@ -376,6 +380,10 @@ else:
                 name=body.get("name") if isinstance(body.get("name"), str) else None,
                 recording_ids=[rid],
             )
+        except generator.NotEnoughDuels as e:
+            # a causa ("a tela parou aos 5 s", "nenhum contorno amarelo visto") vale mais que a contagem
+            why = [p["message"] for p in duels.get("problems") or [] if p.get("code") != "few_duels"]
+            raise HTTPException(422, " ".join([str(e) + "."] + why)) from e
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
         problems = generator.validate(spec)
@@ -473,6 +481,22 @@ else:
                 s = Store(reg.folder(p["id"]))
                 rows.append((p["id"], p["name"], game.records_from_store(s), game.load_profile(s.root)))
         return game.league(rows, me.id if me else "voce")
+
+
+# O gravador (lakaim-recorder.exe) para baixar na aba Gravador. Na Machine, o
+# Dockerfile compila o .exe a partir do código (estágio `recorder`) e o põe em
+# LAKAIM_DOWNLOADS; em dev, vale o recorder/target-win desta máquina. Fora de /api,
+# então não pede código de acesso e não é repassado ao Sprite.
+DOWNLOADS = Path(os.environ.get("LAKAIM_DOWNLOADS", ROOT / "recorder" / "target-win"))
+RECORDER_EXE = "lakaim-recorder.exe"
+
+
+@app.get(f"/download/{RECORDER_EXE}")
+def download_recorder() -> FileResponse:
+    f = DOWNLOADS / RECORDER_EXE
+    if not f.is_file():
+        raise HTTPException(404, "o gravador não está disponível neste servidor")
+    return FileResponse(f, media_type="application/vnd.microsoft.portable-executable", filename=RECORDER_EXE)
 
 
 if WEB.exists():

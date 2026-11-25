@@ -7,3 +7,5 @@ backend/data
 web/dist
 sprite/.build
 .claude
+recorder/target
+recorder/target-win

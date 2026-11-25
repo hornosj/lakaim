@@ -7,6 +7,17 @@ import type { ScenarioSpec } from "./trainer/catalog";
 import { apiFetch } from "./api";
 
 export const RECORDER = "http://127.0.0.1:47800";
+/** o .exe servido pelo próprio site (o Dockerfile compila do código; o repositório é privado) */
+export const RECORDER_DOWNLOAD = "/download/lakaim-recorder.exe";
+/** a partir desta versão o gravador reabre a captura de tela quando o Windows a derruba */
+export const RECORDER_MIN_VERSION = "0.3.0";
+
+export function olderThan(version: string | undefined, ref: string): boolean {
+  const a = (version ?? "0").split(".").map((x) => parseInt(x, 10) || 0);
+  const b = ref.split(".").map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) < (b[i] ?? 0);
+  return false;
+}
 const FILES = ["manifest.json", "mouse.parquet", "enemies.parquet", "screen.parquet", "screen_stats.json"];
 
 export interface RecorderStatus {
@@ -18,6 +29,19 @@ export interface RecorderStatus {
   mouse_events?: number;
   screen_frames?: number | null;
   screen_warning?: string | null;
+  /** gravador 0.3.0+: a saúde da captura de tela, ao vivo */
+  screen?: {
+    capturing: boolean;
+    frames: number;
+    enemy_frames: number;
+    enemy_boxes: number;
+    reopens: number;
+    since_last_frame_s: number | null;
+    last_error: string | null;
+  } | null;
+  enemy_color?: string | null;
+  /** gravador 0.3.0+: o modo de tela do Valorant, lido das configurações locais dele */
+  valorant_window_mode?: "fullscreen" | "borderless" | "windowed" | null;
 }
 
 export interface LocalSession {
@@ -58,12 +82,22 @@ export interface DuelSummary {
   side_right_rate?: number;
 }
 
+export interface Problem {
+  code: string;
+  message: string;
+}
+
 export interface ProcessResult {
   id: string;
   summary: DuelSummary;
   dropped_hud: number;
   dropped_short: number;
   candidates: number;
+  boxes?: number;
+  dropped_shape?: number;
+  /** por que a partida deu poucos (ou nenhum) duelos, do mais grave para o menos */
+  problems?: Problem[];
+  quality?: { screen_s?: number; recording_s?: number; screen_coverage?: number };
 }
 
 /** baixa a gravação do gravador local e sobe para o servidor, arquivo a arquivo */

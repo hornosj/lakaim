@@ -114,3 +114,75 @@ def test_report_is_json_serializable(tmp_path):
     import json
 
     json.dumps(report(tmp_path).to_dict())
+
+
+# ------------------------------------------------- diagnóstico (25/11/2026)
+# A primeira partida real deu 0 duelos sem dizer por quê: a captura de tela do
+# gravador 0.2.0 parou aos 4,7 s de 303 s (ACCESS_LOST ao entrar na tela cheia
+# exclusiva) e o mouse gravou sozinho. Estes testes reproduzem essa partida.
+
+LONG = 40_000.0  # uma partida "longa": o diagnóstico de cobertura só vale a partir de 30 s
+
+
+def codes(rep):
+    return [p["code"] for p in rep.problems]
+
+
+def test_a_healthy_recording_has_no_problems(tmp_path):
+    assert report(tmp_path).problems == []
+
+
+def test_screen_that_stopped_is_named_with_the_fix(tmp_path):
+    rep = report(tmp_path, total_ms=LONG, screen_until_ms=4_700, app_version="0.2.0",
+                 game_window_mode="fullscreen", enemy_color="yellow")
+    assert codes(rep)[0] == "screen_stopped"
+    msg = rep.problems[0]["message"]
+    assert "parou aos 5 s de 40 s" in msg
+    assert "0.3.0" in msg and "tela cheia exclusiva" in msg
+    assert rep.quality["screen_coverage"] < 0.2
+
+
+def test_new_recorder_with_gaps_points_to_borderless(tmp_path):
+    rep = report(tmp_path, total_ms=LONG, screen_until_ms=4_700, app_version="0.3.0",
+                 stats_extra={"reopens": 7, "last_error": "DuplicateOutput: E_ACCESSDENIED"})
+    assert codes(rep)[0] == "screen_gaps"
+    assert "E_ACCESSDENIED" in rep.problems[0]["message"] and "janela sem borda" in rep.problems[0]["message"]
+
+
+def _hist(peak_deg: float) -> list[int]:
+    h = [0] * 36
+    h[int(peak_deg // 10)] = 5000
+    h[0] = 50  # um pouco de vermelho do cenário
+    return h
+
+
+def test_no_color_seen_near_the_range_blames_the_calibration(tmp_path):
+    rep = report(tmp_path, enemies=False, hud=False, desktop_strip=False, enemy_color="yellow",
+                 stats_extra={"hue_hist": _hist(44), "enemy_hue_range": [48, 66]})
+    assert codes(rep) == ["no_color_seen"]
+    msg = rep.problems[0]["message"]
+    assert "Nenhum contorno amarelo" in msg and "45°" in msg and "calibração" in msg
+
+
+def test_no_color_seen_far_from_the_range_asks_for_the_game_setting(tmp_path):
+    rep = report(tmp_path, enemies=False, hud=False, desktop_strip=False, enemy_color="yellow",
+                 stats_extra={"hue_hist": _hist(125), "enemy_hue_range": [48, 66]})
+    msg = rep.problems[0]["message"]
+    assert "noutra cor" in msg and "Acessibilidade" in msg
+
+
+def test_only_wide_boxes_are_not_people(tmp_path):
+    rep = report(tmp_path, enemies=False, hud=False, desktop_strip=True)
+    assert rep.boxes > 0 and rep.candidates == 0 and rep.dropped_shape == rep.boxes
+    assert codes(rep) == ["no_person_shape"]
+
+
+def test_few_duels_says_how_many_are_needed(tmp_path):
+    rep = report(tmp_path, DUELS[:2])
+    assert codes(rep) == ["few_duels"] and "pelo menos 4" in rep.problems[0]["message"]
+
+
+def test_box_angles_use_the_screen_width_of_each_frame(tmp_path):
+    # monitor de 2560 px; o screen_stats (como no gravador antigo) diz 1920
+    rep = report(tmp_path, [DUELS[0]], hud=False, width=2560, stats_width=1920)
+    assert rep.duels[0].offset_yaw == pytest.approx(14.0, abs=0.3)

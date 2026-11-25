@@ -36,6 +36,26 @@
         "$env:LAKAIM_UPSTREAM = 'https://lakaim-joao-bvqjr.sprites.app'; $env:LAKAIM_UPSTREAM_TOKEN = [Environment]::GetEnvironmentVariable('SPRITE_API_KEY','User'); $env:LAKAIM_ACCESS_CODE = [Environment]::GetEnvironmentVariable('LAKAIM_ACCESS_CODE','User'); &'backend\\.venv\\Scripts\\python.exe' -m uvicorn lakaim.server:app --port 8001 --app-dir backend"
       ],
       "port": 8001
+    },
+    {
+      "name": "lakaim-gravador-teste",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Remove-Item Env:LAKAIM_ACCESS_CODE -ErrorAction SilentlyContinue; $env:LAKAIM_DATA = \"$env:TEMP\\lakaim-teste\\data\"; & 'backend\\.venv\\Scripts\\python.exe' -m uvicorn lakaim.server:app --port 8020 --app-dir backend"
+      ],
+      "port": 8020
+    },
+    {
+      "name": "lakaim-recorder-teste",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:LAKAIM_SESSIONS = \"$env:TEMP\\lakaim-teste\\sessions\"; $env:LAKAIM_ORIGINS = 'http://localhost:8020'; & 'recorder\\target-win\\lakaim-recorder.exe'"
+      ],
+      "port": 47800
     }
   ]
 }

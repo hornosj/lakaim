@@ -363,6 +363,27 @@ th {
   margin: 8px 0 14px;
 }
 
+.rec-install {
+  margin: 4px 0 14px;
+}
+
+.rec-install a.primary {
+  display: inline-block;
+  margin: 6px 0 4px;
+}
+
+.rec-install ol {
+  margin: 10px 0 8px;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+.rec-problems {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
 .dot-live {
   width: 10px;
   height: 10px;

@@ -18,6 +18,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::time::Instant;
 use tiny_http::{Header, Method, Request, Response, Server};
 
@@ -54,6 +55,7 @@ struct Live {
     rec: Recording,
     started: Instant,
     game: String,
+    enemy_color: Option<String>,
 }
 
 fn base_dir() -> PathBuf {
@@ -142,9 +144,11 @@ fn start(body: StartBody, base: &Path) -> Result<Live> {
         game: game.clone(),
         enemies,
         fov_h: body.fov_h.or(if game == "valorant" { Some(103.0) } else { None }),
+        game_window_mode: if game == "valorant" { session::valorant_window_mode().map(|(m, _)| m) } else { None },
     };
+    let enemy_color = enemies.map(|c| format!("{c:?}").to_lowercase());
     let rec = recorder::begin(base, &params)?;
-    Ok(Live { rec, started: Instant::now(), game })
+    Ok(Live { rec, started: Instant::now(), game, enemy_color })
 }
 
 fn main() -> Result<()> {
@@ -187,18 +191,40 @@ fn main() -> Result<()> {
                 let v = match &live {
                     Some(l) => {
                         let counters = l.rec.live();
+                        let screen = l.rec.live_screen().map(|s| {
+                            let last = s.last_frame_qpc.load(Ordering::Relaxed);
+                            let since = (last > 0)
+                                .then(|| (capture::qpc_now() - last) as f64 / capture::qpc_frequency() as f64);
+                            json!({
+                                "capturing": s.capturing.load(Ordering::Relaxed),
+                                "frames": s.frames.load(Ordering::Relaxed),
+                                "enemy_frames": s.enemy_frames.load(Ordering::Relaxed),
+                                "enemy_boxes": s.enemy_boxes.load(Ordering::Relaxed),
+                                "reopens": s.reopens.load(Ordering::Relaxed),
+                                "since_last_frame_s": since,
+                                "last_error": s.last_error.lock().unwrap().clone(),
+                            })
+                        });
                         json!({
                             "version": env!("CARGO_PKG_VERSION"),
                             "recording": true,
                             "game": l.game,
                             "session": l.rec.dir.file_name().and_then(|n| n.to_str()),
                             "elapsed_s": l.started.elapsed().as_secs_f64(),
-                            "mouse_events": counters.events.load(std::sync::atomic::Ordering::Relaxed),
+                            "mouse_events": counters.events.load(Ordering::Relaxed),
                             "screen_frames": l.rec.live_screen_frames(),
                             "screen_warning": l.rec.screen_warning,
+                            "screen": screen,
+                            "enemy_color": l.enemy_color,
+                            "valorant_window_mode": session::valorant_window_mode().map(|(m, _)| m),
                         })
                     }
-                    None => json!({"version": env!("CARGO_PKG_VERSION"), "recording": false}),
+                    None => json!({
+                        "version": env!("CARGO_PKG_VERSION"),
+                        "recording": false,
+                        // o site avisa ANTES de gravar se o Valorant está em tela cheia exclusiva
+                        "valorant_window_mode": session::valorant_window_mode().map(|(m, _)| m),
+                    }),
                 };
                 json_resp(200, &v, &origin)
             }

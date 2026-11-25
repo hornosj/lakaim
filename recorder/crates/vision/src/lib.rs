@@ -39,34 +39,80 @@ impl EnemyColor {
         }
     }
 
+    /// A faixa de matiz aceita, em graus (o vermelho cruza o zero: início > fim).
+    pub fn hue_range(self) -> (f32, f32) {
+        let (h0, h1, _, _) = self.hsv_gate();
+        (h0, h1)
+    }
+
     #[inline]
     pub fn matches(self, r: u8, g: u8, b: u8) -> bool {
         let (h0, h1, smin, vmin) = self.hsv_gate();
-        let (r, g, b) = (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0);
-        let max = r.max(g).max(b);
-        let min = r.min(g).min(b);
-        if max < vmin {
-            return false;
+        match hsv(r, g, b) {
+            Some((h, s, v)) if v >= vmin && s >= smin => {
+                if h0 > h1 {
+                    h >= h0 || h <= h1 // faixa que cruza o zero
+                } else {
+                    h >= h0 && h <= h1
+                }
+            }
+            _ => false,
         }
-        let delta = max - min;
-        if delta <= 1e-6 || delta / max < smin {
-            return false;
+    }
+}
+
+/// (matiz em graus, saturação, brilho); None para cinza puro.
+#[inline]
+pub fn hsv(r: u8, g: u8, b: u8) -> Option<(f32, f32, f32)> {
+    let (r, g, b) = (r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0);
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+    if delta <= 1e-6 {
+        return None;
+    }
+    let mut h = if max == r {
+        60.0 * ((g - b) / delta)
+    } else if max == g {
+        60.0 * ((b - r) / delta + 2.0)
+    } else {
+        60.0 * ((r - g) / delta + 4.0)
+    };
+    if h < 0.0 {
+        h += 360.0;
+    }
+    Some((h, delta / max, max))
+}
+
+/// Faixas de 10° de matiz no censo de cor.
+pub const HUE_BINS: usize = 36;
+/// Saturação e brilho mínimos para um pixel entrar no censo: cor viva, como a
+/// de um contorno, e não a parede ou o céu.
+pub const CENSUS_S: f32 = 0.45;
+pub const CENSUS_V: f32 = 0.45;
+
+/// Censo de cor da área central de um quadro BGRA: conta os pixels de cor viva
+/// por faixa de 10° de matiz. Não guarda imagem; serve para calibrar a cor do
+/// contorno com uma partida real ("vimos amarelo a 44°, a faixa começa em 48°").
+pub fn hue_census(frame: &[u8], pitch: usize, w: usize, h: usize, roi: f32, stride: usize, hist: &mut [u64; HUE_BINS]) {
+    let roi_w = (w as f32 * roi) as usize;
+    let roi_h = (h as f32 * roi) as usize;
+    let x0 = (w - roi_w) / 2;
+    let y0 = (h - roi_h) / 2;
+    let mut y = y0;
+    while y < y0 + roi_h {
+        let row = y * pitch;
+        let mut x = x0;
+        while x < x0 + roi_w {
+            let i = row + x * 4;
+            if let Some((hh, s, v)) = hsv(frame[i + 2], frame[i + 1], frame[i]) {
+                if s >= CENSUS_S && v >= CENSUS_V {
+                    hist[((hh / 10.0) as usize).min(HUE_BINS - 1)] += 1;
+                }
+            }
+            x += stride;
         }
-        let mut h = if max == r {
-            60.0 * ((g - b) / delta)
-        } else if max == g {
-            60.0 * ((b - r) / delta + 2.0)
-        } else {
-            60.0 * ((r - g) / delta + 4.0)
-        };
-        if h < 0.0 {
-            h += 360.0;
-        }
-        if h0 > h1 {
-            h >= h0 || h <= h1 // faixa que cruza o zero
-        } else {
-            h >= h0 && h <= h1
-        }
+        y += stride;
     }
 }
 
@@ -311,6 +357,27 @@ mod tests {
         let mut f = frame();
         outline(&mut f, 20, 20, 40, 110, RED); // canto: HUD, minimapa
         assert!(run(&f, EnemyColor::Red).is_empty());
+    }
+
+    #[test]
+    fn hue_census_counts_vivid_colors_by_hue() {
+        let mut f = frame();
+        outline(&mut f, 800, 420, 40, 110, (240, 200, 40)); // amarelo: matiz ≈ 51°
+        let mut hist = [0u64; HUE_BINS];
+        hue_census(&f, W * 4, W, H, 0.8, 3, &mut hist);
+        let yellow: u64 = hist[4]; // 48° cai na faixa 40–50°
+        assert!(yellow > 50, "{hist:?}");
+        // o fundo (areia acinzentada) não é cor viva
+        let rest: u64 = hist.iter().sum::<u64>() - yellow;
+        assert_eq!(rest, 0, "{hist:?}");
+    }
+
+    #[test]
+    fn hsv_matches_the_gate_used_by_detection() {
+        assert!(EnemyColor::Yellow.matches(240, 200, 40));
+        let (h, s, v) = hsv(240, 200, 40).unwrap();
+        assert!((h - 48.0).abs() < 1.0 && s > 0.8 && v > 0.9, "{h} {s} {v}");
+        assert!(hsv(128, 128, 128).is_none());
     }
 
     #[test]

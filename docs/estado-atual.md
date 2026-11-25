@@ -32,28 +32,29 @@ Machine. O Sprite recebe apenas o sha256 do código do dono.
 | Conhecimento do coach | 37 cartões curados (cenários, fraquezas, métodos) com fonte e data, ferramenta `search_knowledge` (BM25 em memória) e papéis no prompt: o dado diagnostica, o cartão dá o método ([design](design-conhecimento.md)) | 14 perguntas fixas com o cartão certo em 1º; leitura real antes e depois (trocou a Grade pela Faísca ao ver o jogador em Celeste); publicado no Sprite em 24/11 (chat de fumaça pelo gateway usou search_knowledge) |
 | Evals do coach | 10 casos com fraqueza plantada (`backend/evals/`), verificações automáticas (mapa, cartão, número sem origem) e juiz com rubrica; compara com e sem cartões | rodada 2: mapa certo 100% com cartões contra 89% sem, nota do mapa 4,33 contra 3,94, zero número inventado, zero resposta vazia ([design](design-evals.md)) |
 | Adaptativo | Faísca com escada 2-para-1; o resultado é o equilíbrio | harness: escadas TS e Python idênticas teste a teste |
-| Gravador e gerador | `lakaim-recorder.exe` comandado pelo site, duelos e cenário gerado com raio adaptativo | gravador real nesta máquina e gravação sintética pelo caminho público inteiro |
+| Gravador e gerador | `lakaim-recorder.exe` comandado pelo site, duelos e cenário gerado com raio adaptativo. Desde 25/11 (0.3.0): reabre a captura de tela depois do `ACCESS_LOST`, segue o monitor do jogo, faz o censo de cor e avisa ao vivo; o site explica por que deu 0 duelos e serve o `.exe` em `/download/` ([design](design-gerador.md)) | gravador real nesta máquina e gravação sintética pelo caminho público inteiro; partida real de 25/11 diagnosticada (a tela parou aos 4,7 s de 303 s, Valorant em tela cheia exclusiva); 0.3.0 provado na área de trabalho com quedas simuladas. Ainda não publicado |
 | Jogadores | código pessoal, pastas separadas, painel do dono, teto de 30 leituras por dia para convidados | dois jogadores no site público: isolamento total, 401 depois de revogar |
 | Gamificação | avaliação, Score e estrela, trilha, XP, ofensiva, missões, conquistas, liga por evolução, estrelas dos mapas gerados, âncora do KovaaK's | testes de `game.py` e das rotas; telas conferidas no navegador com dados do harness |
 | Sala e controles | sala 3D do tamanho da área dos alvos, tela cheia ao abrir o cenário, 2 teclas por ação | sala conferida na prévia e na arena; captura das teclas conferida |
 | Pacote do KovaaK's | aba KovaaK's: 138 temas, 73 miras e 480 sons do "KVK Settings 2025" em `/kvk`, mais o botão que aplica as settings do autor ([design](design-kovaaks.md)) | 480 sons decodificam e 73 miras carregam no navegador; sessão renderiza o tema e a mira em imagem; publicado em 24/11 (Sprite e Machine; /kvk responde 200 em lakaim.fly.dev) |
 | Nomes do KovaaK's | o catálogo usa os nomes e as categorias do benchmark Voltaic S5 (VT Pasu Novice S5, Static Clicking…); ids internos iguais ([ADR 0010](adr/0010-nomes-do-kovaaks-e-modelos.md)). Desde 25/11, `backend/lakaim/names.py` traduz na leitura os ids e os nomes antigos (Faísca, Grade, Órbita…) das sessões, notas de memória, histórico do chat e cartões antes de chegarem ao coach; o disco não é reescrito | nomes tirados da API do KovaaK's; `test_names.py` (paridade com `catalog.ts`); nos dados locais, 5 nomes antigos no disco e 0 na saída das ferramentas |
 | Modelos | Sonnet 5.5 na análise e no agente gerador de mapas (o coach delega a geração) ([design](design-modelos.md)) | benchmark da geração: empate com o Opus a 40% do custo; evals da análise: Sonnet com prompt novo empata com o Opus |
+| Custo do coach | breakpoint de cache móvel no laço, histórico do chat em janela estável, saídas de ferramenta enxutas, custo por pedido no log e nos evals ([design](design-custo.md), [ADR 0012](adr/0012-cache-movel-e-saidas-enxutas-no-coach.md)) | evals antes × depois no Sonnet 5.5, com o cache quente: leitura US$ 0,026 → 0,018 (−28%), chat com histórico −29%, mapa US$ 0,014 → 0,009 (−34%); mapa certo 100%, zero número sem origem, nota do mapa 4,22 → 4,47. Ainda não publicado |
 | Mapas das playlists | 749 mapas das 101 playlists inscritas do dono, classificados no esquema do Lakaim e consultáveis pelo coach (`kind="mapa"`, `weakness`) ([design](design-mapas-kovaaks.md)) | chat real recomendou um mapa das playlists pelo nome exato |
 | Mapas jogáveis | aba Mapas com os 749 mapas (busca e filtros), cada um jogável no motor por aproximação, com as regras à vista e o link para abrir no KovaaK's; botão Jogar nos mapas que o coach cita; variações do coach (`create_map_variant`) ([ADR 0011](adr/0011-mapas-do-kovaaks-jogaveis-por-aproximacao.md)) | robô: 749 convertidos sem valor fora da faixa, 33 jogados e analisados; 154 testes; aba conferida no navegador (desktop e celular). Ainda não publicado |
 
 ## O que falta (por prioridade)
 
-1. **Gravar uma partida real de Valorant** (janela sem borda, anotando a cor do
-   contorno) para calibrar a detecção. Até agora só houve gravação sintética e
-   a área de trabalho ([ADR 0004](adr/0004-partidas-gravadas-no-pc-comandadas-pelo-site.md)).
+1. **Gravar uma partida real de Valorant com o gravador 0.3.0, em janela sem
+   borda**, para calibrar a detecção. A de 25/11 (0.2.0, tela cheia exclusiva)
+   perdeu a tela aos 4,7 s ([design-gerador](design-gerador.md), [ADR 0004](adr/0004-partidas-gravadas-no-pc-comandadas-pelo-site.md)).
 2. **Teste humano** de três coisas:
    - a avaliação completa com o mouse travado;
    - a tela cheia automática;
    - o Ctrl como tiro.
    Navegadores automatizados recusam pointer lock e tela cheia ([ADR 0008](adr/0008-sala-tela-cheia-e-duas-teclas-por-acao.md)).
-3. **Distribuir o `lakaim-recorder.exe`** como release no GitHub. Hoje ele só
-   existe compilado nesta máquina (`recorder/target-win/`, fora do git).
+3. **Publicar o gravador 0.3.0**: o Dockerfile já compila o `.exe` e o site o
+   serve em `/download/lakaim-recorder.exe`, mas falta o deploy da Machine.
 4. **Recalibrar a régua** quando houver jogadores reais ([ADR 0007](adr/0007-regua-provisoria-e-gamificacao-derivada.md)).
 5. Material da submissão da Hacksgiving: vídeo curto e texto.
 6. **Clareza do coach** (alvo dos evals): citar só os números do foco no elogio. Medir com `python -m evals.run --repeat 2` ([design-evals](design-evals.md)).

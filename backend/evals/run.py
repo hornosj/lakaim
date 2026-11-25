@@ -140,7 +140,10 @@ def run_case(case: Case, client) -> dict:
         "turns": res.turns,
         "tools": res.tool_calls,
         "seconds": round(secs, 1),
-        "tokens": {"input": res.input_tokens, "output": res.output_tokens},
+        "tokens": {"input": res.input_tokens, "output": res.output_tokens,
+                   "cache_write": res.cache_write_tokens, "cache_read": res.cache_read_tokens},
+        "usd": round(res.usd, 5),
+        "per_turn": res.per_turn,
         "auto": {
             "familia": fam,
             "familia_ok": (fam in case.families) if case.families else None,
@@ -207,6 +210,13 @@ def summarize(rows: list[dict]) -> dict:
         "criterios_ok": rate(crit),
         "segundos_medio": mean([r["seconds"] for r in rows]),
         "tokens_entrada_medio": mean([r["tokens"]["input"] for r in rows]),
+        "tokens_cache_gravados_medio": mean([r["tokens"].get("cache_write") for r in rows]),
+        "tokens_cache_lidos_medio": mean([r["tokens"].get("cache_read") for r in rows]),
+        "tokens_saida_medio": mean([r["tokens"]["output"] for r in rows]),
+        "idas_medio": mean([r["turns"] for r in rows]),
+        "usd_medio": round(statistics.mean([r.get("usd", 0) for r in rows]), 4) if rows else None,
+        "usd_leitura": mean([r.get("usd") for r in rows if r["kind"] == "leitura"]),
+        "usd_chat": mean([r.get("usd") for r in rows if r["kind"] == "chat"]),
     }
 
 

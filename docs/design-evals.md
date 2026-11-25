@@ -22,6 +22,13 @@ juiz. O resultado vai para `backend/evals/resultados/<data-hora>.json` e `.md`.
 o que dá ~40 chamadas e alguns dólares. Não roda no `pytest`: `tests/test_evals.py`
 cobre só a parte sem rede (verificações e montagem dos casos).
 
+**Custo por caso (desde 25/11):** cada linha do resultado traz os quatro campos
+de `usage` (entrada, cache gravado, cache lido, saída), o `usage` de cada ida
+(`per_turn`) e o custo em US$. O resumo traz o custo médio da leitura e do
+chat. Cuidado ao comparar rodadas seguidas: os jogadores sintéticos são
+idênticos, e uma rodada lê do cache o que a anterior gravou. Ver
+[design-custo](design-custo.md).
+
 ### Variantes
 
 | Variante | O que o coach tem |

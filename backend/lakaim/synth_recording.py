@@ -2,7 +2,11 @@
 parquets e o manifest), com duelos de propriedades conhecidas, para provar a
 extração. Inclui as armadilhas que a primeira gravação real mostrou: uma faixa
 vermelha larga (como a da área de trabalho) e um elemento de HUD vermelho fixo
-na tela."""
+na tela.
+
+Também reproduz as falhas da primeira partida REAL (25/11/2026): a captura de
+tela que para no meio (`screen_until_ms`), o gravador antigo (`app_version`),
+o modo de tela do jogo, a cor escolhida e o censo de cor (`stats_extra`)."""
 
 from __future__ import annotations
 
@@ -40,12 +44,18 @@ def _min_jerk(n: int) -> np.ndarray:
     return 10 * s**3 - 15 * s**4 + 6 * s**5
 
 
-def _focal() -> float:
-    return (W / 2.0) / math.tan(math.radians(FOV / 2.0))
+def _focal(width: int = W) -> float:
+    return (width / 2.0) / math.tan(math.radians(FOV / 2.0))
 
 
 def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: float | None = None,
-          hud: bool = True, desktop_strip: bool = True) -> Path:
+          hud: bool = True, desktop_strip: bool = True, enemies: bool = True, screen_until_ms: float | None = None,
+          enemy_color: str = "red", app_version: str = "synth", game_window_mode: str | None = None,
+          stats_extra: dict | None = None, width: int = W, stats_width: int | None = None) -> Path:
+    """`enemies=False`: os duelos existem (o mouse se mexe), mas nenhuma caixa da
+    cor sai na tela. `screen_until_ms`: a tela para de ser capturada aí (o mouse
+    segue). `width`: a largura da tela dos quadros (coluna `sw`); `stats_width`, a
+    do screen_stats.json (o gravador antigo só tinha essa)."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
@@ -106,6 +116,11 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
         t_cursor = min(stop, n)
     yaw[t_cursor:] = cam_y
     pitch[t_cursor:] = cam_p
+    # depois do último duelo a mira segue passeando devagar até o fim (como numa
+    # partida de verdade): o mouse cobre a gravação inteira, mesmo sem inimigos
+    if n - t_cursor > 1000:
+        tail = np.arange(n - t_cursor)
+        yaw[t_cursor:] += 0.6 * np.sin(2 * np.pi * tail / 2000.0)
 
     # mouse: 1 kHz, counts inteiros; cliques como eventos com button_flags = LEFT_DOWN
     cx = np.round(yaw / dpc)
@@ -132,8 +147,8 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
     )
 
     # tela a 144 Hz e as caixas: inimigos visíveis, HUD fixo e a faixa larga
-    f = _focal()
-    frames = np.arange(0.0, total, 1000.0 / 144.0)
+    f = _focal(width)
+    frames = np.arange(0.0, min(total, screen_until_ms or total), 1000.0 / 144.0)
     e = {k: [] for k in ("ts_qpc", "k", "cx", "cy", "w", "h", "top", "cells")}
 
     def push(t, k, x, y, w, h):
@@ -149,7 +164,7 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
     for t in frames:
         i = min(int(t), n - 1)
         k = 0
-        for d in duels:
+        for d in duels if enemies else []:
             if not (d.appear_ms <= t < d.appear_ms + d.visible_ms):
                 continue
             ey, ep = enemy_pos(d, t)
@@ -176,16 +191,19 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
             "h": pa.array(e["h"], pa.float32()),
             "top": pa.array(e["top"], pa.float32()),
             "cells": pa.array(e["cells"], pa.int32()),
+            "sw": pa.array([width] * len(e["ts_qpc"]), pa.int32()),
+            "sh": pa.array([H] * len(e["ts_qpc"]), pa.int32()),
         }),
         folder / "enemies.parquet",
     )
     pq.write_table(pa.table({"ts_qpc": pa.array([QPC_START + int(t * QPC_FREQ / 1000) for t in frames], pa.int64())}),
                    folder / "screen.parquet")
-    (folder / "screen_stats.json").write_text(json.dumps({"frames": len(frames), "width": W, "height": H}))
+    (folder / "screen_stats.json").write_text(json.dumps(
+        {"frames": len(frames), "width": stats_width or width, "height": H, **(stats_extra or {})}))
     (folder / "manifest.json").write_text(json.dumps({
-        "schema_version": 1, "app_version": "synth", "game": "valorant", "created_local": "synth",
+        "schema_version": 1, "app_version": app_version, "game": "valorant", "created_local": "synth",
         "unix_ns_at_start": 0, "qpc_at_start": QPC_START, "qpc_frequency": QPC_FREQ,
         "dpi": 800.0, "sens": sens, "sens_scale": "valorant", "cm_per_360": None, "notes": None,
-        "enemy_color": "red", "fov_h": FOV,
+        "enemy_color": enemy_color, "fov_h": FOV, "game_window_mode": game_window_mode,
     }))
     return folder

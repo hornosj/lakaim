@@ -198,7 +198,7 @@ def test_chat_keeps_history_and_alternates_roles(store):
     agent.chat(store, "e agora?", session_id="20261124-120000-cccccc", client=fake)
     msgs = fake.calls[0]["messages"]
     assert [m["role"] for m in msgs] == ["user", "assistant", "user"]
-    assert "20261124-120000-cccccc" in msgs[-1]["content"]
+    assert "20261124-120000-cccccc" in msgs[-1]["content"][-1]["text"]
     assert [h["role"] for h in store.chat_history()] == ["player", "coach", "player", "coach"]
 
 
@@ -228,6 +228,9 @@ def test_server_writes_the_coach_reading(tmp_path, monkeypatch):
     body = c.post("/api/sessions", content=json.dumps(flick_session(YAWS))).json()
     coach = c.get(f"/api/sessions/{body['session_id']}/coach").json()
     assert coach["status"] == "done" and coach["text"] == "Boa sessão."
+    # pedir de novo uma leitura pronta devolve a gravada, sem chamar o modelo (o roteiro acabou)
+    again = c.post(f"/api/sessions/{body['session_id']}/coach").json()
+    assert again["status"] == "done" and again["text"] == "Boa sessão." and fake.script == []
 
 
 def test_server_marks_coach_off_without_credentials(tmp_path, monkeypatch):
@@ -289,9 +292,101 @@ def test_empty_final_turn_gets_one_more_ask(store):
     assert res.text == "Pouse a mira: Grade, intermediário." and res.turns == 3
     # só acrescenta ao histórico: a ida vazia volta como assistant e o pedido vem depois
     last = fake.calls[2]["messages"]
-    assert last[-2]["role"] == "assistant" and last[-1] == {"role": "user", "content": agent.ASK_FINAL}
+    assert last[-2]["role"] == "assistant" and last[-1]["role"] == "user"
+    assert [b["text"] for b in last[-1]["content"]] == [agent.ASK_FINAL]
 
 
 def test_empty_answer_never_reaches_the_player(store):
     res = agent.coach_session(store, "x", client=FakeClient([reply("end_turn"), reply("end_turn")]))
     assert res.text and "não conseguiu" in res.text and res.turns == 2
+
+
+# ------------------------------------------------------------------ custo (ADR 0012)
+
+
+def _breakpoints(call: dict) -> list[str]:
+    """Onde estão os cache_control de um pedido (system e mensagens)."""
+    out = [f"system[{i}]" for i, b in enumerate(call["system"]) if "cache_control" in b]
+    for i, m in enumerate(call["messages"]):
+        if isinstance(m["content"], list):
+            out += [f"messages[{i}][{j}]" for j, b in enumerate(m["content"])
+                    if isinstance(b, dict) and "cache_control" in b]
+    return out
+
+
+def test_the_loop_moves_one_cache_breakpoint_to_the_last_message(store):
+    fake = FakeClient(
+        [
+            reply("tool_use", tool_use("t1", "read_memory", {})),
+            reply("tool_use", tool_use("t2", "get_session", {"session_id": "20261124-110000-bbbbbb"})),
+            reply("end_turn", text("Treine flick.")),
+        ]
+    )
+    res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
+    assert res.text == "Treine flick."
+    # system (com as ferramentas antes dele) + o último bloco da última mensagem, a cada ida
+    assert _breakpoints(fake.calls[0]) == ["system[0]", "messages[0][0]"]
+    assert _breakpoints(fake.calls[1]) == ["system[0]", "messages[2][0]"]
+    assert _breakpoints(fake.calls[2]) == ["system[0]", "messages[4][0]"]
+    # o marcador não fica no histórico: a ida 3 tem a primeira mensagem sem ele
+    assert isinstance(fake.calls[2]["messages"][0]["content"], str)
+
+
+def test_usage_counts_cache_and_cost(store):
+    usage = NS(input_tokens=1000, output_tokens=200, cache_creation_input_tokens=4000, cache_read_input_tokens=10000)
+    fake = FakeClient([NS(stop_reason="end_turn", content=[text("ok")], usage=usage)])
+    res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
+    assert (res.input_tokens, res.cache_write_tokens, res.cache_read_tokens, res.output_tokens) == (1000, 4000, 10000, 200)
+    # Sonnet 5.5: 1000×2 + 4000×2,5 + 10000×0,1 + 200×10, por milhão
+    assert res.usd == pytest.approx((2000 + 10000 + 1000 + 2000) / 1e6)
+    assert res.per_turn == [{"input_tokens": 1000, "cache_creation_input_tokens": 4000,
+                             "cache_read_input_tokens": 10000, "output_tokens": 200}]
+
+
+def test_chat_history_window_moves_in_steps_and_marks_its_end(store):
+    for i in range(14):
+        store.add_chat("player" if i % 2 == 0 else "coach", f"m{i}")
+    seen = []
+    for msg in ("a", "b"):
+        fake = FakeClient([reply("end_turn", text("ok " + msg))])
+        agent.chat(store, msg, client=fake)
+        seen.append(fake.calls[0])
+    # 14 mensagens -> começa na 4; 16 -> continua na 4 (a janela anda de 4 em 4)
+    first, second = ([b["text"] for m in c["messages"] for b in m["content"]] for c in seen)
+    assert first[0] == "m4" and second[0] == "m4"
+    assert first[:-1] == second[: len(first) - 1]  # o começo é o mesmo: o cache reaproveita
+    # breakpoints: system, fim do histórico, fim da mensagem nova
+    assert len(_breakpoints(seen[0])) == 3
+    assert agent._history_start(12) == 0 and agent._history_start(13) == 4 and agent._history_start(16) == 4
+    assert agent._history_start(17) == 8
+
+
+def test_tool_outputs_are_lean(store):
+    out = tools.get_session(store, "20261124-110000-bbbbbb")
+    for b in out["by_distance"].values():
+        assert set(b) == {"n", "medians"}
+    assert all("mean" not in v for v in out["summary"].values() if isinstance(v, dict))
+    cards = tools.search_knowledge(store, weakness="overshoot")["cards"]
+    maps = [c for c in cards if c["kind"] == "mapa"]
+    assert maps and all(c["kovaaks_name"] and "tags" not in c and "sources" not in c for c in maps)
+    assert all("tags" not in c for c in cards)
+
+
+def test_cache_ttl_of_the_prefix_is_configurable(store, monkeypatch):
+    monkeypatch.setenv("LAKAIM_CACHE_TTL", "1h")
+    fake = FakeClient([reply("end_turn", text("ok"))])
+    agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
+    assert fake.calls[0]["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    # só o prefixo fixo fica 1 hora; o breakpoint móvel continua com 5 min (o mais longo vem antes)
+    assert fake.calls[0]["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert llm.cost_usd("claude-sonnet-5-5", 0, 0, cache_write=1000, cache_write_1h=1000) == pytest.approx(0.004)
+
+
+def test_chat_effort_can_differ_from_the_reading(store, monkeypatch):
+    monkeypatch.setenv("LAKAIM_CHAT_EFFORT", "low")
+    chat = FakeClient([reply("end_turn", text("oi"))])
+    agent.chat(store, "oi", client=chat)
+    reading = FakeClient([reply("end_turn", text("ok"))])
+    agent.coach_session(store, "20261124-110000-bbbbbb", client=reading)
+    assert chat.calls[0]["output_config"] == {"effort": "low"}
+    assert reading.calls[0]["output_config"] == {"effort": agent.EFFORT}

@@ -31,8 +31,7 @@ from lakaim.synth_recording import SynthDuel, write
 from . import checks
 
 OUT = Path(__file__).with_name("resultados")
-MODELS = {"sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}
-PRICE = {"claude-sonnet-5-5": (2.0, 10.0), "claude-opus-5-5": (4.0, 20.0)}  # US$/M (entrada, saída)
+MODELS = {"sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}  # o custo vem de llm.PRICES
 JUDGE_MODEL = "claude-opus-5-5"  # o mesmo juiz para os dois
 
 ANGLES = [(14, -1.0), (-6, 0.5), (20, -2.0), (3, 0.0), (-12, -1.5), (9, 1.0), (-18, -0.5), (6, 0.5)]
@@ -132,12 +131,12 @@ def run_one(case: GenCase, model: str, client) -> dict:
     finally:
         shutil.rmtree(root, ignore_errors=True)
     focus = (res.spec or {}).get("focus")
-    pin, pout = PRICE[model]
     return {
         "case": case.id, "model": model, "text": res.text, "focus": focus,
         "focus_ok": focus in case.focus, "created": spec_ok, "turns": res.turns, "tools": res.tool_calls,
-        "seconds": round(secs, 1), "tokens": [res.input_tokens, res.output_tokens],
-        "usd": round(res.input_tokens * pin / 1e6 + res.output_tokens * pout / 1e6, 4),
+        "seconds": round(secs, 1),
+        "tokens": [res.input_tokens, res.output_tokens, res.cache_write_tokens, res.cache_read_tokens],
+        "usd": round(res.usd, 5),
         "unsupported": checks.unsupported_numbers(res.text, spy.last_messages, [prompts.GEN_SYSTEM, case.request]),
         "words": len(res.text.split()),
     }

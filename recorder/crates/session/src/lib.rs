@@ -59,6 +59,10 @@ pub struct Manifest {
     /// Lakaim: FOV horizontal do jogo, para converter pixel em grau.
     #[serde(default)]
     pub fov_h: Option<f64>,
+    /// Lakaim: modo de tela do jogo no início ("fullscreen", "borderless",
+    /// "windowed"), lido das configurações locais do Valorant.
+    #[serde(default)]
+    pub game_window_mode: Option<String>,
 }
 
 impl Manifest {
@@ -76,6 +80,44 @@ impl Manifest {
             .with_context(|| format!("lendo {}", path.display()))?;
         Ok(serde_json::from_str(&data)?)
     }
+}
+
+/// Modo de tela do Valorant, lido do GameUserSettings.ini mais recente em
+/// %LOCALAPPDATA%\VALORANT\Saved\Config (só leitura de arquivo; o processo do
+/// jogo não é tocado). No Unreal: 0 = tela cheia exclusiva, 1 = janela sem borda,
+/// 2 = janela. Devolve (modo, caminho do arquivo).
+pub fn valorant_window_mode() -> Option<(String, PathBuf)> {
+    let base = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("VALORANT").join("Saved").join("Config");
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    // Config\WindowsClient (da máquina) e Config\<conta>\WindowsClient (da conta)
+    let dirs = std::iter::once(base.clone()).chain(std::fs::read_dir(&base).ok()?.flatten().map(|e| e.path()));
+    for dir in dirs {
+        let ini = dir.join("WindowsClient").join("GameUserSettings.ini");
+        if let Ok(t) = std::fs::metadata(&ini).and_then(|m| m.modified()) {
+            if best.as_ref().map_or(true, |(bt, _)| t > *bt) {
+                best = Some((t, ini));
+            }
+        }
+    }
+    let (_, ini) = best?;
+    let text = std::fs::read_to_string(&ini).ok()?;
+    let value = |key: &str| {
+        text.lines()
+            .find_map(|l| l.trim().strip_prefix(key).and_then(|r| r.strip_prefix('=')).map(|v| v.trim().to_string()))
+    };
+    let mode = value("LastConfirmedFullscreenMode").or_else(|| value("PreferredFullscreenMode"))?;
+    let name = match mode.as_str() {
+        "0" => "fullscreen",
+        "1" => "borderless",
+        "2" => "windowed",
+        _ => return None,
+    };
+    Some((name.to_string(), ini))
+}
+
+/// Data e hora locais legíveis, com o fuso: "2026-11-25T12:04:53-03:00".
+pub fn local_timestamp() -> String {
+    Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string()
 }
 
 /// Cria o diretório de uma nova sessão com nome timestampado.

@@ -176,9 +176,22 @@ def _popularity(card: dict, weak: str | None = None) -> float:
     return primary + conf + 0.15 * min(card.get("in_playlists") or 0, 6) + 0.05 * math.log10((card.get("plays") or 0) + 1)
 
 
+# Campos que só servem à busca (BM25 e desempate) e não ao coach: ficam fora do que
+# o modelo lê. Nos mapas, as fontes são sempre as mesmas (vão uma vez, na nota).
+_SEARCH_ONLY = {"tags", "updated"}
+_MAP_SEARCH_ONLY = _SEARCH_ONLY | {"title", "measures", "plays", "confidence", "sources"}
+
+
 def _public(card: dict, sources: dict) -> dict:
-    """O cartão como o modelo vê: sem campos vazios e com as fontes resolvidas."""
-    out = {k: v for k, v in card.items() if v not in (None, "", [], {}) and k != "sources"}
+    """O cartão como o modelo vê: sem campos vazios, sem o que só serve à busca e
+    com as fontes resolvidas."""
+    if card["kind"] == "mapa":
+        out = {k: v for k, v in card.items() if v not in (None, "", [], {}) and k not in _MAP_SEARCH_ONLY}
+        out["subcategory"] = card.get("title", "").split(" — ", 1)[-1]
+        if out.get("families"):
+            out["families"] = [f"{f} = {names.FAMILY[f]}" if f in names.FAMILY else f for f in out["families"]]
+        return out
+    out = {k: v for k, v in card.items() if v not in (None, "", [], {}) and k != "sources" and k not in _SEARCH_ONLY}
     if out.get("families"):  # o id é interno; o nome do KovaaK's vai junto, para o coach não inventar
         out["families"] = [f"{f} = {names.FAMILY[f]}" if f in names.FAMILY else f for f in out["families"]]
     for k in ("title", "body", "progress", "check"):
@@ -237,12 +250,12 @@ def search(query: str = "", kind: str | None = None, family: str | None = None,
         "filters": {k: v for k, v in (("kind", kind), ("family", family), ("measure", measure), ("weakness", weakness)) if v},
         "cards": [_public(cards[i], sources) for i in hits],
         "note": (
-            "Conhecimento curado (versão " + idx["data"]["version"] + "): diz COMO treinar. "
-            "Os números do jogador vêm só das ferramentas de medida. Em 'families', o id é interno: para o jogador, "
-            "use só o nome do KovaaK's que vem junto (ex.: 'grade = VT 1w4ts'; escolha o nível pela trilha); "
-            "'gerado' quer dizer gerar um cenário da partida. Cartões kind='mapa' são mapas do KovaaK's das playlists do jogador: cite o "
-            "nome exato (kovaaks_name). Eles também rodam no site (aba Mapas, numa aproximação pelo motor do "
-            "Lakaim), e create_map_variant cria uma versão ajustada de um deles."
+            "Conhecimento curado (versão " + idx["data"]["version"] + "): diz COMO treinar; número do jogador só "
+            "das ferramentas de medida. Em 'families', o id é interno: ao jogador, só o nome do KovaaK's que vem "
+            "junto (ex.: 'grade = VT 1w4ts'; nível pela trilha); 'gerado' = gerar um cenário da partida."
+            + (" kind='mapa': mapa do KovaaK's das playlists do jogador (fonte: playlists inscritas no KovaaK's e "
+               "dados públicos de cada cenário); cite o nome exato (kovaaks_name)."
+               if any(cards[i]["kind"] == "mapa" for i in hits) else "")
         )
         if hits
         else "Nenhum cartão casou. Tente outras palavras (o nome da medida, o termo da comunidade) ou menos filtros.",

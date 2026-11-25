@@ -19,5 +19,6 @@ Lakaim é a evolução.
 | [0009](0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md) | A linguagem do coach é destilada no prompt; o conhecimento de mapas vem por ferramenta | aceito; com evals |
 | [0010](0010-nomes-do-kovaaks-e-modelos.md) | Nomes do KovaaK's no catálogo, Sonnet 5.5 no coach (análise e geração) e mapas das playlists como conhecimento | aceito |
 | [0011](0011-mapas-do-kovaaks-jogaveis-por-aproximacao.md) | Os mapas do KovaaK's rodam no site por aproximação, e o coach cria variações como receita | aceito |
+| [0012](0012-cache-movel-e-saidas-enxutas-no-coach.md) | Cache móvel no laço do coach, histórico do chat em janela estável e saídas de ferramenta enxutas | aceito; não publicado |
 
 O estado atual do projeto e a linha do tempo estão em [../estado-atual.md](../estado-atual.md).

@@ -22,6 +22,8 @@ pub struct RecordParams {
     pub enemies: Option<vision::EnemyColor>,
     /// FOV horizontal do jogo (Valorant: 103), para a análise converter pixel em grau.
     pub fov_h: Option<f64>,
+    /// Lakaim: modo de tela do jogo no início (ver session::valorant_window_mode).
+    pub game_window_mode: Option<String>,
 }
 
 pub struct Recording {
@@ -56,7 +58,7 @@ pub fn begin(base: &Path, params: &RecordParams) -> Result<Recording> {
         schema_version: session::SCHEMA_VERSION,
         app_version: env!("CARGO_PKG_VERSION").to_string(),
         game: game.clone(),
-        created_local: format!("{:?}", SystemTime::now()),
+        created_local: session::local_timestamp(),
         unix_ns_at_start,
         qpc_at_start,
         qpc_frequency: qpc_frequency(),
@@ -67,6 +69,7 @@ pub fn begin(base: &Path, params: &RecordParams) -> Result<Recording> {
         notes: params.notes.clone(),
         enemy_color: params.enemies.map(|c| format!("{c:?}").to_lowercase()),
         fov_h: params.fov_h,
+        game_window_mode: params.game_window_mode.clone(),
     };
     manifest.save(&dir)?;
 
@@ -77,7 +80,7 @@ pub fn begin(base: &Path, params: &RecordParams) -> Result<Recording> {
     let (screen, screen_warning) = if params.screen {
         let enemies = params.enemies.map(|c| (c, dir.join("enemies.parquet")));
         match crate::screen::ScreenCapture::start(dir.join("screen.parquet"), enemies) {
-            Ok(s) => (Some(s), None),
+            Ok((s, warning)) => (Some(s), warning),
             Err(e) => (None, Some(format!("captura de tela indisponível: {e:#}"))),
         }
     } else {
@@ -94,6 +97,11 @@ impl Recording {
 
     pub fn live_screen_frames(&self) -> Option<u64> {
         self.screen.as_ref().map(|s| s.live_frames())
+    }
+
+    /// Estado ao vivo da captura de tela (None = gravação sem tela).
+    pub fn live_screen(&self) -> Option<Arc<crate::screen::ScreenLive>> {
+        self.screen.as_ref().map(|s| s.live())
     }
 
     /// Para as capturas, grava stats e copia CSVs do KovaaK's.

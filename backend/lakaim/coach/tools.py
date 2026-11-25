@@ -83,6 +83,29 @@ def list_sessions(store: Store, limit: int = 10, scenario: str | None = None) ->
     return {"sessions": rows, "note": "do mais novo para o mais velho; o id começa com a data AAAAMMDD-HHMMSS"}
 
 
+def _drop_mean(summary: Any) -> Any:
+    """O resumo sem a média: o coach fala em mediana (e p25/p75 quando precisa)."""
+    if not isinstance(summary, dict):
+        return summary
+    return {k: ({s: x for s, x in v.items() if s != "mean"} if isinstance(v, dict) else v) for k, v in summary.items()}
+
+
+def _medians_by_bin(by_distance: Any) -> Any:
+    """Por faixa de distância, só o n e as medianas (era o maior pedaço do get_session:
+    p25, p75 e média de cada medida em cada faixa, que o coach não usa)."""
+    if not isinstance(by_distance, dict):
+        return by_distance
+    out = {}
+    for b, measures in by_distance.items():
+        if not isinstance(measures, dict):
+            out[b] = measures
+            continue
+        ns = [v.get("n") for v in measures.values() if isinstance(v, dict) and v.get("n") is not None]
+        out[b] = {"n": max(ns) if ns else None,
+                  "medians": {k: (v.get("median") if isinstance(v, dict) else v) for k, v in measures.items()}}
+    return out
+
+
 def get_session(store: Store, session_id: str) -> dict:
     a = store.analysis(session_id)
     if a is None:
@@ -104,6 +127,8 @@ def get_session(store: Store, session_id: str) -> dict:
         )
     }
     keep["trainer_version"] = keep["trainer_version"] or 1
+    keep["summary"] = _drop_mean(keep.get("summary"))
+    keep["by_distance"] = _medians_by_bin(keep.get("by_distance"))
     keep["scenario_name"] = _scenario_name(a)
     if isinstance(keep.get("spec"), dict):
         keep["spec"] = {**keep["spec"], "name": keep["scenario_name"]}
@@ -181,13 +206,16 @@ def get_duels(store: Store, recording_id: str, limit: int = 30) -> dict:
         return {"error": f"gravação {recording_id} não existe ou não foi processada"}
     keep = ["t_appear_ms", "offset_yaw", "head_offset_pitch", "flick_deg", "enemy_speed_deg_s", "reaction_ms",
             "anticipated", "reach_ms", "first_shot_ms", "first_shot_on_body", "overshoot_deg", "likely_kill"]
-    rows = [{k: d.get(k) for k in keep} for d in duels["duels"][:limit]]
+    # em colunas: os nomes dos campos vão uma vez, não em cada duelo (metade dos tokens)
+    rows = [[d.get(k) for k in keep] for d in duels["duels"][:limit]]
     return _round({
         "recording_id": recording_id,
         "summary": duels["summary"],
         "dropped_hud": duels.get("dropped_hud"),
         "total": len(duels["duels"]),
+        "columns": keep,
         "duels": rows,
+        "note": "cada duelo é uma linha, com os valores na ordem de 'columns'",
     }, 2)
 
 
@@ -364,7 +392,7 @@ TOOLS: list[dict] = [
     {
         "name": "get_session",
         "description": "Todas as medidas agregadas de UMA sessão: placar, resumo (mediana, p25, p75, n), taxas, "
-        "medidas por distância do alvo, qualidade da captura e a sensibilidade usada.",
+        "medianas por distância do alvo, qualidade da captura e a sensibilidade usada.",
         "input_schema": _schema({"session_id": {"type": "string"}}, ["session_id"]),
     },
     {
