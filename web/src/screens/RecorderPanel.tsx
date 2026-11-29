@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   generateScenario,
   olderThan,
@@ -104,36 +104,63 @@ function Install({ outdated }: { outdated?: string }) {
   );
 }
 
+// A build (upload → duels → scenario) outlives the panel: switching tabs or
+// starting a scenario unmounts it, and the requests keep running. So the state of
+// each build lives here, per local session, and the row reads it back on return
+// (and can't start a second build meanwhile, which would upload the recording
+// again and save a duplicate scenario).
+interface Build {
+  focus: string;
+  step: string | null;
+  error: string | null;
+  result: ProcessResult | null;
+  spec: ScenarioSpec | null;
+}
+const IDLE: Build = { focus: "todos", step: null, error: null, result: null, spec: null };
+const builds = new Map<string, Build>();
+const buildListeners = new Set<() => void>();
+
+function setBuild(name: string, patch: Partial<Build>) {
+  builds.set(name, { ...(builds.get(name) ?? IDLE), ...patch });
+  buildListeners.forEach((l) => l());
+}
+
+function subscribeBuilds(l: () => void) {
+  buildListeners.add(l);
+  return () => {
+    buildListeners.delete(l);
+  };
+}
+
+function useBuild(name: string): Build {
+  return useSyncExternalStore(subscribeBuilds, () => builds.get(name) ?? IDLE);
+}
+
 function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec): void }) {
-  const [focus, setFocus] = useState("todos");
-  const [step, setStep] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ProcessResult | null>(null);
-  const [spec, setSpec] = useState<ScenarioSpec | null>(null);
+  const { focus, step, error, result, spec } = useBuild(s.name);
+  const set = (patch: Partial<Build>) => setBuild(s.name, patch);
+  const setFocus = (focus: string) => set({ focus });
   const kb = s.files.reduce((a, f) => a + f.bytes, 0) / 1024;
   const hasEnemies = s.files.some((f) => f.name === "enemies.parquet");
 
   async function run() {
-    setError(null);
-    setSpec(null);
-    setResult(null);
+    if (builds.get(s.name)?.step) return; // already building (e.g. started before a tab switch)
+    const chosen = focus;
+    set({ error: null, spec: null, result: null, step: "uploading the recording…" });
     try {
-      setStep("uploading the recording…");
-      const id = await uploadSession(s, setStep);
-      setStep("finding the duels…");
+      const id = await uploadSession(s, (step) => set({ step }));
+      set({ step: "finding the duels…" });
       const r = await processRecording(id);
-      setResult(r);
+      set({ result: r });
       if (r.summary.duels < MIN_DUELS) {
         // without enough duels there's no scenario: the explanation (r.problems) is already on screen
-        setStep(null);
+        set({ step: null });
         return;
       }
-      setStep("building the scenario…");
-      setSpec(await generateScenario(id, focus));
-      setStep(null);
+      set({ step: "building the scenario…" });
+      set({ spec: await generateScenario(id, chosen), step: null });
     } catch (e) {
-      setError((e as Error).message);
-      setStep(null);
+      set({ error: (e as Error).message, step: null });
     }
   }
 
@@ -147,7 +174,7 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
         </span>
       </div>
       <div className="rec-actions">
-        <select value={focus} onChange={(e) => setFocus(e.target.value)} aria-label="Scenario focus">
+        <select value={focus} disabled={!!step} onChange={(e) => setFocus(e.target.value)} aria-label="Scenario focus">
           {FOCUS.map((f) => (
             <option key={f.id} value={f.id}>
               {f.label}
