@@ -48,6 +48,11 @@ impl EnemyColor {
     #[inline]
     pub fn matches(self, r: u8, g: u8, b: u8) -> bool {
         let (h0, h1, smin, vmin) = self.hsv_gate();
+        // quick reject before the float math: most of a frame is too dark or too gray
+        let (mx, mn) = (r.max(g).max(b) as f32, r.min(g).min(b) as f32);
+        if mx < vmin * 255.0 || mx - mn < smin * mx {
+            return false;
+        }
         match hsv(r, g, b) {
             Some((h, s, v)) if v >= vmin && s >= smin => {
                 if h0 > h1 {
@@ -134,8 +139,12 @@ pub struct DetectParams {
     pub color: EnemyColor,
     /// central fraction of the screen that is scanned (duels happen near the crosshair)
     pub roi: f32,
-    /// sampling stride in pixels
+    /// sampling stride between rows, in pixels
     pub stride: usize,
+    /// sampling stride along a row. 1: a far enemy's outline is ~1 px thick, and a
+    /// vertical 1 px line on a fixed 3 px grid is either always or never sampled
+    /// (2 times in 3, never): the Nov 29 labeled match lost most far enemies that way.
+    pub stride_x: usize,
     /// cell side in pixels (a multiple of the stride)
     pub cell: usize,
     /// color samples needed for the cell to count
@@ -148,7 +157,7 @@ pub struct DetectParams {
 
 impl Default for DetectParams {
     fn default() -> Self {
-        Self { color: EnemyColor::Red, roi: 0.8, stride: 3, cell: 9, min_hits: 2, min_cells: 4, bridge: 1 }
+        Self { color: EnemyColor::Red, roi: 0.8, stride: 3, stride_x: 1, cell: 9, min_hits: 3, min_cells: 4, bridge: 1 }
     }
 }
 
@@ -199,7 +208,7 @@ impl Detector {
                 if p.color.matches(frame[i + 2], frame[i + 1], frame[i]) {
                     self.grid[gy * gw + x / p.cell] += 1;
                 }
-                x += p.stride;
+                x += p.stride_x;
             }
             y += p.stride;
         }
@@ -318,6 +327,35 @@ mod tests {
         assert!((b.cy - ecy).abs() < 12.0, "cy {}", b.cy);
         assert!((b.h - 110.0).abs() < 20.0, "h {}", b.h);
         assert!((b.top - (420.0 - 540.0)).abs() < 10.0, "top {}", b.top);
+    }
+
+    /// a far enemy: a 1 px outline, at every alignment with the sampling grid
+    #[test]
+    fn a_far_enemy_with_a_thin_outline_is_found_at_any_alignment() {
+        for off in 0..3 {
+            let mut f = frame();
+            let (x0, y0, w, h) = (1000 + off, 500 + off, 30, 66);
+            for y in y0..y0 + h {
+                for x in x0..x0 + w {
+                    if x == x0 || x == x0 + w - 1 || y == y0 || y == y0 + h - 1 {
+                        let i = (y * W + x) * 4;
+                        f[i] = RED.2;
+                        f[i + 1] = RED.1;
+                        f[i + 2] = RED.0;
+                    }
+                }
+            }
+            // the 1 px top and bottom edges fall between sampled rows, so the two sides
+            // can come out as two boxes; the analysis joins them (recording._merge_pieces)
+            let boxes = run(&f, EnemyColor::Red);
+            assert!(!boxes.is_empty() && boxes.len() <= 2, "offset {off}: {boxes:?}");
+            for b in &boxes {
+                assert!((b.h - 66.0).abs() < 20.0, "offset {off}: h {}", b.h);
+            }
+            let left = boxes.iter().map(|b| b.cx - b.w / 2.0).fold(f32::MAX, f32::min);
+            let right = boxes.iter().map(|b| b.cx + b.w / 2.0).fold(f32::MIN, f32::max);
+            assert!(right - left >= 25.0, "offset {off}: both sides {boxes:?}");
+        }
     }
 
     #[test]

@@ -10,7 +10,8 @@ export const RECORDER = "http://127.0.0.1:47800";
 /** the .exe served by the site itself (the Dockerfile builds it from source; the repo is private) */
 export const RECORDER_DOWNLOAD = "/download/lakaim-recorder.exe";
 /** from this version on, the recorder reopens screen capture when Windows drops it */
-export const RECORDER_MIN_VERSION = "0.3.0";
+/** 0.3.0 keeps the screen in fullscreen; 0.3.2 sees far enemies (thin outlines) and saves debug frames */
+export const RECORDER_MIN_VERSION = "0.3.2";
 
 export function olderThan(version: string | undefined, ref: string): boolean {
   const a = (version ?? "0").split(".").map((x) => parseInt(x, 10) || 0);

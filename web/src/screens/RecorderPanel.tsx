@@ -71,8 +71,8 @@ function Install({ outdated }: { outdated?: string }) {
     <div className="rec-install">
       {outdated ? (
         <p className="warn">
-          This recorder is version {outdated}, which loses the screen when Valorant goes fullscreen (that's what left the
-          first match with no duels). Download {RECORDER_MIN_VERSION} and run it instead.
+          This recorder is version {outdated}. Download {RECORDER_MIN_VERSION} and run it instead: it sees far enemies
+          (their outline is only 1 px thick, and older versions missed most of them) and can save debug frames.
         </p>
       ) : (
         <p className="muted">
@@ -207,7 +207,7 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
       {error && <p className="error small">{error}</p>}
       {result && (
         <p className="muted small">
-          {result.summary.duels} duels · reaction {fmt(result.summary.reaction_ms, 0, " ms")} · flick{" "}
+          {result.summary.duels} duels (enemies you reacted to) · reaction {fmt(result.summary.reaction_ms, 0, " ms")} · flick{" "}
           {fmt(result.summary.flick_deg, 1, "°")} · head {fmt(result.summary.head_offset_pitch, 1, "°")} from crosshair · first shot on
           body {fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")}
           {result.quality?.recording_s !== undefined && (

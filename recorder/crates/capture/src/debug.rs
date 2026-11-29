@@ -7,6 +7,9 @@
 //! - magenta: pixels that pass the outline color gate (any pixel of the 3×3 block);
 //! - green: the boxes the detector reported (what becomes enemies.parquet);
 //! - gray: the scanned area (ROI); outside it nothing is detected.
+//!
+//! Each file is named by the frame's QPC timestamp (`<ts_qpc>.png`), the clock of
+//! enemies.parquet, so an image lines up exactly with its boxes.
 
 use anyhow::Result;
 use std::path::Path;

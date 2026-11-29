@@ -546,7 +546,6 @@ fn capture_loop(
         },
         _ => None,
     };
-    let loop_t0 = Instant::now();
     let mut debug_next = Instant::now();
     let debug_roi = vision::DetectParams::default().roi;
 
@@ -687,7 +686,8 @@ fn capture_loop(
                         if Instant::now() >= debug_next {
                             debug_next = Instant::now() + Duration::from_millis(crate::debug::EVERY_MS);
                             let frame = std::slice::from_raw_parts(mapped.pData as *const u8, pitch * h);
-                            let path = dir.join(format!("{:07}.png", loop_t0.elapsed().as_millis()));
+                            // named by the frame's QPC timestamp, the same clock as the boxes
+                            let path = dir.join(format!("{ts}.png"));
                             if let Err(e) = crate::debug::write_png(&path, frame, pitch, w, h, *color, debug_roi, &ew.boxes) {
                                 eprintln!("[screen] debug frame: {e:#}");
                             }
