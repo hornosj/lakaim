@@ -1,6 +1,6 @@
 # 0011 — KovaaK's maps run on the site by approximation, and the coach creates variations as recipes
 
-Date: 2026-11-25 · Status: accepted; the approximation is now only the fallback for maps without a .sce ([ADR 0014](0014-kovaaks-maps-from-their-sce.md))
+Date: 2026-11-25 · Status: accepted; the approximation is now only the fallback for maps without a .sce ([ADR 0015](0015-kovaaks-maps-from-their-sce.md))
 
 ## Context
 
