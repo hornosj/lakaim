@@ -486,7 +486,7 @@ label.check {
 }
 
 .stair .mk {
-  stroke: var(--panel); /* anel de 2px da superfície separando marcadores */
+  stroke: var(--panel); /* 2px surface-colored ring separating markers */
   stroke-width: 2;
 }
 
@@ -511,7 +511,7 @@ label.check {
   fill: var(--text);
   font-size: 12px;
   font-weight: 600;
-  /* halo da superfície: o rótulo fica legível por cima dos marcadores */
+  /* surface-colored halo: the label stays readable on top of markers */
   stroke: var(--panel);
   stroke-width: 5px;
   stroke-linejoin: round;
@@ -644,7 +644,7 @@ label.check {
   }
 }
 
-/* ------------------------------------------------------------ gamificação */
+/* ------------------------------------------------------------ gamification */
 
 .primary:disabled,
 .chip:disabled {
@@ -1133,7 +1133,7 @@ label.check {
   margin: 8px 0 18px;
 }
 
-/* ------------------------------------------------------------ controles */
+/* ------------------------------------------------------------ controls */
 
 .binds {
   display: grid;
@@ -1172,7 +1172,7 @@ label.check {
   margin-top: 8px;
 }
 
-/* ------------------------------------------------ pacote do KovaaK's */
+/* ------------------------------------------------ KovaaK's pack */
 
 .ok {
   color: var(--ok);
@@ -1265,7 +1265,7 @@ label.check {
   width: 76px;
   height: 56px;
   object-fit: contain;
-  /* xadrez discreto: mira clara e mira escura aparecem nos dois */
+  /* subtle checkerboard: light and dark crosshairs both show on it */
   background: repeating-conic-gradient(#2a3242 0% 25%, #1a202c 0% 50%) 50% / 12px 12px;
   border-radius: 6px;
 }
@@ -1284,7 +1284,7 @@ label.check {
   padding: 4px 10px;
 }
 
-/* ---------------------------------------------- mapas do KovaaK's */
+/* ---------------------------------------------- KovaaK's maps */
 
 .maps-filters {
   display: grid;

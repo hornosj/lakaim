@@ -1,11 +1,11 @@
-// O contrato da sessão entre o navegador e a análise Python (schema 1).
-// Tempos em ms, relativos ao início da sessão. Ângulos em graus.
-// Mundo: câmera na origem, parede em z = WALL_Z, x à direita, y para cima.
+// The session contract between the browser and the Python analysis (schema 1).
+// Times in ms, relative to the session start. Angles in degrees.
+// World: camera at the origin, wall at z = WALL_Z, x to the right, y up.
 
 import type { ScenarioSpec } from "./catalog";
 
-// "flick" e "tracking" são o diagnóstico do Lakaim; o resto é "<família>-<nível>"
-// do catálogo (catalog.ts), com a especificação inteira em `spec` na sessão.
+// "flick" and "tracking" are Lakaim's diagnostic; everything else is "<family>-<tier>"
+// from the catalog (catalog.ts), with the full specification in the session's `spec`.
 export type ScenarioId = string;
 
 export type GameSens = "valorant" | "cs2" | "overwatch" | "cm360";
@@ -13,9 +13,9 @@ export type GameSens = "valorant" | "cs2" | "overwatch" | "cm360";
 export interface Settings {
   dpi: number;
   game: GameSens;
-  sens: number; // sens do jogo, ou cm/360 quando game = "cm360"
+  sens: number; // in-game sens, or cm/360 when game = "cm360"
   degPerCount: number;
-  fovH: number; // FOV horizontal em graus
+  fovH: number; // horizontal FOV in degrees
 }
 
 export interface TargetRecord {
@@ -23,19 +23,19 @@ export interface TargetRecord {
   spawn_ms: number;
   end_ms: number | null;
   killed: boolean;
-  x: number; // posição na parede (flick: fixa; tracking: posição no spawn)
+  x: number; // position on the wall (flick: fixed; tracking: position at spawn)
   y: number;
   z: number;
-  r: number; // raio da esfera
+  r: number; // sphere radius
 }
 
-// Versão do trainer que gravou a sessão. 2 = flick com spawn sorteado a partir
-// da mira (antes, num retângulo fixo, previsível). 3 = catálogo paramétrico.
+// Version of the trainer that recorded the session. 2 = flick with spawns drawn
+// relative to the crosshair (before: a fixed, predictable rectangle). 3 = parametric catalog.
 export const TRAINER_VERSION = 3;
 
 export interface SessionPayload {
   schema: 1;
-  // por que a sessão foi jogada (avaliação, lição ou prova da trilha, livre)
+  // why the session was played (placement, lesson, path test ("prova"), free play ("livre"))
   context?: { kind: "placement" | "lesson" | "prova" | "livre"; unit?: string };
   trainer_version: number;
   scenario: ScenarioId;
@@ -58,14 +58,14 @@ export interface SessionPayload {
     device_pixel_ratio: number;
     frames: number;
   };
-  // [t_ms, dx, dy] em counts do mouse
+  // [t_ms, dx, dy] in mouse counts
   mouse: [number, number, number][];
-  // [t_ms, "down" | "up", id do alvo atingido ou -1]
+  // [t_ms, "down" | "up", id of the target hit or -1]
   clicks: [number, "down" | "up", number][];
   targets: TargetRecord[];
-  // tracking: [t_ms, id, x, y] por quadro
+  // tracking: [t_ms, id, x, y] per frame
   target_path: [number, number, number, number][];
-  // adaptativo: um teste por alvo, [t_ms, valor do parâmetro, 1 sucesso | 0 fracasso]
+  // adaptive: one trial per target, [t_ms, parameter value, 1 success | 0 failure]
   adaptive_trace: [number, number, number][];
 }
 

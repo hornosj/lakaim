@@ -1,15 +1,15 @@
-// O gravador do Lakaim (recorder/, `lakaim-recorder.exe`) roda no PC do jogador
-// e ouve em http://127.0.0.1:47800. O site conversa com ele direto: gravar,
-// parar, listar e baixar a gravação. Depois o site sobe os arquivos para o
-// servidor (que repassa ao Sprite), processa e gera o cenário.
+// The Lakaim recorder (recorder/, `lakaim-recorder.exe`) runs on the player's PC
+// and listens on http://127.0.0.1:47800. The site talks to it directly: record,
+// stop, list and download the recording. Then the site uploads the files to the
+// server (which hands them to the Sprite), processes them and builds the scenario.
 
 import type { ScenarioSpec } from "./trainer/catalog";
 import { apiFetch } from "./api";
 
 export const RECORDER = "http://127.0.0.1:47800";
-/** o .exe servido pelo próprio site (o Dockerfile compila do código; o repositório é privado) */
+/** the .exe served by the site itself (the Dockerfile builds it from source; the repo is private) */
 export const RECORDER_DOWNLOAD = "/download/lakaim-recorder.exe";
-/** a partir desta versão o gravador reabre a captura de tela quando o Windows a derruba */
+/** from this version on, the recorder reopens screen capture when Windows drops it */
 export const RECORDER_MIN_VERSION = "0.3.0";
 
 export function olderThan(version: string | undefined, ref: string): boolean {
@@ -29,7 +29,7 @@ export interface RecorderStatus {
   mouse_events?: number;
   screen_frames?: number | null;
   screen_warning?: string | null;
-  /** gravador 0.3.0+: a saúde da captura de tela, ao vivo */
+  /** recorder 0.3.0+: live health of the screen capture */
   screen?: {
     capturing: boolean;
     frames: number;
@@ -40,7 +40,7 @@ export interface RecorderStatus {
     last_error: string | null;
   } | null;
   enemy_color?: string | null;
-  /** gravador 0.3.0+: o modo de tela do Valorant, lido das configurações locais dele */
+  /** recorder 0.3.0+: Valorant's display mode, read from its local settings */
   valorant_window_mode?: "fullscreen" | "borderless" | "windowed" | null;
 }
 
@@ -54,7 +54,7 @@ export interface LocalSession {
 
 async function local<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${RECORDER}${path}`, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
-  if (!res.ok) throw new Error((await res.json().catch(() => ({ error: res.statusText }))).error ?? `gravador: ${res.status}`);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({ error: res.statusText }))).error ?? `recorder: ${res.status}`);
   return res.json();
 }
 
@@ -95,36 +95,36 @@ export interface ProcessResult {
   candidates: number;
   boxes?: number;
   dropped_shape?: number;
-  /** por que a partida deu poucos (ou nenhum) duelos, do mais grave para o menos */
+  /** why the match yielded few (or no) duels, most serious first */
   problems?: Problem[];
   quality?: { screen_s?: number; recording_s?: number; screen_coverage?: number };
 }
 
-/** baixa a gravação do gravador local e sobe para o servidor, arquivo a arquivo */
+/** downloads the recording from the local recorder and uploads it to the server, file by file */
 export async function uploadSession(s: LocalSession, onStep: (msg: string) => void): Promise<string> {
   const created = await apiFetch("/api/recordings", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: s.name, game: s.game, local_session: s.name }),
   });
-  if (!created.ok) throw new Error(`o servidor recusou a gravação (${created.status})`);
+  if (!created.ok) throw new Error(`the server rejected the recording (${created.status})`);
   const { id } = await created.json();
   for (const f of FILES) {
     if (!s.files.some((x) => x.name === f)) continue;
-    onStep(`enviando ${f}…`);
+    onStep(`uploading ${f}…`);
     const blob = await fetch(`${RECORDER}/sessions/${encodeURIComponent(s.name)}/${f}`).then((r) => {
-      if (!r.ok) throw new Error(`o gravador não entregou ${f}`);
+      if (!r.ok) throw new Error(`the recorder didn't return ${f}`);
       return r.arrayBuffer();
     });
     const put = await apiFetch(`/api/recordings/${id}/files/${f}`, { method: "PUT", body: blob });
-    if (!put.ok) throw new Error(`o servidor recusou ${f} (${put.status})`);
+    if (!put.ok) throw new Error(`the server rejected ${f} (${put.status})`);
   }
   return id;
 }
 
 export async function processRecording(id: string): Promise<ProcessResult> {
   const r = await apiFetch(`/api/recordings/${id}/process`, { method: "POST" });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `falha ao processar (${r.status})`);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `processing failed (${r.status})`);
   return r.json();
 }
 
@@ -134,7 +134,7 @@ export async function generateScenario(id: string, focus: string): Promise<Scena
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ focus }),
   });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `falha ao gerar (${r.status})`);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `generation failed (${r.status})`);
   return r.json();
 }
 

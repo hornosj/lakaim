@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
-// Markdown mínimo do coach (parágrafos, **negrito**, listas com "-" e "1.").
-// Vira elementos React: o texto do modelo nunca entra como HTML.
+// The coach's minimal Markdown (paragraphs, **bold**, "-" and "1." lists).
+// It becomes React elements: the model's text never goes in as HTML.
 
 function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>

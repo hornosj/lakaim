@@ -1,67 +1,67 @@
-// O catálogo de cenários do Lakaim: um por categoria do benchmark Voltaic S5
-// do KovaaK's (Clicking, Tracking e Switching, cada um com três categorias).
-// Os NOMES são os exatos do KovaaK's (ex.: "VT Pasu Novice S5"); os parâmetros
-// são do motor do Lakaim, que roda no navegador. O id interno (família-nível,
-// ex.: "faisca-novato") não muda: as sessões e a régua guardam por ele.
+// Lakaim's scenario catalog: one per category of KovaaK's Voltaic S5 benchmark
+// (Clicking, Tracking and Switching, each with three subcategories).
+// The NAMES are KovaaK's exact names (e.g. "VT Pasu Novice S5"); the parameters
+// belong to Lakaim's engine, which runs in the browser. The internal id
+// (family-tier, e.g. "faisca-novato") never changes: sessions and the ruler key on it.
 
 import type { StaircaseConfig } from "./staircase";
 
 export type Category = "clicking" | "tracking" | "switching" | "diagnostico";
 export type Tier = "novato" | "intermediario" | "avancado";
 
-// Modo adaptativo: uma escada ajusta UM parâmetro, alvo a alvo. Cada alvo é um
-// teste: sucesso = abatido sem nenhum tiro errado e em até trialTimeoutMs.
+// Adaptive mode: a staircase tunes ONE parameter, target by target. Each target is
+// a trial: success = killed with no missed shot and within trialTimeoutMs.
 export interface AdaptiveSpec extends StaircaseConfig {
   trialTimeoutMs: number;
 }
 
-// Como o alvo se move (no espaço angular: graus de yaw e pitch).
+// How the target moves (in angular space: degrees of yaw and pitch).
 export type Motion =
   | { kind: "static" }
-  // vaivém horizontal; inverte a cada [minMs, maxMs] ou na borda; bob vertical opcional
+  // horizontal back-and-forth; flips every [minMs, maxMs] or at the edge; optional vertical bob
   | { kind: "strafe"; speed: number; minMs: number; maxMs: number; bob: number }
-  // velocidade constante numa direção, quicando nas bordas (previsível)
+  // constant velocity in one direction, bouncing off the edges (predictable)
   | { kind: "linear"; speed: number }
-  // direção que gira aos poucos: curvas suaves
+  // direction that turns gradually: smooth curves
   | { kind: "smooth"; speed: number; turn: number }
-  // direção que muda de repente a cada [minMs, maxMs]
+  // direction that changes abruptly every [minMs, maxMs]
   | { kind: "erratic"; speed: number; minMs: number; maxMs: number };
 
-// clicar mata; segurar mede o tempo na mira; segurar tira vida até matar
+// click kills; track measures time on target; hold-kill drains health while held until the target dies
 export type Interaction = "click" | "track" | "hold-kill";
 
 export interface ScenarioSpec {
-  id: string; // família-nível, ex.: "faisca-novato"
+  id: string; // family-tier, e.g. "faisca-novato"
   family: string;
   name: string;
   category: Category;
   subcategory: string;
   tier: Tier | "adaptativo" | "gerado" | "kovaaks";
   adaptive: AdaptiveSpec | null;
-  // cenário GERADO dos duelos de uma partida: os alvos nascem nesses ângulos
-  // relativos à mira (graus: +yaw direita, +pitch cima), com um pouco de variação
+  // scenario GENERATED from a match's duels: targets spawn at these angles
+  // relative to the crosshair (degrees: +yaw right, +pitch up), with a bit of jitter
   spawn?: { kind: "offsets"; offsets: [number, number][]; jitterDeg: number };
   source?: { recordings: string[]; duels: number; focus: string; focus_duels: number; rules: string[]; created_at: string };
-  // mapa do KovaaK's (das playlists do jogador) rodando no motor do Lakaim: uma
-  // APROXIMAÇÃO pela classificação do mapa, com as regras escritas (kvkMaps.ts)
+  // a KovaaK's map (from the player's playlists) running on Lakaim's engine: an
+  // APPROXIMATION from the map's classification, with the rules written out (kvkMaps.ts)
   origin?: { kind: "kovaaks"; map: string; mapId: string; rules: string[]; variant?: string };
   durationMs: number;
   interaction: Interaction;
-  targets: number; // quantos ao mesmo tempo
-  radiusDeg: number; // raio angular do alvo
-  hpMs: number; // hold-kill: tempo na mira segurando até o alvo morrer
-  // área do sorteio e das bordas, em graus a partir do centro da parede
+  targets: number; // how many at once
+  radiusDeg: number; // angular radius of the target
+  hpMs: number; // hold-kill: time on target while holding until the target dies
+  // spawn area and edges, in degrees from the center of the wall
   box: { yaw: number; pitch: number };
-  minSpawnSepDeg: number; // distância mínima entre alvos (e da mira) no sorteio
+  minSpawnSepDeg: number; // minimum spawn distance between targets (and from the crosshair)
   motion: Motion;
-  voltaic: string[]; // cenários do benchmark que treinam a mesma habilidade
+  voltaic: string[]; // benchmark scenarios that train the same skill
   blurb: string;
 }
 
 interface Family {
   family: string;
-  name: string; // o cenário do KovaaK's, sem o nível (ex.: "VT Pasu")
-  kvk: Record<Tier, string>; // o nome exato no KovaaK's em cada nível
+  name: string; // the KovaaK's scenario without the tier (e.g. "VT Pasu")
+  kvk: Record<Tier, string>; // the exact KovaaK's name at each tier
   category: Exclude<Category, "diagnostico">;
   subcategory: string;
   interaction: Interaction;
@@ -71,7 +71,7 @@ interface Family {
   voltaic: string[];
   blurb: string;
   tiers: Record<Tier, { radiusDeg: number; hpMs?: number; motion: Motion }>;
-  // o modo adaptativo parte do nível intermediário e adapta `adaptive.param`
+  // adaptive mode starts from the intermediate tier and adapts `adaptive.param`
   adaptive?: AdaptiveSpec;
 }
 
@@ -88,7 +88,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 30, pitch: 10 },
     minSpawnSepDeg: 8,
     voltaic: ["VT Pasu", "VT Popcorn"],
-    blurb: "Um alvo que faz strafe e muda de lado. Clique enquanto ele se move.",
+    blurb: "One target that strafes and switches sides. Click it while it moves.",
     tiers: {
       novato: { radiusDeg: 1.8, motion: { kind: "strafe", speed: 22, minMs: 500, maxMs: 1300, bob: 1.5 } },
       intermediario: { radiusDeg: 1.4, motion: { kind: "strafe", speed: 36, minMs: 400, maxMs: 1100, bob: 2 } },
@@ -118,7 +118,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 24, pitch: 12 },
     minSpawnSepDeg: 6,
     voltaic: ["VT 1w4ts", "VT ww5t"],
-    blurb: "Três alvos parados na parede. Clique rápido e preciso; cada abate nasce outro.",
+    blurb: "Three static targets on the wall. Click fast and precise; every kill spawns a new one.",
     tiers: {
       novato: { radiusDeg: 1.6, motion: { kind: "static" } },
       intermediario: { radiusDeg: 1.15, motion: { kind: "static" } },
@@ -136,7 +136,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 32, pitch: 12 },
     minSpawnSepDeg: 8,
     voltaic: ["VT Frogtagon", "VT Floating Heads"],
-    blurb: "Dois alvos em linha reta, quicando nas bordas. Leia a trajetória e clique na frente.",
+    blurb: "Two targets moving in straight lines, bouncing off the edges. Read the path and click ahead of it.",
     tiers: {
       novato: { radiusDeg: 1.6, motion: { kind: "linear", speed: 18 } },
       intermediario: { radiusDeg: 1.2, motion: { kind: "linear", speed: 30 } },
@@ -155,7 +155,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 22, pitch: 10 },
     minSpawnSepDeg: 0,
     voltaic: ["VT PGT", "VT Snake Track"],
-    blurb: "Um alvo pequeno em curvas suaves. Segure o clique e não saia de cima dele.",
+    blurb: "One small target on smooth curves. Hold the click and stay on it.",
     tiers: {
       novato: { radiusDeg: 0.95, motion: { kind: "smooth", speed: 14, turn: 90 } },
       intermediario: { radiusDeg: 0.72, motion: { kind: "smooth", speed: 20, turn: 120 } },
@@ -173,7 +173,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 30, pitch: 12 },
     minSpawnSepDeg: 0,
     voltaic: ["VT Aether", "VT Ground"],
-    blurb: "Um alvo que muda de direção de repente. Reaja e realinhe rápido.",
+    blurb: "One target that changes direction abruptly. React and realign fast.",
     tiers: {
       novato: { radiusDeg: 1.9, motion: { kind: "erratic", speed: 32, minMs: 450, maxMs: 1100 } },
       intermediario: { radiusDeg: 1.55, motion: { kind: "erratic", speed: 46, minMs: 300, maxMs: 850 } },
@@ -191,7 +191,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 50, pitch: 18 },
     minSpawnSepDeg: 0,
     voltaic: ["VT Raw Control", "VT Controlsphere"],
-    blurb: "Um alvo grande que percorre a parede inteira. Controle de braço, sem perder o ritmo.",
+    blurb: "One large target that sweeps the whole wall. Arm control without losing rhythm.",
     tiers: {
       novato: { radiusDeg: 2.5, motion: { kind: "smooth", speed: 40, turn: 70 } },
       intermediario: { radiusDeg: 2.05, motion: { kind: "smooth", speed: 58, turn: 95 } },
@@ -210,7 +210,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 34, pitch: 13 },
     minSpawnSepDeg: 8,
     voltaic: ["VT DotTS", "VT EddieTS"],
-    blurb: "Três alvos parados que morrem com a mira em cima segurando. Troque de alvo sem parar.",
+    blurb: "Three static targets that die while you hold the crosshair on them. Keep switching without pause.",
     tiers: {
       novato: { radiusDeg: 1.45, hpMs: 260, motion: { kind: "static" } },
       intermediario: { radiusDeg: 1.1, hpMs: 300, motion: { kind: "static" } },
@@ -228,7 +228,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 32, pitch: 12 },
     minSpawnSepDeg: 8,
     voltaic: ["VT FlyTS", "VT DriftTS"],
-    blurb: "Três alvos fugindo em zigue-zague. Pegue, segure até morrer e passe ao próximo.",
+    blurb: "Three targets zigzagging away. Catch one, hold until it dies and move to the next.",
     tiers: {
       novato: { radiusDeg: 1.65, hpMs: 420, motion: { kind: "erratic", speed: 22, minMs: 450, maxMs: 1100 } },
       intermediario: { radiusDeg: 1.3, hpMs: 500, motion: { kind: "erratic", speed: 34, minMs: 320, maxMs: 900 } },
@@ -246,7 +246,7 @@ const FAMILIES: Family[] = [
     box: { yaw: 40, pitch: 15 },
     minSpawnSepDeg: 8,
     voltaic: ["VT Penta Bounce", "VT ControlTS"],
-    blurb: "Três alvos quicando em linha reta. Trajetória previsível: estabilidade ao segurar e trocar.",
+    blurb: "Three targets bouncing in straight lines. Predictable paths: stay steady while holding and switching.",
     tiers: {
       novato: { radiusDeg: 1.55, hpMs: 460, motion: { kind: "linear", speed: 20 } },
       intermediario: { radiusDeg: 1.25, hpMs: 540, motion: { kind: "linear", speed: 29 } },
@@ -262,7 +262,7 @@ export const TIERS: { id: Tier; label: string; voltaic: string }[] = [
 ];
 
 export const CATEGORIES: { id: Category; label: string }[] = [
-  { id: "diagnostico", label: "Diagnóstico do Lakaim" },
+  { id: "diagnostico", label: "Lakaim Diagnostic" },
   { id: "clicking", label: "Clicking" },
   { id: "tracking", label: "Tracking" },
   { id: "switching", label: "Switching" },
@@ -272,8 +272,8 @@ export const SCENARIO_DURATION_MS = 60000;
 
 export function buildSpec(family: string, tier: Tier | "adaptativo"): ScenarioSpec {
   const f = FAMILIES.find((x) => x.family === family);
-  if (!f) throw new Error(`família desconhecida: ${family}`);
-  if (tier === "adaptativo" && !f.adaptive) throw new Error(`${family} não tem modo adaptativo`);
+  if (!f) throw new Error(`unknown family: ${family}`);
+  if (tier === "adaptativo" && !f.adaptive) throw new Error(`${family} has no adaptive mode`);
   const t = f.tiers[tier === "adaptativo" ? "intermediario" : tier];
   return {
     id: `${f.family}-${tier}`,
@@ -304,8 +304,8 @@ export function familiesOf(category: Category): Family[] {
   return FAMILIES.filter((f) => f.category === category);
 }
 
-/** O nome do KovaaK's pelo id ("grade-intermediario" -> "VT 1w3ts Intermediate S5"),
- *  também para sessões gravadas antes dos nomes novos (que guardaram "Grade Intermediário"). */
+/** The KovaaK's name from the id ("grade-intermediario" -> "VT 1w3ts Intermediate S5"),
+ *  also for sessions recorded before the new names (which stored "Grade Intermediário"). */
 export function catalogName(id: string | null | undefined): string | null {
   const cut = (id ?? "").lastIndexOf("-");
   if (cut < 0) return null;

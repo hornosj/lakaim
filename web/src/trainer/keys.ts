@@ -1,6 +1,6 @@
-// Controles: cada ação aceita DUAS teclas ou botões (ex.: atirar no clique
-// esquerdo e no Ctrl, para segurar o tracking sem cansar o dedo).
-// Um bind é "Mouse<n>" (n = MouseEvent.button) ou o KeyboardEvent.code.
+// Controls: each action accepts TWO keys or buttons (e.g. fire on left click
+// and on Ctrl, to hold tracking without tiring your finger).
+// A bind is "Mouse<n>" (n = MouseEvent.button) or the KeyboardEvent.code.
 
 export type Bind = string;
 export type Action = "fire" | "restart";
@@ -8,7 +8,7 @@ export type Action = "fire" | "restart";
 export interface Controls {
   fire: [Bind | null, Bind | null];
   restart: [Bind | null, Bind | null];
-  fullscreen: boolean; // tela cheia automática ao abrir um cenário
+  fullscreen: boolean; // automatic fullscreen when a scenario opens
 }
 
 export const DEFAULT_CONTROLS: Controls = {
@@ -18,26 +18,26 @@ export const DEFAULT_CONTROLS: Controls = {
 };
 
 export const ACTIONS: { id: Action; label: string; hint: string }[] = [
-  { id: "fire", label: "Atirar / segurar", hint: "clique nos cenários de clicking; segurar no tracking e no switching" },
-  { id: "restart", label: "Recomeçar o cenário", hint: "joga de novo do zero (a sessão em andamento é descartada)" },
+  { id: "fire", label: "Fire / hold", hint: "click in clicking scenarios; hold in tracking and switching" },
+  { id: "restart", label: "Restart scenario", hint: "start over from scratch (the session in progress is discarded)" },
 ];
 
 const MOUSE: Record<string, string> = {
-  Mouse0: "Clique esquerdo",
-  Mouse1: "Botão do meio",
-  Mouse2: "Clique direito",
-  Mouse3: "Lateral (voltar)",
-  Mouse4: "Lateral (avançar)",
+  Mouse0: "Left click",
+  Mouse1: "Middle button",
+  Mouse2: "Right click",
+  Mouse3: "Side (back)",
+  Mouse4: "Side (forward)",
 };
 
 const KEYS: Record<string, string> = {
-  ControlLeft: "Ctrl esquerdo",
-  ControlRight: "Ctrl direito",
-  ShiftLeft: "Shift esquerdo",
-  ShiftRight: "Shift direito",
-  AltLeft: "Alt esquerdo",
-  AltRight: "Alt direito",
-  Space: "Espaço",
+  ControlLeft: "Left Ctrl",
+  ControlRight: "Right Ctrl",
+  ShiftLeft: "Left Shift",
+  ShiftRight: "Right Shift",
+  AltLeft: "Left Alt",
+  AltRight: "Right Alt",
+  Space: "Space",
   Tab: "Tab",
   CapsLock: "Caps Lock",
   Enter: "Enter",
@@ -45,7 +45,7 @@ const KEYS: Record<string, string> = {
   Control: "Ctrl",
   Shift: "Shift",
   Alt: "Alt",
-  " ": "Espaço",
+  " ": "Space",
 };
 
 export function bindLabel(b: Bind | null): string {
@@ -60,7 +60,7 @@ export function bindLabel(b: Bind | null): string {
 
 export const mouseBind = (button: number): Bind => `Mouse${button}`;
 
-/** Tecla -> bind: o `code` (posição física); sem ele (alguns teclados virtuais), o `key`. */
+/** Key -> bind: the `code` (physical position); without it (some virtual keyboards), the `key`. */
 export function keyBind(e: KeyboardEvent): Bind | null {
   return e.code || e.key || null;
 }
@@ -71,7 +71,7 @@ export function actionOf(c: Controls, b: Bind): Action | null {
   return null;
 }
 
-/** Põe `b` no slot `slot` de `action`, tirando-o de qualquer outro lugar (sem bind duplicado). */
+/** Puts `b` in slot `slot` of `action`, removing it from anywhere else (no duplicate binds). */
 export function assign(c: Controls, action: Action, slot: 0 | 1, b: Bind | null): Controls {
   const strip = (pair: [Bind | null, Bind | null]): [Bind | null, Bind | null] =>
     [pair[0] === b ? null : pair[0], pair[1] === b ? null : pair[1]];
@@ -79,7 +79,7 @@ export function assign(c: Controls, action: Action, slot: 0 | 1, b: Bind | null)
   const pair: [Bind | null, Bind | null] = [...next[action]];
   pair[slot] = b;
   next[action] = pair;
-  // atirar nunca fica sem nenhum bind
+  // fire is never left without a bind
   if (!next.fire[0] && !next.fire[1]) next.fire = ["Mouse0", null];
   return next;
 }
@@ -96,10 +96,10 @@ export function normalizeControls(raw: Partial<Controls> | null | undefined): Co
   return c;
 }
 
-/** Entra em tela cheia (precisa de um gesto recente do usuário; falhar é silencioso). */
+/** Enters fullscreen (needs a recent user gesture; fails silently). */
 export function enterFullscreen() {
   if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
   document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {
-    /* sem gesto ou o navegador recusou: segue em janela */
+    /* no gesture or the browser refused: stay windowed */
   });
 }

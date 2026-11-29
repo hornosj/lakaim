@@ -1,9 +1,9 @@
-// Um robÃ´ que joga os cenÃ¡rios do catÃ¡logo com o MESMO motor do navegador
-// (scenarios.ts) e grava sessÃµes no formato real. Serve de prova de ponta a
-// ponta: motor â†’ sessÃ£o â†’ anÃ¡lise Python.
+// A bot that plays the catalog scenarios with the SAME engine as the browser
+// (scenarios.ts) and records sessions in the real format. It serves as an
+// end-to-end check: engine → session → Python analysis.
 //
-//   npx esbuild scripts/bot.ts --bundle --platform=node --outfile=<saÃ­da>.mjs --format=esm
-//   node <saÃ­da>.mjs <pasta de saÃ­da>
+//   npx esbuild scripts/bot.ts --bundle --platform=node --outfile=<output>.mjs --format=esm
+//   node <output>.mjs <output folder>
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -12,10 +12,10 @@ import { kvkSpec, type KvkMap } from "../src/trainer/kvkMaps";
 import { makeScenario } from "../src/trainer/scenarios";
 import { angularSep, type Camera } from "../src/trainer/world";
 
-const DPC = 0.028; // 800 DPI, 0,4 no Valorant
-const FRAME_MS = 1000 / 144; // o motor avanÃ§a por quadro
-const LAG_MS = Number(process.env.BOT_LAG_MS ?? 90); // o robÃ´ persegue a posiÃ§Ã£o de 90 ms atrÃ¡s
-const GAIN = Number(process.env.BOT_GAIN ?? 9); // por segundo: quanto do erro ele corrige
+const DPC = 0.028; // 800 DPI, 0.4 in Valorant
+const FRAME_MS = 1000 / 144; // the engine advances per frame
+const LAG_MS = Number(process.env.BOT_LAG_MS ?? 90); // the bot chases the position from 90 ms ago
+const GAIN = Number(process.env.BOT_GAIN ?? 9); // per second: how much of the error it corrects
 
 function angles(p: { x: number; y: number; z: number }): [number, number] {
   const yaw = (Math.atan2(p.x, p.z) * 180) / Math.PI;
@@ -36,7 +36,7 @@ function play(id: string, spec?: ScenarioSpec) {
   sc.start(0, cam);
   if (holdy) clicks.push([0, "down", -1]);
   for (let t = 0; t <= sc.durationMs; t += 1) {
-    // a cada 1 ms o robÃ´ mexe o mouse rumo ao alvo de LAG_MS atrÃ¡s
+    // every 1 ms the bot moves the mouse toward the target from LAG_MS ago
     const live = sc.targets();
     let aim: [number, number] | null = null;
     let best = Infinity;
@@ -98,8 +98,8 @@ function play(id: string, spec?: ScenarioSpec) {
   };
 }
 
-// --kvk <kovaaks_maps.json> <pasta> [por subcategoria]: converte TODOS os mapas do
-// KovaaK's, confere as faixas e joga uma amostra de cada subcategoria
+// --kvk <kovaaks_maps.json> <folder> [per subcategory]: converts ALL the KovaaK's
+// maps, checks the value ranges and plays a sample from each subcategory
 function kvk(mapsPath: string, out: string, perSub: number) {
   const maps: KvkMap[] = JSON.parse(readFileSync(mapsPath, "utf-8")).maps;
   const problems: string[] = [];
@@ -107,15 +107,15 @@ function kvk(mapsPath: string, out: string, perSub: number) {
   for (const m of maps) {
     const s = kvkSpec(m);
     const speed = "speed" in s.motion ? s.motion.speed : 0;
-    if (!(s.radiusDeg >= 0.3 && s.radiusDeg <= 3.5)) problems.push(`${m.name}: raio ${s.radiusDeg}`);
-    if (speed > 140) problems.push(`${m.name}: velocidade ${speed}`);
-    if (!(s.targets >= 1 && s.targets <= 6)) problems.push(`${m.name}: ${s.targets} alvos`);
-    if (s.interaction === "hold-kill" && !(s.hpMs > 0)) problems.push(`${m.name}: hold-kill sem vida`);
-    if (s.interaction === "track" && s.targets !== 1) problems.push(`${m.name}: tracking com ${s.targets} alvos`);
-    if (!s.origin?.rules.length) problems.push(`${m.name}: sem regras`);
+    if (!(s.radiusDeg >= 0.3 && s.radiusDeg <= 3.5)) problems.push(`${m.name}: radius ${s.radiusDeg}`);
+    if (speed > 140) problems.push(`${m.name}: speed ${speed}`);
+    if (!(s.targets >= 1 && s.targets <= 6)) problems.push(`${m.name}: ${s.targets} targets`);
+    if (s.interaction === "hold-kill" && !(s.hpMs > 0)) problems.push(`${m.name}: hold-kill with no health`);
+    if (s.interaction === "track" && s.targets !== 1) problems.push(`${m.name}: tracking with ${s.targets} targets`);
+    if (!s.origin?.rules.length) problems.push(`${m.name}: no rules`);
     bySub.set(m.subcategory, [...(bySub.get(m.subcategory) ?? []), s]);
   }
-  console.log(`${maps.length} mapas convertidos, ${problems.length} problemas`);
+  console.log(`${maps.length} maps converted, ${problems.length} problems`);
   problems.slice(0, 20).forEach((p) => console.log("  " + p));
   mkdirSync(out, { recursive: true });
   for (const [sub, specs] of bySub) {
@@ -124,13 +124,13 @@ function kvk(mapsPath: string, out: string, perSub: number) {
       const sess = play(s.id, s);
       writeFileSync(join(out, `${s.id}.json`), JSON.stringify(sess));
       const killed = sess.targets.filter((t) => t.killed).length;
-      console.log(`${sub.padEnd(20)} ${s.name.slice(0, 34).padEnd(34)} ${s.interaction.padEnd(9)} r ${s.radiusDeg.toFixed(2)}  ${s.motion.kind.padEnd(7)} alvos ${String(sess.targets.length).padStart(3)} abatidos ${String(killed).padStart(3)}`);
+      console.log(`${sub.padEnd(20)} ${s.name.slice(0, 34).padEnd(34)} ${s.interaction.padEnd(9)} r ${s.radiusDeg.toFixed(2)}  ${s.motion.kind.padEnd(7)} targets ${String(sess.targets.length).padStart(3)} killed ${String(killed).padStart(3)}`);
     }
   }
   if (problems.length) process.exit(1);
 }
 
-// aceita `node bot.mjs --kvk ...` e `npm run bot -- --kvk ...` (o npm põe a pasta antes)
+// accepts `node bot.mjs --kvk ...` and `npm run bot -- --kvk ...` (npm puts the folder first)
 const kvkAt = process.argv.indexOf("--kvk");
 if (kvkAt > 0) {
   const [maps, out, per] = process.argv.slice(kvkAt + 1);
@@ -148,7 +148,7 @@ for (const f of families()) {
     const yaws = s.target_path.map((r) => (Math.atan2(r[2], 20) * 180) / Math.PI);
     const maxYaw = yaws.length ? Math.max(...yaws.map(Math.abs)) : 0;
     console.log(
-      `${id.padEnd(26)} alvos ${String(s.targets.length).padStart(3)}  abatidos ${String(s.targets.filter((t) => t.killed).length).padStart(3)}  trajetÃ³ria ${String(s.target_path.length).padStart(5)}  |yaw| mÃ¡x ${maxYaw.toFixed(1)}Â°`,
+      `${id.padEnd(26)} targets ${String(s.targets.length).padStart(3)}  killed ${String(s.targets.filter((t) => t.killed).length).padStart(3)}  path ${String(s.target_path.length).padStart(5)}  max |yaw| ${maxYaw.toFixed(1)}°`,
     );
   }
 }

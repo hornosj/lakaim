@@ -28,13 +28,13 @@ function loadSettings(): Settings {
     const raw = localStorage.getItem(STORE);
     if (raw) return JSON.parse(raw) as Settings;
   } catch {
-    /* sem storage: segue com o padrão */
+    /* no storage: use the defaults */
   }
   return { dpi: 800, game: "valorant", sens: 0.4, degPerCount: degPerCount("valorant", 0.4, 800), fovH: 103 };
 }
 
-// Portão do site: cada jogador entra com o CÓDIGO PESSOAL dele, e o código diz
-// de quem é o coach (memória, sessões, gravações). O dono gerencia os códigos.
+// Site gate: each player signs in with their PERSONAL CODE, and the code says
+// whose coach it is (memory, sessions, recordings). The owner manages the codes.
 export default function App() {
   const [state, setState] = useState<"checking" | "need" | "ok">("checking");
   const [me, setMe] = useState<Me | null>(null);
@@ -85,20 +85,20 @@ export default function App() {
     <div className="app">
       <header className="top">
         <span className="brand">Lakaim</span>
-        <span className="tag">seu coach de mira</span>
+        <span className="tag">your aim coach</span>
       </header>
       {state === "need" && (
         <main>
           <form className="panel gate" onSubmit={submit}>
-            <h2>Seu código</h2>
-            <p className="muted">Entre com o código pessoal que você recebeu. Ele é só seu: é o que separa o seu coach do dos outros.</p>
+            <h2>Your code</h2>
+            <p className="muted">Sign in with the personal code you were given. It's yours alone: it keeps your coach separate from everyone else's.</p>
             <div className="chat-form">
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus aria-label="Código de acesso" />
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus aria-label="Access code" />
               <button className="primary" disabled={!draft.trim()}>
-                Entrar
+                Sign in
               </button>
             </div>
-            {wrong && <p className="error small">Código errado.</p>}
+            {wrong && <p className="error small">Wrong code.</p>}
             <p className="muted small">
               No code?{" "}
               <button type="button" className="link" onClick={tryDemo}>
@@ -117,7 +117,7 @@ function loadPref<T>(key: string, fallback: T): T {
     const raw = localStorage.getItem(key);
     if (raw) return { ...fallback, ...(JSON.parse(raw) as T) };
   } catch {
-    /* sem storage: padrão */
+    /* no storage: defaults */
   }
   return fallback;
 }
@@ -126,7 +126,7 @@ function savePref(key: string, v: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(v));
   } catch {
-    /* ignora */
+    /* ignore */
   }
 }
 
@@ -135,10 +135,10 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
   const [appearance, setAppearance] = useState<Appearance>(() => loadPref("lakaim.appearance", DEFAULT_APPEARANCE));
   const [sound, setSound] = useState<SoundSettings>(() => loadPref("lakaim.sound", DEFAULT_SOUND));
   const [controls, setControls] = useState<Controls>(() => normalizeControls(loadPref<Partial<Controls>>("lakaim.controls", {})));
-  // #revelacao reabre a revelação do Score (para mostrar de novo, ou na demo)
+  // #revelacao reopens the Score reveal (to show it again, or for a demo)
   const [screen, setScreen] = useState<Screen>(() => (location.hash === "#revelacao" ? { kind: "reveal" } : { kind: "setup" }));
 
-  // ?s=<id> reabre uma sessão já analisada (link de compartilhar, histórico)
+  // ?s=<id> reopens an already analyzed session (share link, history)
   useEffect(() => {
     const sid = new URLSearchParams(location.search).get("s");
     if (!sid) return;
@@ -152,7 +152,7 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
     try {
       localStorage.setItem(STORE, JSON.stringify(s));
     } catch {
-      /* ignora */
+      /* ignore */
     }
   }
 
@@ -163,7 +163,7 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
     try {
       const analysis = await uploadSession(payload);
       if (cur?.ctx === "placement") {
-        // avaliação: um cenário depois do outro, e a revelação no fim
+        // placement: one scenario after another, with the reveal at the end
         if (cur.queue && cur.queue.length) {
           setScreen({ kind: "between", analysis, queue: cur.queue, total: cur.total ?? 9 });
         } else {
@@ -178,8 +178,8 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
     }
   }
 
-  // tela cheia no PRÓPRIO clique que abre o cenário (o requestFullscreen
-  // consome o gesto; o clique na arena fica só para travar o mouse)
+  // fullscreen on the SAME click that opens the scenario (requestFullscreen
+  // consumes the gesture; the click in the arena is only for locking the mouse)
   function fullscreenNow() {
     if (controls.fullscreen) enterFullscreen();
   }
@@ -197,13 +197,13 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
       {screen.kind !== "train" && (
         <header className="top">
           <span className="brand">Lakaim</span>
-          <span className="tag">seu coach de mira</span>
+          <span className="tag">your aim coach</span>
           {me && (
             <span className="me">
               {me.demo ? "Demo account" : me.name}
-              {me.owner && <small className="muted"> · dono</small>}
+              {me.owner && <small className="muted"> · owner</small>}
               <button className="link" onClick={onLogout}>
-                {me.demo ? "sign in with a code" : "sair"}
+                {me.demo ? "sign in with a code" : "sign out"}
               </button>
             </span>
           )}
@@ -248,21 +248,21 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
           onRestart={() => setScreen({ ...screen, run: (screen.run ?? 0) + 1 })}
         />
       )}
-      {screen.kind === "sending" && <main className="center">Analisando a sessão…</main>}
+      {screen.kind === "sending" && <main className="center">Analyzing your session…</main>}
       {screen.kind === "between" && (
         <main className="between">
           <p className="muted">
-            Avaliação · {screen.total - screen.queue.length} de {screen.total}
+            Placement · {screen.total - screen.queue.length} of {screen.total}
           </p>
           {screen.analysis.rewards && <RewardsPanel r={screen.analysis.rewards} />}
-          <h2>Próximo: {skillShort(screen.queue[0])}</h2>
+          <h2>Next up: {skillShort(screen.queue[0])}</h2>
           <p className="muted">{placementSpec(screen.queue[0]).blurb}</p>
           <div className="row">
             <button className="primary big" autoFocus onClick={() => startPlacement(screen.queue, screen.total)}>
-              Continuar
+              Continue
             </button>
             <button className="ghost" onClick={() => setScreen({ kind: "setup" })}>
-              Parar aqui (continua depois)
+              Stop here (resume later)
             </button>
           </div>
         </main>

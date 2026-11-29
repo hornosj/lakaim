@@ -1,7 +1,7 @@
 import type { SessionPayload } from "./trainer/types";
 import type { KvkMap, KvkVariant } from "./trainer/kvkMaps";
 
-// O código de acesso do site público fica no navegador e vai em toda chamada.
+// The public site's access code lives in the browser and goes with every call.
 const CODE_KEY = "lakaim.code";
 
 export function getCode(): string {
@@ -16,7 +16,7 @@ export function setCode(code: string) {
   try {
     localStorage.setItem(CODE_KEY, code);
   } catch {
-    /* sem storage: vale só nesta aba */
+    /* no storage: only valid in this tab */
   }
   memoryCode = code;
 }
@@ -51,7 +51,7 @@ export function forgetCode() {
   try {
     localStorage.removeItem(CODE_KEY);
   } catch {
-    /* ignora */
+    /* ignore */
   }
   memoryCode = "";
 }
@@ -69,7 +69,7 @@ export interface PlayerRow {
 export const admin = {
   async list(): Promise<PlayerRow[]> {
     const r = await api("/api/admin/players");
-    if (!r.ok) throw new Error(`não consegui listar os jogadores (${r.status})`);
+    if (!r.ok) throw new Error(`couldn't list the players (${r.status})`);
     return r.json();
   },
   async create(name: string): Promise<{ id: string; name: string; code: string }> {
@@ -78,12 +78,12 @@ export const admin = {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ name }),
     });
-    if (!r.ok) throw new Error(`não consegui criar o jogador (${r.status})`);
+    if (!r.ok) throw new Error(`couldn't create the player (${r.status})`);
     return r.json();
   },
   async revoke(id: string): Promise<void> {
     const r = await api(`/api/admin/players/${encodeURIComponent(id)}/revoke`, { method: "POST" });
-    if (!r.ok) throw new Error(`não consegui revogar (${r.status})`);
+    if (!r.ok) throw new Error(`couldn't revoke (${r.status})`);
   },
 };
 
@@ -157,13 +157,13 @@ export interface CoachReading {
 
 export async function fetchCoach(id: string): Promise<CoachReading> {
   const res = await api(`/api/sessions/${encodeURIComponent(id)}/coach`);
-  if (!res.ok) throw new Error(`coach indisponível (${res.status})`);
+  if (!res.ok) throw new Error(`coach unavailable (${res.status})`);
   return res.json();
 }
 
 export async function retryCoach(id: string): Promise<CoachReading> {
   const res = await api(`/api/sessions/${encodeURIComponent(id)}/coach`, { method: "POST" });
-  if (!res.ok) throw new Error(`coach indisponível (${res.status})`);
+  if (!res.ok) throw new Error(`coach unavailable (${res.status})`);
   return res.json();
 }
 
@@ -184,14 +184,14 @@ export async function sendChat(message: string, sessionId?: string): Promise<str
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ message, session_id: sessionId }),
   });
-  if (res.status === 429) throw new Error("o coach atingiu o limite de conversas de hoje para convidados; volte amanhã");
-  if (!res.ok) throw new Error(res.status === 503 ? "o coach está desligado" : `o coach não respondeu (${res.status})`);
+  if (res.status === 429) throw new Error("the coach has hit today's chat limit for guests; come back tomorrow");
+  if (!res.ok) throw new Error(res.status === 503 ? "the coach is turned off" : `the coach didn't reply (${res.status})`);
   return (await res.json()).reply as string;
 }
 
 export async function fetchSession(id: string): Promise<Analysis> {
   const res = await api(`/api/sessions/${encodeURIComponent(id)}`);
-  if (!res.ok) throw new Error(`sessão ${id} não encontrada`);
+  if (!res.ok) throw new Error(`session ${id} not found`);
   return res.json();
 }
 
@@ -201,11 +201,11 @@ export async function uploadSession(payload: SessionPayload): Promise<Analysis> 
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(`o servidor recusou a sessão (${res.status}): ${await res.text()}`);
+  if (!res.ok) throw new Error(`the server rejected the session (${res.status}): ${await res.text()}`);
   return res.json();
 }
 
-// ------------------------------------------------------------ progresso (game.py)
+// ------------------------------------------------------------ progress (game.py)
 
 export type SessionKind = "placement" | "lesson" | "prova" | "livre";
 
@@ -348,7 +348,7 @@ export interface Rewards {
 
 async function getJson<T>(url: string, what: string): Promise<T> {
   const r = await api(url);
-  if (!r.ok) throw new Error(`não consegui carregar ${what} (${r.status})`);
+  if (!r.ok) throw new Error(`couldn't load ${what} (${r.status})`);
   return r.json();
 }
 
@@ -363,7 +363,7 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     try {
       msg = (await r.json()).detail ?? msg;
     } catch {
-      /* corpo sem JSON */
+      /* body isn't JSON */
     }
     throw new Error(msg);
   }
@@ -371,15 +371,15 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 export const game = {
-  progress: () => getJson<Progress>("/api/progress", "o progresso"),
-  trail: () => getJson<Trail>("/api/trail", "a trilha"),
-  league: () => getJson<League>("/api/league", "a liga"),
+  progress: () => getJson<Progress>("/api/progress", "your progress"),
+  trail: () => getJson<Trail>("/api/trail", "the path"),
+  league: () => getJson<League>("/api/league", "the league"),
   setGoal: (minutes: number) => postJson<{ daily_goal_min: number }>("/api/progress/goal", { minutes }),
   linkBench: (account: string) => postJson<{ bench: Progress["bench"] }>("/api/bench", { account }),
   unlinkBench: () => postJson<{ ok: boolean }>("/api/bench/unlink", {}),
 };
 
-// ------------------------------------------------- mapas do KovaaK's
+// ------------------------------------------------- KovaaK's maps
 
 export interface KvkLibrary {
   version: string | null;
@@ -388,10 +388,10 @@ export interface KvkLibrary {
 
 let libraryCache: Promise<KvkLibrary> | null = null;
 
-/** Os mapas das playlists do dono (não mudam durante a visita: busca uma vez). */
+/** The maps from the owner's playlists (they don't change during a visit: fetched once). */
 export function fetchKvkLibrary(): Promise<KvkLibrary> {
   if (!libraryCache) {
-    libraryCache = getJson<KvkLibrary>("/api/kovaaks/maps", "os mapas do KovaaK's").catch((e) => {
+    libraryCache = getJson<KvkLibrary>("/api/kovaaks/maps", "the KovaaK's maps").catch((e) => {
       libraryCache = null;
       throw e;
     });
@@ -399,7 +399,7 @@ export function fetchKvkLibrary(): Promise<KvkLibrary> {
   return libraryCache;
 }
 
-/** As variações que o coach criou para este jogador (mudam a cada conversa). */
+/** The variants the coach made for this player (they change with every chat). */
 export function fetchKvkVariants(): Promise<KvkVariant[]> {
-  return getJson<KvkVariant[]>("/api/kovaaks/variants", "as variações do coach").catch(() => []);
+  return getJson<KvkVariant[]>("/api/kovaaks/variants", "the coach's variants").catch(() => []);
 }

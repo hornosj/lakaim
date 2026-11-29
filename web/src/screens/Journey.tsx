@@ -4,9 +4,9 @@ import { buildSpec, type ScenarioSpec } from "../trainer/catalog";
 import { generatedScenarios } from "../recorder";
 import Radar, { skillShort } from "./Radar";
 
-// A aba "Trilha": o painel à la Duolingo. Sem avaliação, ela é o primeiro
-// passo; depois, Score + estrela, a trilha sugerida (livre), missões, liga,
-// mapas gerados com estrelas e conquistas.
+// The "Path" tab: the Duolingo-style dashboard. Before placement, placement is
+// the first step; after it: Score + star, the suggested path (free), quests,
+// league, generated maps with stars, and achievements.
 
 export const PLACEMENT_MS = 40000;
 const TIER_LABEL: Record<string, string> = { novato: "Novice", intermediario: "Intermediate", avancado: "Advanced" };
@@ -37,27 +37,27 @@ export default function Journey({ valid, onStart, onPlacement }: Props) {
   useEffect(load, []);
 
   if (err) return <p className="error">{err}</p>;
-  if (!p) return <p className="muted">Carregando a sua trilha…</p>;
+  if (!p) return <p className="muted">Loading your path…</p>;
 
   return (
     <div className="journey">
       <StatsStrip p={p} />
       {!p.placement.done ? (
         <section className="panel hero placement">
-          <h2>Comece pela avaliação</h2>
+          <h2>Start with placement</h2>
           <p>
-            Nove cenários de 40 segundos, um de cada habilidade. No fim você ganha o seu <strong>Lakaim Score</strong>, a
-            sua estrela e a trilha sugerida pelo coach.
+            Nine 40-second scenarios, one per skill. At the end you get your <strong>Lakaim Score</strong>, your
+            star and the path your coach suggests.
           </p>
-          <div className="dots" aria-label={`${p.placement.measured} de ${p.placement.total} medidas`}>
+          <div className="dots" aria-label={`${p.placement.measured} of ${p.placement.total} measured`}>
             {p.skills.map((s) => (
               <span key={s.family} className={s.energy != null ? "dot done" : "dot"} title={skillShort(s.family)} />
             ))}
           </div>
           <button className="primary big" disabled={!valid} onClick={() => onPlacement(p.placement.missing)}>
-            {p.placement.measured === 0 ? "Começar avaliação" : `Continuar (faltam ${p.placement.missing.length})`}
+            {p.placement.measured === 0 ? "Start placement" : `Continue (${p.placement.missing.length} left)`}
           </button>
-          {!valid && <p className="muted small">Preencha a sensibilidade acima antes.</p>}
+          {!valid && <p className="muted small">Fill in your sensitivity above first.</p>}
         </section>
       ) : (
         <ScoreHero p={p} />
@@ -77,39 +77,39 @@ export default function Journey({ valid, onStart, onPlacement }: Props) {
   );
 }
 
-// ------------------------------------------------------------ topo
+// ------------------------------------------------------------ top
 
 function StatsStrip({ p }: { p: Progress }) {
   const goal = p.daily_goal;
   const pct = Math.min(1, goal.done_minutes / goal.minutes);
   return (
     <div className="stats-strip">
-      <div className={p.streak.today_done ? "stat streak on" : "stat streak"} title="Ofensiva: dias seguidos com treino">
+      <div className={p.streak.today_done ? "stat streak on" : "stat streak"} title="Streak: days in a row with training">
         <span className="stat-big">🔥 {p.streak.days}</span>
         <span className="stat-label">
-          {p.streak.days === 1 ? "dia" : "dias"} de ofensiva
-          {!p.streak.today_done && p.streak.days > 0 && " · treine hoje"}
+          day streak
+          {!p.streak.today_done && p.streak.days > 0 && " · train today"}
         </span>
       </div>
-      <div className="stat" title="Meta diária de treino">
+      <div className="stat" title="Daily training goal">
         <span className="stat-big">
           {Math.round(goal.done_minutes)}/{goal.minutes} min
         </span>
         <span className="bar">
           <span style={{ width: `${pct * 100}%` }} className={goal.met ? "fill ok" : "fill"} />
         </span>
-        <span className="stat-label">{goal.met ? "meta do dia cumprida" : "meta do dia"}</span>
+        <span className="stat-label">{goal.met ? "daily goal done" : "daily goal"}</span>
       </div>
       <div className="stat" title={p.fatigue.message}>
         <span className="stat-big">{p.xp.today} XP</span>
         <span className="bar">
           <span style={{ width: `${p.fatigue.energy_bar * 100}%` }} className={p.fatigue.level >= 0.4 ? "fill warn" : "fill ok"} />
         </span>
-        <span className="stat-label">fôlego · {p.fatigue.message}</span>
+        <span className="stat-label">stamina · {p.fatigue.message}</span>
       </div>
       <div className="stat">
         <span className="stat-big">{p.score ?? "—"}</span>
-        <span className="stat-label">{p.rank ? `Lakaim Score · ${p.rank.name}` : "Lakaim Score após a avaliação"}</span>
+        <span className="stat-label">{p.rank ? `Lakaim Score · ${p.rank.name}` : "Lakaim Score after placement"}</span>
       </div>
     </div>
   );
@@ -124,10 +124,10 @@ function ScoreHero({ p }: { p: Progress }) {
         <span className="score-label">Lakaim Score</span>
         <span className="score-num">{p.score}</span>
         <span className="score-rank">{p.rank?.name}</span>
-        {p.rank?.next_at && <span className="muted small">próximo rank em {p.rank.next_at}</span>}
+        {p.rank?.next_at && <span className="muted small">next rank at {p.rank.next_at}</span>}
         {first != null && (
           <p className="evo">
-            Na avaliação: <strong>{first}</strong> → agora <strong>{p.score}</strong>
+            At placement: <strong>{first}</strong> → now <strong>{p.score}</strong>
             {delta !== null && (
               <span className={delta >= 0 ? "up" : "down"}>
                 {" "}
@@ -139,14 +139,14 @@ function ScoreHero({ p }: { p: Progress }) {
         )}
         {p.week.pct !== null && (
           <p className="muted small">
-            Nesta semana: {p.week.pct >= 0 ? "+" : ""}
+            This week: {p.week.pct >= 0 ? "+" : ""}
             {p.week.pct}%
           </p>
         )}
         <p className="muted small">
           {p.provisional
-            ? "Régua provisória: estimada com jogadores simulados e ancorada nos ranks da Voltaic. Ligue a sua conta do KovaaK's lá embaixo para ancorar nos seus benchmarks."
-            : "Régua ancorada nos seus benchmarks da Voltaic no KovaaK's."}
+            ? "Provisional scale: estimated from simulated players and anchored to Voltaic ranks. Link your KovaaK's account below to anchor it to your own benchmarks."
+            : "Scale anchored to your Voltaic benchmarks in KovaaK's."}
         </p>
       </div>
       <Radar skills={p.skills} before={p.first_skills} />
@@ -154,13 +154,13 @@ function ScoreHero({ p }: { p: Progress }) {
   );
 }
 
-// ------------------------------------------------------------ trilha
+// ------------------------------------------------------------ path
 
 function TrailPanel({ trail, valid, onStart, placed }: { trail: Trail; valid: boolean; placed: boolean; onStart: Props["onStart"] }) {
   const order = trail.suggested.map((f) => trail.units.find((u) => u.family === f)!).filter(Boolean);
   return (
     <section className="panel">
-      <h2>Trilha</h2>
+      <h2>Path</h2>
       {placed && <p className="coach-note">{trail.note}</p>}
       <div className="units">
         {order.map((u, i) => (
@@ -176,8 +176,8 @@ function UnitCard({ u, suggested, valid, onStart }: { u: Unit; suggested: boolea
     <div className={suggested ? "unit suggested" : "unit"}>
       <div className="unit-head">
         <strong>{skillShort(u.family)}</strong>
-        {suggested && <span className="pill">sugerida</span>}
-        <span className="crowns" title={`${u.crowns} provas passadas`}>
+        {suggested && <span className="pill">suggested</span>}
+        <span className="crowns" title={`${u.crowns} tests passed`}>
           {"★".repeat(u.crowns)}
           <span className="off">{"★".repeat(Math.max(0, 5 - u.crowns))}</span>
         </span>
@@ -188,35 +188,35 @@ function UnitCard({ u, suggested, valid, onStart }: { u: Unit; suggested: boolea
       <span className="unit-energy">
         {u.energy ?? "—"} {u.rank && <small>{u.rank.name}</small>}
       </span>
-      <div className="lesson-dots" aria-label={`${u.lessons_done} de ${u.lessons_needed} lições`}>
+      <div className="lesson-dots" aria-label={`${u.lessons_done} of ${u.lessons_needed} lessons`}>
         {Array.from({ length: u.lessons_needed }, (_, i) => (
           <span key={i} className={i < u.lessons_done ? "dot done" : "dot"} />
         ))}
-        <span className="muted small">lições até a prova</span>
+        <span className="muted small">lessons until the test</span>
       </div>
       <div className="unit-actions">
         <button className="chip" disabled={!valid} onClick={() => onStart(buildSpec(u.family, u.tier), "lesson")}>
-          Lição · {TIER_LABEL[u.tier]}
+          Lesson · {TIER_LABEL[u.tier]}
         </button>
         <button
           className={u.prova_ready ? "chip on" : "chip"}
           disabled={!valid || !u.prova_ready}
-          title={u.prova_ready ? "A prova é o teste fixo (intermediário) que atualiza a sua energia" : "Faça 3 lições para liberar"}
+          title={u.prova_ready ? "The test is the fixed (intermediate) check that updates your energy" : "Do 3 lessons to unlock it"}
           onClick={() => onStart(buildSpec(u.family, "intermediario"), "prova")}
         >
-          Prova
+          Test
         </button>
       </div>
     </div>
   );
 }
 
-// ------------------------------------------------------------ missões e liga
+// ------------------------------------------------------------ quests and league
 
 function QuestsPanel({ p }: { p: Progress }) {
   return (
     <section className="panel">
-      <h2>Missões de hoje</h2>
+      <h2>Today's quests</h2>
       <ul className="quests">
         {p.quests.map((q) => (
           <li key={q.id} className={q.done ? "done" : ""}>
@@ -239,9 +239,9 @@ function LeaguePanel({ league }: { league: League }) {
   const days = Math.max(0, Math.ceil((ends.getTime() - Date.now()) / 86400000));
   return (
     <section className="panel">
-      <h2>Liga da semana</h2>
+      <h2>Weekly league</h2>
       <p className="muted small">
-        Quem mais EVOLUIU o Score na semana, não quem mira melhor. Termina em {days} {days === 1 ? "dia" : "dias"}.
+        Whoever IMPROVED their Score the most this week, not whoever aims best. Ends in {days} {days === 1 ? "day" : "days"}.
       </p>
       <ol className="league">
         {league.rows.map((r) => (
@@ -249,7 +249,7 @@ function LeaguePanel({ league }: { league: League }) {
             <span className="pos">{r.position}</span>
             <span className="name">{r.name}</span>
             <span className={r.pct === null ? "muted" : r.pct >= 0 ? "up" : "down"}>
-              {r.pct === null ? "sem medida" : `${r.pct >= 0 ? "+" : ""}${r.pct}%`}
+              {r.pct === null ? "no data" : `${r.pct >= 0 ? "+" : ""}${r.pct}%`}
             </span>
             <small className="muted">{r.week_xp} XP</small>
           </li>
@@ -259,11 +259,11 @@ function LeaguePanel({ league }: { league: League }) {
   );
 }
 
-// ------------------------------------------------------------ coleção e conquistas
+// ------------------------------------------------------------ collection and achievements
 
 function Stars({ n }: { n: number }) {
   return (
-    <span className="crowns" aria-label={`${n} de 3 estrelas`}>
+    <span className="crowns" aria-label={`${n} of 3 stars`}>
       {"★".repeat(n)}
       <span className="off">{"★".repeat(3 - n)}</span>
     </span>
@@ -273,10 +273,10 @@ function Stars({ n }: { n: number }) {
 function CollectionPanel({ p, gen, valid, onStart }: { p: Progress; gen: ScenarioSpec[]; valid: boolean; onStart: Props["onStart"] }) {
   return (
     <section className="panel">
-      <h2>Mapas das suas partidas</h2>
+      <h2>Maps from your matches</h2>
       <p className="muted small">
-        Estrelas pelo tamanho de alvo em que você estabiliza, frente à cabeça real dos inimigos: ★ até 2×, ★★ até 1,5×, ★★★ na
-        cabeça de verdade.
+        Stars for the target size you settle at, compared with the enemies' real head size: ★ up to 2×, ★★ up to 1.5×, ★★★ at
+        real head size.
       </p>
       <ul className="collection">
         {p.collection.map((c) => {
@@ -286,12 +286,12 @@ function CollectionPanel({ p, gen, valid, onStart }: { p: Progress; gen: Scenari
               <Stars n={c.stars} />
               <span>{c.name}</span>
               <small className="muted">
-                {c.plays} {c.plays === 1 ? "jogo" : "jogos"}
-                {c.best_equilibrium && c.head_deg ? ` · ${(c.best_equilibrium / c.head_deg).toFixed(2)}× a cabeça` : ""}
+                {c.plays} {c.plays === 1 ? "play" : "plays"}
+                {c.best_equilibrium && c.head_deg ? ` · ${(c.best_equilibrium / c.head_deg).toFixed(2)}× head size` : ""}
               </small>
               {spec && (
                 <button className="chip" disabled={!valid} onClick={() => onStart(spec, "livre")}>
-                  Jogar
+                  Play
                 </button>
               )}
             </li>
@@ -307,7 +307,7 @@ function AchievementsPanel({ p }: { p: Progress }) {
   return (
     <section className="panel">
       <h2>
-        Conquistas <small className="muted">{got}/{p.achievements.length}</small>
+        Achievements <small className="muted">{got}/{p.achievements.length}</small>
       </h2>
       <div className="badges">
         {p.achievements.map((a) => (
@@ -321,7 +321,7 @@ function AchievementsPanel({ p }: { p: Progress }) {
   );
 }
 
-// ------------------------------------------------------------ ajustes
+// ------------------------------------------------------------ settings
 
 function SettingsPanel({ p, onChanged }: { p: Progress; onChanged(): void }) {
   const [account, setAccount] = useState("");
@@ -334,7 +334,7 @@ function SettingsPanel({ p, onChanged }: { p: Progress; onChanged(): void }) {
     setMsg(null);
     try {
       const r = await game.linkBench(account.trim());
-      setMsg(`Conta ligada: ${r.bench?.played ?? 0} habilidades com pontuação nos benchmarks.`);
+      setMsg(`Account linked: ${r.bench?.played ?? 0} skills with benchmark scores.`);
       setAccount("");
       onChanged();
     } catch (err) {
@@ -346,9 +346,9 @@ function SettingsPanel({ p, onChanged }: { p: Progress; onChanged(): void }) {
 
   return (
     <section className="panel">
-      <h2>Meta e régua</h2>
+      <h2>Goal and scale</h2>
       <div className="row">
-        <span>Meta diária:</span>
+        <span>Daily goal:</span>
         {p.daily_goal.options.map((m) => (
           <button
             key={m}
@@ -361,9 +361,9 @@ function SettingsPanel({ p, onChanged }: { p: Progress; onChanged(): void }) {
       </div>
       {p.bench ? (
         <p className="small">
-          KovaaK's ligado ({p.bench.played} de 9 habilidades com pontuação nos benchmarks da Voltaic S5).{" "}
+          KovaaK's linked ({p.bench.played} of 9 skills with Voltaic S5 benchmark scores).{" "}
           <button className="link" onClick={() => game.unlinkBench().then(onChanged)}>
-            desligar
+            unlink
           </button>
         </p>
       ) : (
@@ -371,11 +371,11 @@ function SettingsPanel({ p, onChanged }: { p: Progress; onChanged(): void }) {
           <input
             value={account}
             onChange={(e) => setAccount(e.target.value)}
-            placeholder="Link do perfil da Steam, SteamID64 ou nome personalizado"
-            aria-label="Conta da Steam do KovaaK's"
+            placeholder="Steam profile link, SteamID64 or custom URL name"
+            aria-label="KovaaK's Steam account"
           />
           <button className="primary" disabled={busy || !account.trim()}>
-            {busy ? "Buscando…" : "Ligar KovaaK's"}
+            {busy ? "Looking it up…" : "Link KovaaK's"}
           </button>
         </form>
       )}

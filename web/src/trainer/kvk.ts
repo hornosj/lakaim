@@ -1,7 +1,7 @@
-// O pacote de settings do KovaaK's servido em /kvk (gerado por
-// scripts/kvk-pack.mjs): temas, miras e sons. Tudo carrega sob demanda e fica
-// em cache: o manifesto e os temas na primeira vez que a aba abre, cada imagem
-// e cada som quando é escolhido.
+// The KovaaK's settings pack served at /kvk (built by scripts/kvk-pack.mjs):
+// themes, crosshairs and sounds. Everything loads on demand and is cached: the
+// manifest and themes the first time the tab opens, each image and each sound
+// when it is picked.
 
 import type { Appearance } from "./appearance";
 
@@ -9,7 +9,7 @@ export const KVK_BASE = "/kvk";
 
 export interface KvkSurface {
   material: string | null;
-  color: string | null; // o tint, já em sRGB
+  color: string | null; // the tint, already in sRGB
   fullBright: number | null;
 }
 
@@ -61,11 +61,11 @@ export function loadThemes(): Promise<KvkTheme[]> {
   return themesP;
 }
 
-// ------------------------------------------------------------- temas
+// ------------------------------------------------------------- themes
 
-// Os temas do KovaaK's TINGEM materiais com textura (mármore, tijolo, madeira).
-// Sem as texturas, cada material vira uma cor-base aproximada vezes o tint, e
-// os materiais em placas (lajota, tijolo, tábua, grade) ganham linhas.
+// KovaaK's themes TINT textured materials (marble, brick, wood). Without the
+// textures, each material becomes an approximate base color times the tint, and
+// paneled materials (tiles, brick, planks, grid) get lines.
 const MATERIAL: [RegExp, string, boolean][] = [
   [/PURE COLOR/, "#ffffff", false],
   [/GRID/, "#8c8c8c", true],
@@ -93,7 +93,7 @@ function toHex([r, g, b]: number[]): string {
   return "#" + [r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("");
 }
 
-/** A cor que a superfície aparenta: cor-base do material × tint, com um pouco de luz. */
+/** The color the surface appears to have: material base color × tint, with a bit of light. */
 export function surfaceColor(s: KvkSurface): { color: string; panels: boolean } {
   const mat = (s.material ?? "PURE COLOR").toUpperCase();
   const [, base, panels] = MATERIAL.find(([re]) => re.test(mat)) ?? [null, "#bdbdbd", false];
@@ -108,13 +108,13 @@ function luminance(c: string): number {
   return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
-/** Uma cor de linha que aparece sobre a parede: mais escura na clara, mais clara na escura. */
+/** A line color that shows on the wall: darker on light walls, lighter on dark ones. */
 function lineColor(wall: string): string {
   const k = luminance(wall) > 128 ? 0.55 : 1.9;
   return toHex(rgb(wall).map((v) => (k > 1 ? v + (255 - v) * 0.5 : v * k)));
 }
 
-/** O tema do KovaaK's como aparência do Lakaim (mantém a mira e o resto do que já estava). */
+/** The KovaaK's theme as a Lakaim appearance (keeps the crosshair and everything else as it was). */
 export function themeAppearance(t: KvkTheme, base: Appearance): Appearance {
   const wall = surfaceColor(t.wall);
   const floor = surfaceColor(t.floor);
@@ -138,11 +138,11 @@ export function themeAppearance(t: KvkTheme, base: Appearance): Appearance {
   };
 }
 
-// ------------------------------------------------------------- miras
+// ------------------------------------------------------------- crosshairs
 
 const images = new Map<string, HTMLImageElement>();
 
-/** A imagem da mira, se já carregou; na primeira chamada começa a carregar. */
+/** The crosshair image, if already loaded; the first call starts loading it. */
 export function crosshairImage(file: string): HTMLImageElement | null {
   let img = images.get(file);
   if (!img) {
@@ -163,24 +163,24 @@ export function preloadCrosshair(file: string): Promise<void> {
   });
 }
 
-// ------------------------------------------------------------- sons
+// ------------------------------------------------------------- sounds
 
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
-/** Decodifica o som do pacote uma vez (o AudioBuffer serve para qualquer contexto). */
+/** Decodes the pack sound once (the AudioBuffer works with any context). */
 export function soundBuffer(ctx: BaseAudioContext, file: string): Promise<AudioBuffer | null> {
   let p = buffers.get(file);
   if (!p) {
     p = fetch(`${KVK_BASE}/sounds/${encodeURIComponent(file)}`)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((data) => ctx.decodeAudioData(data))
-      .catch(() => null); // ex.: navegador sem Ogg Vorbis: o som sintetizado assume
+      .catch(() => null); // e.g. browser without Ogg Vorbis: the synthesized sound takes over
     buffers.set(file, p);
   }
   return p;
 }
 
-/** O buffer, se já decodificou (para tocar sem esperar no meio da sessão). */
+/** The buffer, if already decoded (to play without waiting mid-session). */
 const ready = new Map<string, AudioBuffer | null>();
 export function readyBuffer(file: string): AudioBuffer | null | undefined {
   return ready.get(file);

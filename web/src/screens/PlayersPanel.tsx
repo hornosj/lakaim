@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { admin, type PlayerRow } from "../api";
 
-// Só o dono vê: cria o código pessoal de um amigo (mostrado UMA vez), lista
-// quem joga e revoga. Cada jogador tem o próprio coach (memória, chat,
-// sessões, gravações, cenários), numa pasta só dele no Sprite.
+// Owner only: creates a friend's personal code (shown ONCE), lists who plays
+// and revokes. Each player has their own coach (memory, chat, sessions,
+// recordings, scenarios), in a folder of their own on the Sprite.
 export default function PlayersPanel() {
   const [rows, setRows] = useState<PlayerRow[]>([]);
   const [name, setName] = useState("");
@@ -48,7 +48,7 @@ export default function PlayersPanel() {
   }
 
   async function revoke(p: PlayerRow) {
-    if (!window.confirm(`Revogar o código de ${p.name}? Ele perde o acesso; os dados dele ficam guardados.`)) return;
+    if (!window.confirm(`Revoke ${p.name}'s code? They lose access; their data is kept.`)) return;
     try {
       await admin.revoke(p.id);
       refresh();
@@ -59,25 +59,25 @@ export default function PlayersPanel() {
 
   return (
     <section className="panel">
-      <h3>Jogadores</h3>
+      <h3>Players</h3>
       <p className="muted small">
-        Cada código é de uma pessoa: ela entra com ele e tem o próprio coach (memória, chat, sessões, gravações e cenários gerados),
-        sem ver os seus dados. Convidados têm um limite diário de conversas com o coach, porque os créditos do Claude são seus.
+        Each code belongs to one person: they sign in with it and get their own coach (memory, chat, sessions, recordings and generated
+        scenarios), without seeing your data. Guests have a daily limit on coach chats, since the Claude credits are yours.
       </p>
       <form className="chat-form" onSubmit={create}>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do amigo" maxLength={40} aria-label="Nome do jogador" />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Friend's name" maxLength={40} aria-label="Player name" />
         <button className="primary" disabled={!name.trim()}>
-          Criar código
+          Create code
         </button>
       </form>
       {fresh && (
         <div className="gen" role="status">
-          <strong>Código de {fresh.name}</strong>
-          <p className="small muted">Mande para ele por um canal privado. Ele só aparece agora: o Lakaim guarda só uma impressão do código.</p>
+          <strong>{fresh.name}'s code</strong>
+          <p className="small muted">Send it to them over a private channel. It's only shown now: Lakaim only keeps a fingerprint of the code.</p>
           <div className="chat-form">
-            <input readOnly value={fresh.code} aria-label="Código gerado" onFocus={(e) => e.currentTarget.select()} />
+            <input readOnly value={fresh.code} aria-label="Generated code" onFocus={(e) => e.currentTarget.select()} />
             <button className="ghost" onClick={copy} type="button">
-              {copied ? "Copiado" : "Copiar"}
+              {copied ? "Copied" : "Copy"}
             </button>
           </div>
         </div>
@@ -86,9 +86,9 @@ export default function PlayersPanel() {
       <table style={{ marginTop: 14 }}>
         <thead>
           <tr>
-            <th>Jogador</th>
-            <th>Desde</th>
-            <th>Sessões</th>
+            <th>Player</th>
+            <th>Since</th>
+            <th>Sessions</th>
             <th />
           </tr>
         </thead>
@@ -96,16 +96,16 @@ export default function PlayersPanel() {
           {rows.map((p) => (
             <tr key={p.id}>
               <td>
-                {p.name} {p.owner && <small className="muted">(você)</small>}
+                {p.name} {p.owner && <small className="muted">(you)</small>}
                 {p.demo && <small className="muted"> (demo: anyone without a code; revoke to turn it off)</small>}
-                {p.revoked && <small className="error"> revogado</small>}
+                {p.revoked && <small className="error"> revoked</small>}
               </td>
               <td className="muted">{p.created}</td>
               <td>{p.sessions}</td>
               <td>
                 {!p.owner && !p.revoked && (
                   <button className="ghost" onClick={() => revoke(p)}>
-                    Revogar
+                    Revoke
                   </button>
                 )}
               </td>

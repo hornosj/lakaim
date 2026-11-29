@@ -1,4 +1,4 @@
-// Aparência do trainer: temas prontos e ajuste fino.
+// Trainer appearance: ready-made themes and fine-tuning.
 
 import { crosshairImage } from "./kvk";
 
@@ -10,21 +10,21 @@ export interface Appearance {
   preset: string;
   background: Background;
   bgColor: string;
-  bgColor2: string; // segunda cor (gradiente, grade, pontos)
+  bgColor2: string; // second color (gradient, grid, dots)
   targetStyle: TargetStyle;
   targetColor: string;
-  onTargetColor: string; // a cor do alvo com a mira em cima (tracking e switching)
+  onTargetColor: string; // target color with the crosshair on it (tracking and switching)
   crosshair: CrosshairStyle;
   crosshairColor: string;
   crosshairSize: number; // px
-  showHp: boolean; // anel de vida nos alvos de switching
-  room: boolean; // a sala (chão, teto e paredes) em volta da área dos alvos
-  // tema do KovaaK's (aba KovaaK's): cores sólidas de chão, teto e laterais
+  showHp: boolean; // health ring on switching targets
+  room: boolean; // the room (floor, ceiling and walls) around the target area
+  // KovaaK's theme (KovaaK's tab): solid floor, ceiling and side colors
   kvkTheme?: string;
   floorColor?: string;
   ceilColor?: string;
   sideColor?: string;
-  // mira "imagem": um PNG do pacote, desenhado no tamanho nativo × escala
+  // "imagem" crosshair: a PNG from the pack, drawn at native size × scale
   crosshairImage?: string;
   crosshairScale?: number;
 }
@@ -32,7 +32,7 @@ export interface Appearance {
 export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: string; hint: string }> = {
   lakaim: {
     label: "Lakaim",
-    hint: "o padrão: parede com grade e alvo laranja",
+    hint: "the default: gridded wall and orange target",
     background: "grade",
     bgColor: "#0b0e14",
     bgColor2: "#78a0dc",
@@ -46,8 +46,8 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     room: true,
   },
   estatico: {
-    label: "Estático simples",
-    hint: "fundo liso e alvo chapado, sem distração",
+    label: "Plain static",
+    hint: "plain background and flat target, no distractions",
     background: "liso",
     bgColor: "#3a3f47",
     bgColor2: "#3a3f47",
@@ -61,8 +61,8 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     room: true,
   },
   tracking: {
-    label: "Foco em tracking",
-    hint: "o alvo acende quando a mira está em cima; feedback contínuo",
+    label: "Tracking focus",
+    hint: "the target lights up when the crosshair is on it; continuous feedback",
     background: "pontos",
     bgColor: "#05070c",
     bgColor2: "#2a3550",
@@ -76,8 +76,8 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     room: true,
   },
   contraste: {
-    label: "Alto contraste",
-    hint: "preto, amarelo e verde: máxima leitura",
+    label: "High contrast",
+    hint: "black, yellow and green: maximum readability",
     background: "liso",
     bgColor: "#000000",
     bgColor2: "#000000",
@@ -91,8 +91,8 @@ export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: strin
     room: true,
   },
   ceu: {
-    label: "Céu",
-    hint: "claro, como um mapa aberto",
+    label: "Sky",
+    hint: "bright, like an open map",
     background: "ceu",
     bgColor: "#9fc7ee",
     bgColor2: "#e9f2fb",
@@ -114,7 +114,7 @@ export function preset(id: string): Appearance {
 
 export const DEFAULT_APPEARANCE = preset("lakaim");
 
-// -------------------------------------------------------------- desenho
+// -------------------------------------------------------------- drawing
 
 export function drawBackground(
   ctx: CanvasRenderingContext2D,
@@ -198,7 +198,7 @@ export function drawTarget(
 
 export function drawCrosshair(ctx: CanvasRenderingContext2D, a: Appearance, cx: number, cy: number, dpr: number, flash: boolean) {
   if (a.crosshair === "imagem" && a.crosshairImage) {
-    // como no KovaaK's: o PNG em pixels de tela, centrado, sem suavizar as miras pequenas
+    // as in KovaaK's: the PNG in screen pixels, centered, without smoothing small crosshairs
     const img = crosshairImage(a.crosshairImage);
     if (img) {
       const k = a.crosshairScale ?? 1;
@@ -210,7 +210,7 @@ export function drawCrosshair(ctx: CanvasRenderingContext2D, a: Appearance, cx: 
       ctx.imageSmoothingEnabled = smooth;
       return;
     }
-    // ainda carregando: um ponto no lugar, para nunca ficar sem mira
+    // still loading: a dot in its place, so there is never no crosshair
     a = { ...a, crosshair: "ponto", crosshairSize: 2 };
   }
   const c = flash ? a.onTargetColor : a.crosshairColor;
@@ -243,7 +243,7 @@ export function drawCrosshair(ctx: CanvasRenderingContext2D, a: Appearance, cx: 
   }
 }
 
-// ------------------------------------------------------------- cores
+// ------------------------------------------------------------- colors
 
 function hex(c: string): [number, number, number] {
   const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());

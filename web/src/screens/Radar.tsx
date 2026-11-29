@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { Skill } from "../api";
 
-// A "estrela": as 9 habilidades num radar, energia de 0 a 1200 (escala da
-// Voltaic). Os anéis marcam Prata (300), Diamante (600), Grão-mestre (900) e
-// Celeste (1200). Com `before`, a primeira medida aparece tracejada por baixo
-// (antes × agora). Passar o mouse num vértice mostra o número.
+// The "star": the 9 skills on a radar, energy from 0 to 1200 (Voltaic's
+// scale). The rings mark Silver (300), Diamond (600), Grandmaster (900) and
+// Celestial (1200). With `before`, the first measurement is drawn dashed
+// underneath (before × now). Hovering a vertex shows the number.
 
 const SHORT: Record<string, string> = {
   faisca: "Pasu",
@@ -18,13 +18,13 @@ const SHORT: Record<string, string> = {
   ricochete: "Penta Bounce",
 };
 const RINGS: [number, string][] = [
-  [300, "Prata"],
-  [600, "Diamante"],
-  [900, "Grão-mestre"],
-  [1200, "Celeste"],
+  [300, "Silver"],
+  [600, "Diamond"],
+  [900, "Grandmaster"],
+  [1200, "Celestial"],
 ];
-// a escala acompanha o jogador (600, 900 ou 1200): a estrela de quem está
-// começando não vira um pontinho no meio
+// the scale follows the player (600, 900 or 1200): a beginner's star doesn't
+// shrink to a dot in the middle
 const SCALES = [600, 900, 1200];
 
 export function skillShort(family: string) {
@@ -50,7 +50,7 @@ export default function Radar({ skills, before, size = 340 }: Props) {
   );
   const MAX = SCALES.find((m) => top <= m * 0.92) ?? 1200;
   const rings = RINGS.filter(([e]) => e <= MAX);
-  // rótulos dos anéis entre o 1º e o 2º eixo, para não bater nos nomes
+  // ring labels go between the 1st and 2nd axes so they don't hit the names
   const ringAng = -Math.PI / 2 + Math.PI / n;
   const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
   const pt = (i: number, e: number | null | undefined): [number, number] => {
@@ -64,7 +64,7 @@ export default function Radar({ skills, before, size = 340 }: Props) {
 
   return (
     <figure className="radar">
-      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label="Energia de cada habilidade">
+      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label="Energy per skill">
         {rings.map(([e, label]) => (
           <g key={e} className="ring">
             <polygon points={poly(skills.map(() => e))} />
@@ -104,14 +104,14 @@ export default function Radar({ skills, before, size = 340 }: Props) {
           <span>
             <strong>{skillShort(h.family)}</strong> · {h.name}: <strong>{h.energy ?? "—"}</strong>
             {h.rank && ` (${h.rank.name})`}
-            {hasBefore && before![h.family] != null && <span className="muted"> · antes {before![h.family]}</span>}
+            {hasBefore && before![h.family] != null && <span className="muted"> · before {before![h.family]}</span>}
           </span>
         ) : hasBefore ? (
           <span className="legend">
-            <span className="key now" /> agora <span className="key before" /> na avaliação
+            <span className="key now" /> now <span className="key before" /> at placement
           </span>
         ) : (
-          <span className="muted">Passe o mouse numa ponta da estrela para ver o número.</span>
+          <span className="muted">Hover a point of the star to see the number.</span>
         )}
       </figcaption>
     </figure>

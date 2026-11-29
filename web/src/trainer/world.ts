@@ -1,5 +1,5 @@
-// Geometria do mundo: câmera na origem, alvos numa parede em z = WALL_Z.
-// yaw positivo = direita, pitch positivo = cima.
+// World geometry: camera at the origin, targets on a wall at z = WALL_Z.
+// positive yaw = right, positive pitch = up.
 
 export const WALL_Z = 20;
 const D2R = Math.PI / 180;
@@ -12,8 +12,8 @@ export interface Vec3 {
 }
 
 export interface Camera {
-  yaw: number; // graus
-  pitch: number; // graus
+  yaw: number; // degrees
+  pitch: number; // degrees
 }
 
 export function forward(c: Camera): Vec3 {
@@ -33,7 +33,7 @@ function basis(c: Camera) {
 
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 
-/** Ponto do mundo na tela. null se estiver atrás (ou rente) da câmera. */
+/** World point on screen. null if it is behind (or level with) the camera. */
 export function project(
   p: Vec3,
   c: Camera,
@@ -48,7 +48,7 @@ export function project(
   return { sx: w / 2 + (focal * dot(p, r)) / cz, sy: h / 2 - (focal * dot(p, u)) / cz, depth: cz, focal };
 }
 
-/** Separação angular (graus) entre a mira e o centro do ponto. */
+/** Angular separation (degrees) between the crosshair and the point's center. */
 export function angularSep(c: Camera, p: Vec3): number {
   const f = forward(c);
   const n = Math.hypot(p.x, p.y, p.z);
@@ -56,7 +56,7 @@ export function angularSep(c: Camera, p: Vec3): number {
   return Math.acos(cos) * R2D;
 }
 
-/** Raio angular (graus) de uma esfera de raio r no ponto p. */
+/** Angular radius (degrees) of a sphere of radius r at point p. */
 export function angularRadius(p: Vec3, r: number): number {
   return Math.asin(Math.min(1, r / Math.hypot(p.x, p.y, p.z))) * R2D;
 }
@@ -65,22 +65,22 @@ export function isOnTarget(c: Camera, p: Vec3, r: number): boolean {
   return angularSep(c, p) <= angularRadius(p, r);
 }
 
-/** Ponto na parede que fica na direção (yaw, pitch). */
+/** Point on the wall in the direction (yaw, pitch). */
 export function wallPoint(yaw: number, pitch: number): Vec3 {
   const x = WALL_Z * Math.tan(yaw * D2R);
   const y = Math.hypot(x, WALL_Z) * Math.tan(pitch * D2R);
   return { x, y, z: WALL_Z };
 }
 
-/** Raio de esfera que dá `deg` graus de raio angular na distância de p. */
+/** Sphere radius that gives `deg` degrees of angular radius at p's distance. */
 export function radiusForAngle(p: Vec3, deg: number): number {
   return Math.hypot(p.x, p.y, p.z) * Math.sin(deg * D2R);
 }
 
-// -------------------------------------------------------------- a sala
-// Para desenhar polígonos (chão, teto, paredes) que passam por trás da
-// câmera, o ponto vai para o espaço da câmera (x direita, y cima, z frente),
-// é recortado no plano perto e só depois projetado.
+// -------------------------------------------------------------- the room
+// To draw polygons (floor, ceiling, walls) that pass behind the camera, each
+// point goes to camera space (x right, y up, z forward), gets clipped against
+// the near plane and only then is projected.
 
 const NEAR = 0.05;
 
@@ -99,7 +99,7 @@ function cut(a: Vec3, b: Vec3): Vec3 {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: NEAR };
 }
 
-/** Polígono do mundo -> pontos na tela (recortado no plano perto). */
+/** World polygon -> screen points (clipped against the near plane). */
 export function projectPoly(pts: Vec3[], c: Camera, w: number, h: number, fovH: number): [number, number][] {
   const q = pts.map((p) => toCam(p, c));
   const out: Vec3[] = [];
@@ -114,7 +114,7 @@ export function projectPoly(pts: Vec3[], c: Camera, w: number, h: number, fovH: 
   return out.map((p) => camToScreen(p, w, h, fovH));
 }
 
-/** Segmento do mundo -> segmento na tela, ou null se todo atrás da câmera. */
+/** World segment -> screen segment, or null if entirely behind the camera. */
 export function projectSeg(
   a: Vec3,
   b: Vec3,

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { ACTIONS, type Action, type Controls, DEFAULT_CONTROLS, assign, bindLabel, keyBind, mouseBind } from "../trainer/keys";
 
-// Cada ação tem 2 binds. Clicar num slot espera a próxima tecla ou botão do
-// mouse (clique direito e os laterais também valem). Esc cancela; Backspace
-// ou Delete limpa o slot.
+// Each action has 2 binds. Clicking a slot waits for the next key or mouse
+// button (right click and the side buttons count too). Esc cancels; Backspace
+// or Delete clears the slot.
 
 type Waiting = { action: Action; slot: 0 | 1 } | null;
 
@@ -29,7 +29,7 @@ export default function ControlsPanel({ value: c, onChange }: { value: Controls;
       done(mouseBind(e.button));
     };
     const block = (e: Event) => e.preventDefault();
-    // o clique que abriu a espera já passou (o slot reage ao "click"); ouvimos a partir daqui
+    // the click that started the wait is already over (the slot reacts to "click"); we listen from here on
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("mousedown", onMouse, true);
     document.addEventListener("contextmenu", block, true);
@@ -44,15 +44,15 @@ export default function ControlsPanel({ value: c, onChange }: { value: Controls;
 
   return (
     <section className="panel controls">
-      <h3>Teclas</h3>
+      <h3>Keys</h3>
       <p className="muted small">
-        Duas por ação. Ex.: atirar no clique esquerdo <em>e</em> no Ctrl, para segurar o tracking com o dedo que cansar menos.
-        Clique num campo e aperte a tecla ou o botão do mouse; Backspace limpa, Esc cancela.
+        Two per action. E.g. shoot on left click <em>and</em> Ctrl, so you can hold tracking with whichever finger tires less.
+        Click a field and press the key or mouse button; Backspace clears, Esc cancels.
       </p>
       <div className="binds">
         <span />
-        <span className="muted small">Principal</span>
-        <span className="muted small">Secundária</span>
+        <span className="muted small">Primary</span>
+        <span className="muted small">Secondary</span>
         {ACTIONS.map((a) => (
           <Row key={a.id} label={a.label} hint={a.hint}>
             {([0, 1] as const).map((slot) => {
@@ -62,23 +62,23 @@ export default function ControlsPanel({ value: c, onChange }: { value: Controls;
                   key={slot}
                   className={on ? "bind on" : "bind"}
                   onClick={() => setWaiting(on ? null : { action: a.id, slot })}
-                  aria-label={`${a.label}, tecla ${slot === 0 ? "principal" : "secundária"}`}
+                  aria-label={`${a.label}, ${slot === 0 ? "primary" : "secondary"} key`}
                 >
-                  {on ? "Aperte…" : bindLabel(c[a.id][slot])}
+                  {on ? "Press a key…" : bindLabel(c[a.id][slot])}
                 </button>
               );
             })}
           </Row>
         ))}
       </div>
-      <p className="muted small">Esc é do navegador: sempre solta o mouse e interrompe a sessão.</p>
+      <p className="muted small">Esc belongs to the browser: it always releases the mouse and stops the session.</p>
       <label className="check">
         <input type="checkbox" checked={c.fullscreen} onChange={(e) => onChange({ ...c, fullscreen: e.target.checked })} />
-        Tela cheia automática ao abrir um cenário
+        Go fullscreen automatically when a scenario opens
       </label>
       <div className="row">
         <button className="ghost" onClick={() => onChange(DEFAULT_CONTROLS)}>
-          Voltar ao padrão
+          Reset to defaults
         </button>
       </div>
     </section>

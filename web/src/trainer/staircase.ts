@@ -1,28 +1,28 @@
-// Escada adaptativa (staircase) da psicofísica, sem dependências: dá para
-// rodar no navegador, no robô e no harness com o mesmo código.
+// Adaptive staircase from psychophysics, with no dependencies: the same code
+// runs in the browser, in the bot and in the harness.
 //
-// Regra "2 para cima, 1 para baixo": duas vitórias seguidas deixam mais
-// difícil, uma derrota deixa mais fácil. Converge para ~70,7% de sucesso
-// (Levitt, 1971). O passo é multiplicativo e fica mais fino depois de
-// algumas inversões, para assentar sem oscilar.
+// "2-up, 1-down" rule: two wins in a row make it harder, one loss makes it
+// easier. Converges to ~70.7% success (Levitt, 1971). The step is
+// multiplicative and gets finer after a few reversals, so it settles
+// without oscillating.
 
 export interface StaircaseConfig {
-  param: string; // o que está sendo adaptado (ex.: "speed")
+  param: string; // what is being adapted (e.g. "speed")
   start: number;
   min: number;
   max: number;
-  harderIs: "up" | "down"; // velocidade: mais alta é mais difícil
-  step: number; // multiplicativo, > 1 (ex.: 1,12 = 12%)
-  fineStep: number; // passo depois de `fineAfter` inversões
+  harderIs: "up" | "down"; // speed: higher is harder
+  step: number; // multiplicative, > 1 (e.g. 1.12 = 12%)
+  fineStep: number; // step after `fineAfter` reversals
   fineAfter: number;
-  upAfter: number; // vitórias seguidas para ficar mais difícil (2)
+  upAfter: number; // wins in a row before it gets harder (2)
 }
 
 export interface StaircaseState {
   value: number;
-  streak: number; // vitórias seguidas desde a última mudança
-  lastDir: 0 | 1 | -1; // última direção de mudança: +1 mais difícil, -1 mais fácil
-  reversals: number[]; // valores onde a direção inverteu
+  streak: number; // wins in a row since the last change
+  lastDir: 0 | 1 | -1; // last change direction: +1 harder, -1 easier
+  reversals: number[]; // values where the direction reversed
   trials: number;
 }
 
@@ -34,7 +34,7 @@ function clamp(v: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-/** registra o resultado de um teste e devolve o estado novo (não muta o anterior) */
+/** records a trial's result and returns the new state (does not mutate the previous one) */
 export function stepStaircase(c: StaircaseConfig, s: StaircaseState, success: boolean): StaircaseState {
   const next: StaircaseState = { ...s, reversals: [...s.reversals], trials: s.trials + 1 };
   let dir: 0 | 1 | -1 = 0;
@@ -58,8 +58,8 @@ export function stepStaircase(c: StaircaseConfig, s: StaircaseState, success: bo
   return next;
 }
 
-/** estimativa do ponto de equilíbrio: média geométrica das últimas inversões,
- *  descartando as primeiras (a fase de aproximação). null se não convergiu. */
+/** equilibrium estimate: geometric mean of the latest reversals, discarding the
+ *  first ones (the approach phase). null if it has not converged. */
 export function equilibrium(reversals: number[], discard = 2, minUsed = 4): number | null {
   const used = reversals.slice(discard);
   if (used.length < minUsed) return null;

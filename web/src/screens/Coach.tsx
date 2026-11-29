@@ -10,7 +10,7 @@ function escapeRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Os mapas do KovaaK's (e as variações do coach) citados pelo nome exato no texto. */
+/** The KovaaK's maps (and the coach's variants) mentioned by exact name in the text. */
 export function mentionedMaps(text: string, maps: KvkMap[], variants: KvkVariant[]): { label: string; spec: ScenarioSpec }[] {
   const out: { label: string; spec: ScenarioSpec }[] = [];
   const seen = new Set<string>();
@@ -20,7 +20,7 @@ export function mentionedMaps(text: string, maps: KvkMap[], variants: KvkVariant
     if (name.trim().length < 4) return false;
     const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(name)}(?=$|[^\\p{L}\\p{N}])`, "iu");
     if (!re.test(rest)) return false;
-    rest = rest.replace(re, "$1"); // o nome longo não deixa o curto casar dentro dele
+    rest = rest.replace(re, "$1"); // the long name keeps the short one from matching inside it
     return true;
   };
   for (const v of [...variants].sort((a, b) => b.name.length - a.name.length)) {
@@ -39,7 +39,7 @@ export function mentionedMaps(text: string, maps: KvkMap[], variants: KvkVariant
   return out.slice(0, 4);
 }
 
-/** Botões "Jogar" para os mapas que o coach citou. */
+/** "Play" buttons for the maps the coach mentioned. */
 function PlayChips({ text, onPlay }: { text: string; onPlay?: Play }) {
   const [found, setFound] = useState<{ label: string; spec: ScenarioSpec }[]>([]);
   useEffect(() => {
@@ -56,8 +56,8 @@ function PlayChips({ text, onPlay }: { text: string; onPlay?: Play }) {
   return (
     <div className="play-chips">
       {found.map((f) => (
-        <button key={f.spec.id} className="chip" onClick={() => onPlay(f.spec)} title="Aproximação do mapa no motor do Lakaim">
-          ▶ Jogar {f.label}
+        <button key={f.spec.id} className="chip" onClick={() => onPlay(f.spec)} title="An approximation of the map in the Lakaim engine">
+          ▶ Play {f.label}
         </button>
       ))}
     </div>
@@ -99,25 +99,25 @@ export function CoachReadingPanel({ sessionId, onPlay }: { sessionId: string; on
 
   return (
     <section className="panel coach">
-      <h3>Leitura do coach</h3>
+      <h3>Coach's read</h3>
       {failed && <p className="error">{failed}</p>}
-      {reading.status === "pending" && <p className="muted pulse">O coach está lendo a sua sessão e o seu histórico…</p>}
+      {reading.status === "pending" && <p className="muted pulse">The coach is reading your session and your history…</p>}
       {reading.status === "done" && reading.text && (
         <>
           <Markdown text={reading.text} />
           <PlayChips text={reading.text} onPlay={onPlay} />
         </>
       )}
-      {reading.status === "off" && <p className="muted">O coach está desligado neste servidor. As medidas acima continuam valendo.</p>}
+      {reading.status === "off" && <p className="muted">The coach is turned off on this server. The measurements above still stand.</p>}
       {reading.status === "limit" && (
-        <p className="muted">O coach já leu o máximo de sessões de hoje para convidados. As medidas acima continuam valendo; amanhã ele volta.</p>
+        <p className="muted">The coach has read the most guest sessions it can for today. The measurements above still stand; it'll be back tomorrow.</p>
       )}
-      {reading.status === "none" && <p className="muted">Esta sessão ainda não tem leitura.</p>}
+      {reading.status === "none" && <p className="muted">This session doesn't have a read yet.</p>}
       {(reading.status === "error" || reading.status === "none") && (
         <>
           {reading.error && <p className="error small">{reading.error}</p>}
           <button className="ghost" onClick={retry}>
-            Pedir a leitura
+            Ask for a read
           </button>
         </>
       )}
@@ -159,9 +159,9 @@ export function CoachChat({ sessionId, onPlay }: { sessionId?: string; onPlay?: 
 
   return (
     <section className="panel chat">
-      <h3>Converse com o coach</h3>
+      <h3>Chat with the coach</h3>
       <div className="chat-lines">
-        {lines.length === 0 && <p className="muted small">Pergunte sobre esta sessão, o seu histórico ou o que treinar.</p>}
+        {lines.length === 0 && <p className="muted small">Ask about this session, your history or what to train.</p>}
         {lines.map((l, i) => (
           <div key={i} className={`bubble ${l.role}`}>
             {l.role === "coach" ? (
@@ -174,7 +174,7 @@ export function CoachChat({ sessionId, onPlay }: { sessionId?: string; onPlay?: 
             )}
           </div>
         ))}
-        {busy && <div className="bubble coach muted pulse">pensando…</div>}
+        {busy && <div className="bubble coach muted pulse">thinking…</div>}
         <div ref={end} />
       </div>
       {error && <p className="error small">{error}</p>}
@@ -182,12 +182,12 @@ export function CoachChat({ sessionId, onPlay }: { sessionId?: string; onPlay?: 
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Ex.: por que eu erro mais nos alvos perto?"
+          placeholder="e.g. why do I miss more on close targets?"
           maxLength={2000}
           disabled={busy}
         />
         <button className="primary" disabled={busy || !draft.trim()}>
-          Enviar
+          Send
         </button>
       </form>
     </section>

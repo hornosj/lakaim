@@ -1,16 +1,20 @@
-// Harness dos cenários adaptativos: jogadores simulados com parâmetros humanos
-// jogam um cenário com o MOTOR REAL do navegador (scenarios.ts), com sementes
-// fixas, e gravam sessões no formato real. A análise Python lê essas sessões.
+// Harness for the adaptive scenarios: simulated players with human-like
+// parameters play a scenario on the browser's REAL ENGINE (scenarios.ts), with
+// fixed seeds, and record sessions in the real format. The Python analysis
+// reads those sessions.
 //
 //   npx esbuild scripts/harness.ts --bundle --platform=node --format=esm --outfile=<x>.mjs
-//   node <x>.mjs <pasta> [cenário] [sementes]
+//   node <x>.mjs <folder> [scenario] [seeds]
 //
-// Um jogador simulado:
-//   reactionMs  quanto espera depois que o alvo nasce até começar a se mexer
-//   lagMs       atraso de percepção: persegue onde o alvo ESTAVA há lagMs
-//   gain        quanto do erro corrige por segundo (a agressividade da mão)
-//   noiseDeg    ruído de mira no momento do clique (desvio padrão, graus)
-//   aimTolerance clica quando acha que está dentro desta fração do raio
+// A simulated player:
+//   reactionMs   how long it waits after a target spawns before it starts moving
+//   lagMs        perception delay: chases where the target WAS lagMs ago
+//   gain         how much of the error it corrects per second (hand aggressiveness)
+//   noiseDeg     aim noise at the moment of the click (standard deviation, degrees)
+//   aimTolerance clicks when it believes it is within this fraction of the radius
+//
+// The player names ("iniciante", "medio", "bom", "elite" = beginner, average,
+// good, elite) are ids: the Python parity test and the ruler key on them.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { families, TIERS, type ScenarioSpec } from "../src/trainer/catalog";
@@ -26,9 +30,9 @@ export interface Player {
   gain: number;
   noiseDeg: number;
   aimTolerance: number;
-  /** quanto do próprio atraso ele compensa prevendo o movimento do alvo (0 a 1).
-   *  Sem isso o jogador simulado só persegue o passado e nunca alcança alvo em
-   *  movimento; gente de verdade prevê. */
+  /** how much of its own delay it compensates by predicting target motion (0 to 1).
+   *  Without it the simulated player only chases the past and never catches a
+   *  moving target; real people predict. */
   predict: number;
 }
 
@@ -39,8 +43,8 @@ export const PLAYERS: Player[] = [
   { name: "elite", reactionMs: 150, lagMs: 35, gain: 20, noiseDeg: 0.12, aimTolerance: 0.5, predict: 0.9 },
 ];
 
-const VEL_WINDOW_MS = 30; // janela para estimar a velocidade percebida do alvo
-const TREMOR_DEG_S = 90; // tremor de velocidade por grau de ruído do jogador (iniciante ≈ 50°/s de ruído)
+const VEL_WINDOW_MS = 30; // window for estimating the target's perceived velocity
+const TREMOR_DEG_S = 90; // velocity tremor per degree of player noise (beginner ≈ 50°/s of noise)
 
 const DPC = 0.028;
 
@@ -67,7 +71,7 @@ function angles(p: { x: number; y: number; z: number }): [number, number] {
 export function play(id: string, player: Player, seed: number, spec: ScenarioSpec | null = null) {
   const rnd = mulberry32(seed);
   const realRandom = Math.random;
-  Math.random = rnd; // o motor sorteia com a mesma semente
+  Math.random = rnd; // the engine draws from the same seed
   try {
     const sc = makeScenario(id, spec);
     const cam: Camera = { yaw: 0, pitch: 0 };
@@ -79,24 +83,24 @@ export function play(id: string, player: Player, seed: number, spec: ScenarioSpe
     let nextClick = 0;
     let currentId = -1;
     let movingFrom = 0;
-    const holding = sc.interaction !== "click"; // tracking e switching: segura o clique o tempo todo
+    const holding = sc.interaction !== "click"; // tracking and switching: hold the click the whole time
     sc.start(0, cam);
     if (holding) clicks.push([0, "down", -1]);
     for (let t = 0; t <= sc.durationMs; t += 1) {
       const live = sc.targets();
-      // fica no alvo atual enquanto ele vive; se não, vai ao mais próximo da mira
+      // stays on the current target while it lives; otherwise goes to the one closest to the crosshair
       const tg = live.find((x) => x.rec.id === currentId) ?? [...live].sort((a, b) => angularSep(cam, a.pos) - angularSep(cam, b.pos))[0];
       if (tg && tg.rec.id !== currentId) {
         currentId = tg.rec.id;
-        movingFrom = t + player.reactionMs * (0.85 + 0.3 * rnd()); // reação com variação
+        movingFrom = t + player.reactionMs * (0.85 + 0.3 * rnd()); // reaction with variance
       }
       seen.push({ t, aim: tg ? angles(tg.pos) : null, id: currentId });
       const iPast = Math.max(0, seen.length - 1 - player.lagMs);
       const past = seen[iPast];
       let perceived = past.id === currentId ? past.aim : null;
-      // previsão: velocidade percebida (no passado dele) × o atraso, na fração que ele compensa
+      // prediction: perceived velocity (in its past) × the delay, in the fraction it compensates
       const older = seen[Math.max(0, iPast - VEL_WINDOW_MS)];
-      let vel: [number, number] = [0, 0]; // velocidade percebida do alvo (graus/s)
+      let vel: [number, number] = [0, 0]; // perceived target velocity (degrees/s)
       if (perceived && older.id === currentId && older.aim && iPast - Math.max(0, iPast - VEL_WINDOW_MS) > 0) {
         const span = (iPast - Math.max(0, iPast - VEL_WINDOW_MS)) / 1000;
         vel = [(perceived[0] - older.aim[0]) / span, (perceived[1] - older.aim[1]) / span];
@@ -104,9 +108,9 @@ export function play(id: string, player: Player, seed: number, spec: ScenarioSpe
         perceived = [perceived[0] + vel[0] * lead, perceived[1] + vel[1] * lead];
       }
       if (perceived && t >= movingFrom) {
-        // corrige a posição (ganho) e ACOMPANHA a velocidade do alvo (feedforward, na
-        // fração que ele domina): só corrigir posição deixa um erro fixo de v/ganho
-        // + tremor da mão: ruído de velocidade (graus/s) que o ganho tem de ficar corrigindo
+        // corrects position (gain) and MATCHES the target's velocity (feedforward, in
+        // the fraction it masters): correcting position alone leaves a steady v/gain error
+        // + hand tremor: velocity noise (degrees/s) that the gain keeps having to correct
         const shake = player.noiseDeg * TREMOR_DEG_S;
         carryX += (((perceived[0] - cam.yaw) * player.gain + vel[0] * player.predict + gauss(rnd) * shake) * 0.001) / DPC;
         carryY += (-((perceived[1] - cam.pitch) * player.gain + vel[1] * player.predict + gauss(rnd) * shake) * 0.001) / DPC;
@@ -121,7 +125,7 @@ export function play(id: string, player: Player, seed: number, spec: ScenarioSpe
         }
       }
       if (t % 7 === 0) sc.update(t, cam, holding);
-      // clica quando ACHA que está em cima (pela posição percebida), com ruído de mira
+      // clicks when it THINKS it is on target (by the perceived position), with aim noise
       if (!holding && tg && perceived && t >= nextClick && t >= movingFrom) {
         const r = (tg.rec.r / Math.hypot(tg.pos.x, tg.pos.y, tg.pos.z)) * (180 / Math.PI);
         const off = Math.hypot((perceived[0] - cam.yaw) * Math.cos((cam.pitch * Math.PI) / 180), perceived[1] - cam.pitch);
@@ -164,10 +168,10 @@ export function play(id: string, player: Player, seed: number, spec: ScenarioSpe
   }
 }
 
-/** valida um cenário GERADO: os jogadores simulados jogam a especificação */
+/** validates a GENERATED scenario: the simulated players play the specification */
 function playSpec(file: string) {
   const spec = JSON.parse(readFileSync(file, "utf-8")) as ScenarioSpec;
-  console.log(`${spec.name} (${spec.id}) · raio ${spec.radiusDeg}° · ${spec.motion.kind}`);
+  console.log(`${spec.name} (${spec.id}) · radius ${spec.radiusDeg}° · ${spec.motion.kind}`);
   for (const p of PLAYERS) {
     const s = play(spec.id, p, 7919, spec);
     const kills = s.targets.filter((t) => t.killed).length;
@@ -182,12 +186,12 @@ function playSpec(file: string) {
     const n = s.adaptive_trace.length;
     const ok = n ? s.adaptive_trace.filter((x) => x[2] === 1).length / n : 0;
     console.log(
-      `  ${p.name.padEnd(10)} abates ${String(kills).padStart(3)} · acerto ${shots ? Math.round((kills / shots) * 100) : 0}% · sucesso ${Math.round(ok * 100)}% · equilíbrio ${eq === null ? "—" : eq.toFixed(2)} · |yaw| máx ${Math.max(...off).toFixed(1)}° (área ±${spec.box.yaw.toFixed(0)}°)`,
+      `  ${p.name.padEnd(10)} kills ${String(kills).padStart(3)} · accuracy ${shots ? Math.round((kills / shots) * 100) : 0}% · success ${Math.round(ok * 100)}% · equilibrium ${eq === null ? "—" : eq.toFixed(2)} · max |yaw| ${Math.max(...off).toFixed(1)}° (area ±${spec.box.yaw.toFixed(0)}°)`,
     );
   }
 }
 
-/** a régua provisória: os 4 jogadores × as 9 famílias × os 3 níveis, 2 sementes cada */
+/** the provisional ruler: 4 players × 9 families × 3 tiers, 2 seeds each */
 function rulerSessions(out: string) {
   mkdirSync(out, { recursive: true });
   let n = 0;
@@ -202,7 +206,7 @@ function rulerSessions(out: string) {
       }
     }
   }
-  console.log(`${n} sessões da régua em ${out}`);
+  console.log(`${n} ruler sessions in ${out}`);
 }
 
 function main() {
@@ -212,18 +216,18 @@ function main() {
   const id = process.argv[3] ?? "faisca-adaptativo";
   const seeds = Number(process.argv[4] ?? 6);
   mkdirSync(out, { recursive: true });
-  // fixture da regressão Python: só os traços e o equilíbrio calculado AQUI (em TypeScript)
+  // fixture for the Python regression: just the traces and the equilibrium computed HERE (in TypeScript)
   const fixture: { spec: unknown; runs: { player: string; seed: number; trace: number[][]; ts_equilibrium: number | null }[] } = {
     spec: null,
     runs: [],
   };
-  console.log("jogador     semente  testes  sucesso  inversões  equilíbrio(°/s)");
+  console.log("player      seed     trials  success  reversals  equilibrium(°/s)");
   for (const p of PLAYERS) {
     const eqs: number[] = [];
     for (let seed = 1; seed <= seeds; seed++) {
       const s = play(id, p, seed * 7919);
       writeFileSync(join(out, `${p.name}-${seed}.json`), JSON.stringify(s));
-      // refaz a escada a partir do traço só para imprimir (a análise oficial é a Python)
+      // replays the staircase from the trace just to print it (the official analysis is the Python one)
       const ad = s.spec!.adaptive!;
       let st = startStaircase(ad);
       for (const [, , ok] of s.adaptive_trace) st = stepStaircase(ad, st, ok === 1);
@@ -238,7 +242,7 @@ function main() {
       );
     }
     const med = [...eqs].sort((a, b) => a - b)[Math.floor(eqs.length / 2)];
-    console.log(`  ${p.name}: mediana do equilíbrio ${med?.toFixed(1) ?? "—"} °/s em ${eqs.length} sementes convergidas`);
+    console.log(`  ${p.name}: median equilibrium ${med?.toFixed(1) ?? "—"} °/s over ${eqs.length} converged seeds`);
   }
   writeFileSync(join(out, "fixture.json"), JSON.stringify(fixture));
 }

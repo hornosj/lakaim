@@ -1,6 +1,6 @@
-// A aba Mapas: os mapas do KovaaK's das playlists do jogador, com busca e filtros,
-// cada um jogável no motor do Lakaim (uma aproximação pela classificação, com as
-// regras à vista) e com o link que abre o mapa de verdade no KovaaK's.
+// The Maps tab: the KovaaK's maps from the player's playlists, with search and filters,
+// each one playable in the Lakaim engine (an approximation from its classification, with
+// the rules shown) plus the link that opens the real map in KovaaK's.
 
 import { useEffect, useMemo, useState } from "react";
 import { fetchKvkLibrary, fetchKvkVariants, type KvkLibrary } from "../api";
@@ -8,26 +8,26 @@ import type { ScenarioSpec } from "../trainer/catalog";
 import { DIFFICULTIES, kvkSpec, kvkSteamLink, type KvkMap, type KvkVariant } from "../trainer/kvkMaps";
 
 export const WEAKNESS_LABEL: Record<string, string> = {
-  overshoot: "Passa do alvo",
-  correcoes: "Muitas correções",
-  antecipacao: "Chuta antes de ver",
-  direcao: "Sai na direção errada",
-  reacao: "Reação lenta",
-  "tempo-ate-abate": "Demora para matar",
-  "tracking-atras": "Fica atrás no tracking",
-  "tracking-a-frente": "Adianta no tracking",
-  suavidade: "Tracking tremido",
-  realinhar: "Demora a realinhar",
-  "troca-lenta": "Troca de alvo lenta",
-  aproveitamento: "Segura fora do alvo",
-  "mira-baixa": "Mira baixa",
-  "chegada-lenta-partida": "Chegada lenta (partidas)",
-  "overshoot-partida": "Passa da cabeça (partidas)",
+  overshoot: "Overshoots the target",
+  correcoes: "Too many corrections",
+  antecipacao: "Guesses before seeing",
+  direcao: "Starts in the wrong direction",
+  reacao: "Slow reaction",
+  "tempo-ate-abate": "Slow to kill",
+  "tracking-atras": "Lags behind when tracking",
+  "tracking-a-frente": "Runs ahead when tracking",
+  suavidade: "Shaky tracking",
+  realinhar: "Slow to realign",
+  "troca-lenta": "Slow target switching",
+  aproveitamento: "Holds off target",
+  "mira-baixa": "Crosshair too low",
+  "chegada-lenta-partida": "Slow to reach (matches)",
+  "overshoot-partida": "Overshoots the head (matches)",
 };
 
 const CATEGORIES = ["Clicking", "Tracking", "Switching", "Movement", "Other"];
-const DIFF_PT: Record<string, string> = { Novice: "Novice", Intermediate: "Intermediate", Advanced: "Advanced", Expert: "Expert" };
-const CONF_PT: Record<string, string> = { alta: "conversão confiável", media: "conversão razoável", baixa: "conversão incerta" };
+const DIFF_LABEL: Record<string, string> = { Novice: "Novice", Intermediate: "Intermediate", Advanced: "Advanced", Expert: "Expert" };
+const CONF_LABEL: Record<string, string> = { alta: "reliable conversion", media: "fair conversion", baixa: "rough conversion" };
 type Sort = "playlists" | "plays" | "name";
 const PAGE = 24;
 
@@ -39,9 +39,9 @@ function fold(s: string) {
 }
 
 function plays(n: number) {
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(".", ",")} mi de jogadas`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)} mil jogadas`;
-  return `${n} jogadas`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M plays`;
+  if (n >= 1e3) return `${Math.round(n / 1e3)}K plays`;
+  return `${n} ${n === 1 ? "play" : "plays"}`;
 }
 
 export default function MapsPanel({ valid, onPlay }: { valid: boolean; onPlay(spec: ScenarioSpec): void }) {
@@ -93,24 +93,24 @@ export default function MapsPanel({ valid, onPlay }: { valid: boolean; onPlay(sp
   const count = (c: string) => maps.filter((m) => m.category === c).length;
 
   if (error) return <p className="error">{error}</p>;
-  if (!lib) return <p className="muted pulse">Carregando os mapas…</p>;
-  if (!maps.length) return <p className="muted">Ainda não há mapas do KovaaK's neste servidor.</p>;
+  if (!lib) return <p className="muted pulse">Loading maps…</p>;
+  if (!maps.length) return <p className="muted">There are no KovaaK's maps on this server yet.</p>;
 
   const coachVariants = variants.filter((v) => byId.has(v.map_id));
 
   return (
     <>
       <p className="muted small">
-        Os {maps.length} mapas das {playlists.length} playlists do KovaaK's em que o dono está inscrito. O arquivo do mapa
-        não é público: o Lakaim monta cada um no motor dele a partir da classificação (categoria, tamanho e movimento do
-        alvo, dificuldade). É uma aproximação, e as regras da conversão ficam em "Como foi convertido". Para o mapa
-        idêntico, abra no KovaaK's.
+        The {maps.length} maps from the {playlists.length} KovaaK's playlists the owner subscribes to. Map files aren't
+        public, so Lakaim rebuilds each one in its own engine from the map's classification (category, target size and
+        movement, difficulty). It's an approximation, and the conversion rules are under "How it was converted". For the
+        exact map, open it in KovaaK's.
       </p>
 
       {coachVariants.length > 0 && (
         <section className="cat">
           <div className="cat-head">
-            <h3>Criados pelo coach</h3>
+            <h3>Made by your coach</h3>
           </div>
           <div className="scenarios">
             {coachVariants.map((v) => (
@@ -125,42 +125,42 @@ export default function MapsPanel({ valid, onPlay }: { valid: boolean; onPlay(sp
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por nome, habilidade ou autor"
-          aria-label="Buscar mapas"
+          placeholder="Search by name, skill or author"
+          aria-label="Search maps"
         />
-        <select value={weak} onChange={(e) => setWeak(e.target.value)} aria-label="Fraqueza">
-          <option value="">Qualquer fraqueza</option>
+        <select value={weak} onChange={(e) => setWeak(e.target.value)} aria-label="Weakness">
+          <option value="">Any weakness</option>
           {Object.entries(WEAKNESS_LABEL).map(([id, label]) => (
             <option key={id} value={id}>
               {label}
             </option>
           ))}
         </select>
-        <select value={diff} onChange={(e) => setDiff(e.target.value)} aria-label="Dificuldade">
-          <option value="">Qualquer nível</option>
+        <select value={diff} onChange={(e) => setDiff(e.target.value)} aria-label="Difficulty">
+          <option value="">Any level</option>
           {DIFFICULTIES.map((d) => (
             <option key={d} value={d}>
-              {DIFF_PT[d]}
+              {DIFF_LABEL[d]}
             </option>
           ))}
         </select>
         <select value={playlist} onChange={(e) => setPlaylist(e.target.value)} aria-label="Playlist">
-          <option value="">Todas as playlists</option>
+          <option value="">All playlists</option>
           {playlists.map((p) => (
             <option key={p} value={p}>
               {p}
             </option>
           ))}
         </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Ordem">
-          <option value="playlists">Em mais playlists</option>
-          <option value="plays">Mais jogados</option>
-          <option value="name">Nome</option>
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
+          <option value="playlists">In most playlists</option>
+          <option value="plays">Most played</option>
+          <option value="name">Name</option>
         </select>
       </div>
-      <div className="tiers" role="radiogroup" aria-label="Categoria">
+      <div className="tiers" role="radiogroup" aria-label="Category">
         <button role="radio" aria-checked={cat === null} className={cat === null ? "chip on" : "chip"} onClick={() => setCat(null)}>
-          Todas · {maps.length}
+          All · {maps.length}
         </button>
         {CATEGORIES.filter(count).map((c) => (
           <button key={c} role="radio" aria-checked={cat === c} className={cat === c ? "chip on" : "chip"} onClick={() => setCat(c)}>
@@ -169,7 +169,7 @@ export default function MapsPanel({ valid, onPlay }: { valid: boolean; onPlay(sp
         ))}
       </div>
 
-      <p className="muted small">{filtered.length === maps.length ? `${maps.length} mapas` : `${filtered.length} de ${maps.length} mapas`}</p>
+      <p className="muted small">{filtered.length === maps.length ? `${maps.length} maps` : `${filtered.length} of ${maps.length} maps`}</p>
       <div className="scenarios">
         {filtered.slice(0, shown).map((m) => (
           <MapCard key={m.id} map={m} valid={valid} onPlay={onPlay} />
@@ -177,10 +177,10 @@ export default function MapsPanel({ valid, onPlay }: { valid: boolean; onPlay(sp
       </div>
       {filtered.length > shown && (
         <button className="ghost" onClick={() => setShown((n) => n + PAGE)}>
-          Mostrar mais ({filtered.length - shown})
+          Show more ({filtered.length - shown})
         </button>
       )}
-      {!filtered.length && <p className="muted">Nenhum mapa com esses filtros.</p>}
+      {!filtered.length && <p className="muted">No maps match these filters.</p>}
     </>
   );
 }
@@ -204,7 +204,7 @@ function MapCard({
       </strong>
       {variant && (
         <span>
-          Versão de <b>{m.name}</b>
+          A version of <b>{m.name}</b>
           {variant.why ? `: ${variant.why}` : ""}
         </span>
       )}
@@ -217,11 +217,11 @@ function MapCard({
         ))}
       </div>
       <em>
-        {m.difficulty} · {spec.radiusDeg.toFixed(2)}° · {spec.targets} alvo{spec.targets > 1 ? "s" : ""} · em{" "}
+        {m.difficulty} · {spec.radiusDeg.toFixed(2)}° · {spec.targets} target{spec.targets > 1 ? "s" : ""} · in{" "}
         {m.playlists.length} playlist{m.playlists.length > 1 ? "s" : ""} · {plays(m.plays)}
       </em>
       <details className="map-rules">
-        <summary className="muted small">Como foi convertido ({CONF_PT[m.confidence] ?? m.confidence})</summary>
+        <summary className="muted small">How it was converted ({CONF_LABEL[m.confidence] ?? m.confidence})</summary>
         <ul className="small muted">
           {spec.origin?.rules.map((r) => <li key={r}>{r}</li>)}
           <li>playlists: {m.playlists.join("; ")}</li>
@@ -229,10 +229,10 @@ function MapCard({
       </details>
       <div className="row">
         <button className="primary" disabled={!valid} onClick={() => onPlay(spec)}>
-          Jogar aqui
+          Play here
         </button>
-        <a className="ghost button-link" href={kvkSteamLink(m.name)} title="Abre o mapa original no KovaaK's (Steam)">
-          Abrir no KovaaK's
+        <a className="ghost button-link" href={kvkSteamLink(m.name)} title="Opens the original map in KovaaK's (Steam)">
+          Open in KovaaK's
         </a>
       </div>
     </article>

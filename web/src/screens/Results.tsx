@@ -5,47 +5,54 @@ import StaircaseChart from "./StaircaseChart";
 import { RewardsPanel } from "./Rewards";
 
 const LABELS: Record<string, { label: string; unit: string; digits?: number }> = {
-  reaction_ms: { label: "Reação (sem as antecipadas)", unit: "ms", digits: 0 },
-  time_to_kill_ms: { label: "Tempo até o abate", unit: "ms", digits: 0 },
-  direction_error_deg: { label: "Erro de direção no 1º movimento", unit: "°", digits: 1 },
-  overshoot_deg: { label: "Overshoot (além do centro)", unit: "°", digits: 2 },
-  primary_end_error_deg: { label: "Erro ao fim do flick", unit: "°", digits: 2 },
-  corrections: { label: "Correções por alvo", unit: "", digits: 1 },
-  efficiency: { label: "Eficiência do trajeto", unit: "", digits: 2 },
-  error_deg: { label: "Erro médio de mira", unit: "°", digits: 2 },
-  reversal_lag_ms: { label: "Atraso ao realinhar", unit: "ms", digits: 0 },
-  lead_deg: { label: "À frente (+) ou atrás (−) do alvo", unit: "°", digits: 2 },
-  switch_ms: { label: "Tempo de troca", unit: "ms", digits: 0 },
+  reaction_ms: { label: "Reaction (excluding anticipations)", unit: "ms", digits: 0 },
+  time_to_kill_ms: { label: "Time to kill", unit: "ms", digits: 0 },
+  direction_error_deg: { label: "Direction error on first move", unit: "°", digits: 1 },
+  overshoot_deg: { label: "Overshoot (past center)", unit: "°", digits: 2 },
+  primary_end_error_deg: { label: "Error at end of flick", unit: "°", digits: 2 },
+  corrections: { label: "Corrections per target", unit: "", digits: 1 },
+  efficiency: { label: "Path efficiency", unit: "", digits: 2 },
+  error_deg: { label: "Mean aim error", unit: "°", digits: 2 },
+  reversal_lag_ms: { label: "Realign delay", unit: "ms", digits: 0 },
+  lead_deg: { label: "Ahead of (+) or behind (−) the target", unit: "°", digits: 2 },
+  switch_ms: { label: "Switch time", unit: "ms", digits: 0 },
+};
+
+// by_distance keys are persisted data (Portuguese); only the label shown is translated
+const DISTANCE_LABEL: Record<string, string> = {
+  "perto (< 10°)": "close (< 10°)",
+  "médio (10–25°)": "mid (10–25°)",
+  "longe (> 25°)": "far (> 25°)",
 };
 
 const PERCENT = new Set(["acerto", "tempo_na_mira", "mira_no_alvo", "disparo", "aproveitamento", "sucesso"]);
 const PARAM_UNIT: Record<string, { label: string; unit: string }> = {
-  speed: { label: "Velocidade do alvo", unit: "°/s" },
-  radius: { label: "Tamanho do alvo (raio)", unit: "°" },
+  speed: { label: "Target speed", unit: "°/s" },
+  radius: { label: "Target size (radius)", unit: "°" },
 };
 
 const SCORE_LABELS: Record<string, string> = {
-  abates: "Abates",
-  acerto: "Acerto",
-  abates_por_minuto: "Abates por minuto",
-  tempo_na_mira: "Tempo na mira",
-  mira_no_alvo: "Mira no alvo",
-  disparo: "Segurando o clique",
-  aproveitamento: "Aproveitamento",
-  realinhamentos_perdidos: "Realinhamentos perdidos",
-  equilibrio: "Equilíbrio",
-  sucesso: "Sucesso",
-  testes: "Testes",
-  mudancas_de_direcao: "Mudanças de direção",
+  abates: "Kills",
+  acerto: "Accuracy",
+  abates_por_minuto: "Kills per minute",
+  tempo_na_mira: "Time on target",
+  mira_no_alvo: "Crosshair on target",
+  disparo: "Holding fire",
+  aproveitamento: "Fire efficiency",
+  realinhamentos_perdidos: "Missed realigns",
+  equilibrio: "Equilibrium",
+  sucesso: "Success",
+  testes: "Trials",
+  mudancas_de_direcao: "Direction changes",
 };
 
 const TIER_LABEL: Record<string, string> = {
-  novato: "Novato",
-  intermediario: "Intermediário",
-  avancado: "Avançado",
-  adaptativo: "Adaptativo",
-  gerado: "Gerado",
-  kovaaks: "Mapa do KovaaK's",
+  novato: "Novice",
+  intermediario: "Intermediate",
+  avancado: "Advanced",
+  adaptativo: "Adaptive",
+  gerado: "Generated",
+  kovaaks: "KovaaK's map",
 };
 
 function fmt(v: number | undefined | null, digits = 1) {
@@ -107,7 +114,7 @@ export default function Results({
         {analysis.spec?.origin && (
           <details className="map-rules">
             <summary className="muted small">
-              Aproximação de {analysis.spec.origin.map} no motor do Lakaim: o placar não se compara com o do KovaaK's
+              An approximation of {analysis.spec.origin.map} in the Lakaim engine: the score isn't comparable to KovaaK's
             </summary>
             <ul className="small muted">
               {analysis.spec.origin.rules.map((r) => (
@@ -135,7 +142,7 @@ export default function Results({
           ))}
         </div>
         <p className="muted small">
-          Entrada: {quality.input_event} · {quality.unadjusted_movement ? "mouse cru" : "com aceleração do SO"} ·{" "}
+          Input: {quality.input_event} · {quality.unadjusted_movement ? "raw mouse" : "with OS acceleration"} ·{" "}
           {Math.round(quality.sample_rate_hz)} Hz
         </p>
         {quality.warnings.map((w) => (
@@ -147,11 +154,11 @@ export default function Results({
 
       {analysis.adaptive && (
         <section className="panel">
-          <h3>A escada</h3>
+          <h3>The staircase</h3>
           <p className="muted small">
             {analysis.adaptive.converged
-              ? `A dificuldade se ajustou a você: o equilíbrio é onde você acerta ~70% dos alvos. Ele é o seu resultado neste modo (o placar fica perto de 70% de propósito). ${analysis.adaptive.reversals} inversões em ${analysis.adaptive.trials} testes; sucesso depois de assentar: ${Math.round((analysis.adaptive.success_rate_after_convergence ?? 0) * 100)}%.`
-              : `A escada ainda não assentou (${analysis.adaptive.reversals} inversões em ${analysis.adaptive.trials} testes): o equilíbrio precisa de pelo menos 6. Jogue de novo para ter o número.`}
+              ? `The difficulty adjusted to you: the equilibrium is where you hit ~70% of targets. It's your result in this mode (the score stays near 70% on purpose). ${analysis.adaptive.reversals} reversals in ${analysis.adaptive.trials} trials; success after settling: ${Math.round((analysis.adaptive.success_rate_after_convergence ?? 0) * 100)}%.`
+              : `The staircase hasn't settled yet (${analysis.adaptive.reversals} reversals in ${analysis.adaptive.trials} trials): the equilibrium needs at least 6. Play again to get the number.`}
           </p>
           <StaircaseChart
             trace={analysis.adaptive.trace}
@@ -171,34 +178,34 @@ export default function Results({
       {analysis.rates && analysis.rates.anticipated !== undefined && (
         <section className="cards">
           <Rate
-            label="Antecipação"
+            label="Anticipation"
             value={analysis.rates.anticipated}
-            hint="flicks que saíram antes de 100 ms: aposta, não reação"
+            hint="flicks that started under 100 ms: a guess, not a reaction"
           />
-          <Rate label="Passou da borda" value={analysis.rates.overshoot_past_edge} hint="o flick atravessou o alvo" />
-          <Rate label="Ficou curto" value={analysis.rates.undershoot} hint="o flick parou antes da borda" />
-          <Rate label="Direção errada" value={analysis.rates.wrong_direction} hint="saiu a mais de 45° do alvo" />
+          <Rate label="Past the edge" value={analysis.rates.overshoot_past_edge} hint="the flick went through the target" />
+          <Rate label="Fell short" value={analysis.rates.undershoot} hint="the flick stopped before the edge" />
+          <Rate label="Wrong direction" value={analysis.rates.wrong_direction} hint="started more than 45° off the target" />
         </section>
       )}
 
       {analysis.by_distance && (
         <section className="panel">
-          <h3>Por distância do alvo</h3>
+          <h3>By target distance</h3>
           <table>
             <thead>
               <tr>
-                <th>Distância</th>
-                <th>Alvos</th>
-                <th>Reação</th>
+                <th>Distance</th>
+                <th>Targets</th>
+                <th>Reaction</th>
                 <th>Overshoot</th>
-                <th>Correções</th>
-                <th>Tempo até o abate</th>
+                <th>Corrections</th>
+                <th>Time to kill</th>
               </tr>
             </thead>
             <tbody>
               {Object.entries(analysis.by_distance).map(([bin, m]) => (
                 <tr key={bin}>
-                  <td>{bin}</td>
+                  <td>{DISTANCE_LABEL[bin] ?? bin}</td>
                   <td>{m.time_to_kill_ms?.n ?? 0}</td>
                   <td>{fmt(m.reaction_ms?.median, 0)} ms</td>
                   <td>{fmt(m.overshoot_deg?.median, 2)}°</td>
@@ -215,7 +222,7 @@ export default function Results({
       <CoachChat sessionId={analysis.session_id} onPlay={onPlay} />
 
       <button className="primary" onClick={onAgain} style={{ marginTop: 4 }}>
-        Treinar de novo
+        Train again
       </button>
     </main>
   );

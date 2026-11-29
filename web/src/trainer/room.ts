@@ -1,18 +1,18 @@
-// A sala: uma caixa em volta da área dos alvos (parede da frente, chão, teto e
-// laterais), para o jogador saber onde estão as paredes ao girar a câmera.
-// O tamanho sai da área de spawn do cenário (spec.box), com uma folga.
+// The room: a box around the target area (front wall, floor, ceiling and
+// sides), so the player knows where the walls are when turning the camera.
+// Its size comes from the scenario's spawn area (spec.box), plus a margin.
 
 import { type Appearance, withAlpha } from "./appearance";
 import { type Camera, type Vec3, WALL_Z, projectPoly, projectSeg, wallPoint } from "./world";
 
 export interface Room {
-  x: number; // meia largura da parede da frente
-  floor: number; // y do chão (negativo)
-  ceil: number; // y do teto
-  back: number; // z da parede de trás (atrás da câmera)
+  x: number; // half width of the front wall
+  floor: number; // floor y (negative)
+  ceil: number; // ceiling y
+  back: number; // back wall z (behind the camera)
 }
 
-const MARGIN = 4; // folga em volta da área dos alvos (a parede fica a 20)
+const MARGIN = 4; // margin around the target area (the wall is at 20)
 
 export function roomFor(box: { yaw: number; pitch: number } | null | undefined): Room {
   const b = box ?? { yaw: 55, pitch: 20 };
@@ -27,7 +27,7 @@ type Face = { pts: Vec3[]; fill: string | null; grid: Seg[] };
 
 const STEP = 2;
 
-/** A mesma cor um pouco mais escura (as laterais recebem menos luz que a frente). */
+/** The same color slightly darker (the sides get less light than the front). */
 function shade(c: string, k: number): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
   const n = m ? parseInt(m[1], 16) : 0xffffff;
@@ -45,7 +45,7 @@ function faces(r: Room, a: Appearance): Face[] {
   const Z = WALL_Z;
   const B = r.back;
   const front: Face = {
-    // a parede da frente usa a cor do fundo, já pintada
+    // the front wall uses the background color, already painted
     pts: [
       { x: -r.x, y: r.floor, z: Z },
       { x: r.x, y: r.floor, z: Z },
@@ -99,7 +99,7 @@ function faces(r: Room, a: Appearance): Face[] {
   return [front, floor, ceil, ...sides];
 }
 
-/** Fundo + sala (ou só a parede com grade, se a sala estiver desligada). */
+/** Background + room (or just the gridded wall, if the room is turned off). */
 export function drawScene(
   ctx: CanvasRenderingContext2D,
   a: Appearance,
@@ -159,7 +159,7 @@ export function drawScene(
   }
 
   if (a.room) {
-    // as quinas da sala: é o que orienta
+    // the room's edges: they are what orients the player
     ctx.strokeStyle = withAlpha(a.bgColor2, 0.55);
     ctx.lineWidth = 2 * dpr;
     ctx.beginPath();

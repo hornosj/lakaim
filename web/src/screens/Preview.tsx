@@ -4,7 +4,7 @@ import { preloadCrosshair } from "../trainer/kvk";
 import { drawScene, roomFor } from "../trainer/room";
 import { project, wallPoint } from "../trainer/world";
 
-/** A sala do Fio intermediário com três alvos e a mira: como a aparência fica na sessão. */
+/** The intermediate PGT (fio) room with three targets and the crosshair: how the appearance looks in a session. */
 export default function Preview({ a }: { a: Appearance }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -18,7 +18,7 @@ export default function Preview({ a }: { a: Appearance }) {
       const ctx = c.getContext("2d")!;
       const w = c.width;
       const h = c.height;
-      // a câmera virada para a quina da direita e um pouco para baixo
+      // the camera turned toward the right corner and slightly down
       const cam = { yaw: 22, pitch: -12 };
       const fov = 115;
       const room = roomFor({ yaw: 22, pitch: 10 });
@@ -33,11 +33,11 @@ export default function Preview({ a }: { a: Appearance }) {
       drawCrosshair(ctx, a, w * 0.5, h * 0.5, dpr, false);
     }
     paint();
-    // a mira em imagem carrega depois: repinta quando chegar
+    // an image crosshair loads later: repaint when it arrives
     if (a.crosshair === "imagem" && a.crosshairImage) void preloadCrosshair(a.crosshairImage).then(paint);
     return () => {
       alive = false;
     };
   }, [a]);
-  return <canvas ref={ref} className="preview" aria-label="Prévia da aparência" />;
+  return <canvas ref={ref} className="preview" aria-label="Appearance preview" />;
 }

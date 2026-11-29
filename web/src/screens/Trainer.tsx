@@ -15,7 +15,7 @@ export default function Trainer({ scenario, settings, prefs, onDone, onAbort, on
   const ref = useRef<HTMLCanvasElement>(null);
   const cbs = useRef({ onDone, onAbort, onRestart });
   cbs.current = { onDone, onAbort, onRestart };
-  // as preferências valem do início ao fim da sessão
+  // preferences hold from start to end of the session
   const fixed = useRef(prefs);
 
   useEffect(() => {

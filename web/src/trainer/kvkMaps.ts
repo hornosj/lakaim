@@ -1,15 +1,15 @@
-// Os mapas do KovaaK's das playlists do jogador (backend/lakaim/coach/kovaaks_maps.json)
-// rodando no motor do Lakaim. O .sce do KovaaK's não é público: o que temos é a
-// CLASSIFICAÇÃO de cada mapa (categoria, tamanho, movimento e quantidade de
-// alvos, dificuldade). A conversão parte da família do Lakaim mais parecida, no
-// nível da dificuldade, e troca o que a classificação diz. Cada troca vira uma
-// regra escrita no cenário (origin.rules), como no gerador das partidas.
+// The KovaaK's maps from the player's playlists (backend/lakaim/coach/kovaaks_maps.json)
+// running on Lakaim's engine. KovaaK's .sce files are not public: what we have is
+// each map's CLASSIFICATION (category, target size, motion and count,
+// difficulty). The conversion starts from the closest Lakaim family, at the
+// matching difficulty tier, and swaps in what the classification says. Each swap
+// becomes a rule written into the scenario (origin.rules), like the match generator does.
 
 import { buildSpec, families, type Interaction, type Motion, type ScenarioSpec, type Tier } from "./catalog";
 
 export interface KvkMap {
   id: string; // "mapa:<slug>"
-  name: string; // o nome exato no KovaaK's
+  name: string; // the exact KovaaK's name
   authors: string[];
   leaderboardId: number | null;
   plays: number;
@@ -27,8 +27,8 @@ export interface KvkMap {
   confidence: string;
 }
 
-// Uma variação de um mapa, criada pelo coach (create_map_variant): o mapa de
-// base com o alvo, a velocidade, a quantidade ou a duração mudados.
+// A map variant created by the coach (create_map_variant): the base map with
+// the target size, speed, count or duration changed.
 export interface KvkVariant {
   id: string;
   map_id: string;
@@ -45,7 +45,7 @@ export const DIFFICULTIES = ["Novice", "Intermediate", "Advanced", "Expert"] as 
 
 const TIER_OF: Record<string, Tier> = { Novice: "novato", Intermediate: "intermediario", Advanced: "avancado", Expert: "avancado" };
 
-// subcategoria do benchmark -> família do Lakaim (Movement e Other não existem no catálogo)
+// benchmark subcategory -> Lakaim family (Movement and Other do not exist in the catalog)
 const SUB_FAMILY: Record<string, string> = {
   "Dynamic Clicking": "faisca",
   "Static Clicking": "grade",
@@ -62,12 +62,40 @@ const SUB_FAMILY: Record<string, string> = {
 
 const INTERACTION_OF: Record<string, Interaction> = { Clicking: "click", Tracking: "track", Switching: "hold-kill" };
 
-// raio do alvo (graus) pelo tamanho, no nível Advanced; o nível escala
+// Display names for the skill tags in kovaaks_maps.json. The data keeps its
+// original (Portuguese) values, which filters and the coach compare against;
+// this is only for showing them. Unknown or already-English values pass through.
+const SKILL_LABELS: Record<string, string> = {
+  "precisão": "precision",
+  flick: "flick",
+  "micro-ajuste": "micro-adjustment",
+  suavidade: "smoothness",
+  "leitura de strafe": "strafe reading",
+  velocidade: "speed",
+  "troca de alvo": "target switching",
+  reatividade: "reactivity",
+  timing: "timing",
+  "reação": "reaction",
+  headshot: "headshot",
+  vertical: "vertical",
+  estabilidade: "stability",
+  "controle de braço": "arm control",
+  "movimento do jogador": "player movement",
+  "crosshair placement": "crosshair placement",
+  "percepção": "perception",
+};
+
+/** English display label for a map skill tag (`KvkMap.skills`); the value itself is never changed. */
+export function skillLabel(skill: string): string {
+  return SKILL_LABELS[skill] ?? skill;
+}
+
+// target radius (degrees) by size, at Advanced; the difficulty scales it
 const SIZE_RADIUS: Record<string, number> = { tiny: 0.6, small: 0.95, medium: 1.4, large: 2.2 };
 const DIFF_RADIUS: Record<string, number> = { Novice: 1.3, Intermediate: 1.12, Advanced: 1, Expert: 0.85 };
 const EXPERT_SPEED = 1.15;
 
-const PT = (v: number, d = 2) => v.toFixed(d).replace(".", ",");
+const num = (v: number, d = 2) => v.toFixed(d);
 
 export function mapSlug(mapId: string): string {
   return mapId.replace(/^mapa:/, "");
@@ -77,7 +105,7 @@ export function kvkScenarioId(mapId: string): string {
   return `kvk-${mapSlug(mapId)}`;
 }
 
-/** O link que abre o cenário no KovaaK's pela Steam (formato das notas de versão do jogo). */
+/** The Steam link that opens the scenario in KovaaK's (format from the game's patch notes). */
 export function kvkSteamLink(name: string): string {
   return `steam://run/824270/?action=jump-to-scenario;name=${encodeURIComponent(name)}`;
 }
@@ -85,7 +113,7 @@ export function kvkSteamLink(name: string): string {
 function familyFor(m: KvkMap): string {
   const byCat = INTERACTION_OF[m.category];
   const fam = m.lakaim_family ? families().find((f) => f.family === m.lakaim_family) : undefined;
-  // a família do classificador vale se a interação bate com a categoria do mapa
+  // the classifier's family wins if its interaction matches the map's category
   if (fam && (!byCat || fam.interaction === byCat)) return fam.family;
   return SUB_FAMILY[m.subcategory] ?? (m.category === "Tracking" ? "fio" : m.category === "Switching" ? "relampago" : "grade");
 }
@@ -98,7 +126,7 @@ function withSpeed(mo: Motion, factor: number): Motion {
   return "speed" in mo ? { ...mo, speed: Math.round(mo.speed * factor * 10) / 10 } : mo;
 }
 
-/** O movimento que a classificação pede, emprestado da família do Lakaim que tem esse movimento. */
+/** The motion the classification asks for, borrowed from the Lakaim family that has it. */
 function motionFor(m: KvkMap, base: ScenarioSpec, tier: Tier, interaction: Interaction, rules: string[]): Motion {
   const want = m.target.motion;
   const donor = (family: string) => buildSpec(family, tier);
@@ -126,17 +154,17 @@ function motionFor(m: KvkMap, base: ScenarioSpec, tier: Tier, interaction: Inter
     case "erratic":
     case "3d":
       if (base.motion.kind !== "erratic") pick(interaction === "hold-kill" ? "esquiva" : "vespa");
-      if (want === "3d") rules.push("o movimento 3D vira zigue-zague na parede: o motor do Lakaim não tem profundidade");
+      if (want === "3d") rules.push("3D motion becomes zigzag on the wall: Lakaim's engine has no depth");
       break;
     default:
-      rules.push(`movimento "${want}": fica o da família (${base.name})`);
+      rules.push(`motion "${want}": keeps the family's (${base.name})`);
   }
   if (m.difficulty === "Expert") mo = withSpeed(mo, EXPERT_SPEED);
   if (mo.kind === "static") {
-    if (want === "static") rules.push("alvos parados");
+    if (want === "static") rules.push("static targets");
   } else {
     rules.push(
-      `movimento ${mo.kind} a ${Math.round(speedOf(mo))}°/s (o do ${from}${m.difficulty === "Expert" ? ", +15% no Expert" : ""})`,
+      `${mo.kind} motion at ${Math.round(speedOf(mo))}°/s (from ${from}${m.difficulty === "Expert" ? ", +15% for Expert" : ""})`,
     );
   }
   return mo;
@@ -144,14 +172,14 @@ function motionFor(m: KvkMap, base: ScenarioSpec, tier: Tier, interaction: Inter
 
 function targetsFor(m: KvkMap, base: ScenarioSpec, interaction: Interaction, rules: string[]): number {
   if (interaction === "track") {
-    if (m.target.count !== "1" && m.target.count !== "unknown") rules.push("tracking com um alvo só: o motor mede um alvo por vez");
+    if (m.target.count !== "1" && m.target.count !== "unknown") rules.push("tracking with a single target: the engine measures one target at a time");
     return 1;
   }
-  // o nome manda quando traz a contagem: "1w3ts", "1wall2targets", "6 targets"
+  // the name wins when it carries the count: "1w3ts", "1wall2targets", "6 targets"
   const named = /\b\d\s*w(?:all)?\s*(\d)\s*t(?:s|argets?)\b/i.exec(m.name) ?? /\b(\d)\s*targets?\b/i.exec(m.name);
   if (named && +named[1] >= 1) {
     const n = Math.min(6, +named[1]);
-    rules.push(`${n} alvo(s) ao mesmo tempo (pelo nome do mapa)`);
+    rules.push(`${n} target(s) at once (from the map name)`);
     return n;
   }
   const c = m.target.count;
@@ -159,27 +187,27 @@ function targetsFor(m: KvkMap, base: ScenarioSpec, interaction: Interaction, rul
   if (c === "1") n = 1;
   else if (c === "2-3") n = interaction === "hold-kill" || m.target.motion === "static" ? 3 : 2;
   else if (c === "4+") n = interaction === "click" && m.target.motion === "static" ? 5 : 4;
-  rules.push(c === "unknown" ? `${n} alvo(s), como na família` : `${n} alvo(s) ao mesmo tempo (o mapa tem ${c})`);
+  rules.push(c === "unknown" ? `${n} target(s), as in the family` : `${n} target(s) at once (the map has ${c})`);
   return n;
 }
 
-/** O mapa do KovaaK's como cenário do Lakaim (e, com `variant`, a variação do coach). */
+/** The KovaaK's map as a Lakaim scenario (and, with `variant`, the coach's variant). */
 export function kvkSpec(m: KvkMap, variant?: KvkVariant | null): ScenarioSpec {
   const rules: string[] = [];
   const family = familyFor(m);
   const tier = TIER_OF[m.difficulty] ?? "intermediario";
   const base = buildSpec(family, tier);
   const interaction = INTERACTION_OF[m.category] ?? base.interaction;
-  rules.push(`base: ${base.name} (${base.subcategory}), no nível ${m.difficulty}`);
-  if (!INTERACTION_OF[m.category]) rules.push(`${m.category}: o Lakaim não move o jogador; vira ${base.subcategory}`);
+  rules.push(`base: ${base.name} (${base.subcategory}), at ${m.difficulty}`);
+  if (!INTERACTION_OF[m.category]) rules.push(`${m.category}: Lakaim does not move the player; becomes ${base.subcategory}`);
 
   let radius = base.radiusDeg * (m.difficulty === "Expert" ? DIFF_RADIUS.Expert : 1);
   const size = SIZE_RADIUS[m.target.size];
   if (size) {
     radius = size * (DIFF_RADIUS[m.difficulty] ?? 1);
-    rules.push(`alvo ${m.target.size}: ${PT(radius)}° de raio`);
+    rules.push(`${m.target.size} target: ${num(radius)}° radius`);
   } else {
-    rules.push(`tamanho "${m.target.size}": fica o da família, ${PT(radius)}°`);
+    rules.push(`size "${m.target.size}": keeps the family's, ${num(radius)}°`);
   }
 
   const motion = motionFor(m, base, tier, interaction, rules);
@@ -213,26 +241,26 @@ export function kvkSpec(m: KvkMap, variant?: KvkVariant | null): ScenarioSpec {
     const vr: string[] = [];
     if (variant.radius_scale !== 1) {
       spec.radiusDeg = Math.round(spec.radiusDeg * variant.radius_scale * 1000) / 1000;
-      vr.push(`alvo ×${PT(variant.radius_scale)} (${PT(spec.radiusDeg)}°)`);
+      vr.push(`target ×${num(variant.radius_scale)} (${num(spec.radiusDeg)}°)`);
     }
     if (variant.speed_scale !== 1 && "speed" in spec.motion) {
       spec.motion = withSpeed(spec.motion, variant.speed_scale);
-      vr.push(`velocidade ×${PT(variant.speed_scale)} (${Math.round(speedOf(spec.motion))}°/s)`);
+      vr.push(`speed ×${num(variant.speed_scale)} (${Math.round(speedOf(spec.motion))}°/s)`);
     }
     if (variant.targets && interaction !== "track") {
       targets = variant.targets;
       spec.targets = targets;
-      vr.push(`${targets} alvo(s)`);
+      vr.push(`${targets} target(s)`);
     }
     if (variant.duration_s && variant.duration_s * 1000 !== durationMs) {
       durationMs = variant.duration_s * 1000;
       vr.push(`${variant.duration_s} s`);
     }
     spec = { ...spec, id: `${spec.id}--${variant.id}`, name: variant.name, durationMs };
-    rules.push(`variação do coach: ${vr.join(", ") || "sem mudança"}${variant.why ? ` — ${variant.why}` : ""}`);
+    rules.push(`coach variant: ${vr.join(", ") || "no change"}${variant.why ? ` — ${variant.why}` : ""}`);
   }
 
-  // muitos alvos pedem área maior e um mínimo de distância entre eles
+  // many targets need a larger area and a minimum distance between them
   if (spec.targets >= 4) {
     box = { yaw: Math.max(box.yaw, 30), pitch: Math.max(box.pitch, 12) };
     spec.minSpawnSepDeg = Math.max(spec.minSpawnSepDeg, 6);

@@ -1,6 +1,6 @@
-// Os cenários. Os dois de diagnóstico (Flick e Tracking) são os originais do
-// Lakaim; o resto sai do catálogo (catalog.ts) por um motor paramétrico. Tudo
-// que a análise precisa sai no registro da sessão.
+// The scenarios. The two diagnostic ones (Flick and Tracking) are Lakaim's
+// originals; the rest come from the catalog (catalog.ts) through a parametric
+// engine. Everything the analysis needs goes into the session record.
 
 import { buildSpec, type Interaction, type ScenarioSpec, type Tier } from "./catalog";
 import { startStaircase, stepStaircase, type StaircaseState } from "./staircase";
@@ -10,11 +10,11 @@ import { Camera, Vec3, WALL_Z, angularSep, isOnTarget, radiusForAngle, wallPoint
 export interface LiveTarget {
   rec: TargetRecord;
   pos: Vec3;
-  /** 0..1 da vida que sobra (hold-kill); undefined nos outros */
+  /** 0..1 of remaining health (hold-kill); undefined for the others */
   hp?: number;
 }
 
-/** o que aconteceu num quadro: abates e se a mira está num alvo */
+/** what happened in a frame: kills and whether the crosshair is on a target */
 export interface FrameEvents {
   kills: number[];
   onTarget: boolean;
@@ -28,15 +28,15 @@ export interface Scenario {
   spec: ScenarioSpec | null;
   targets(): LiveTarget[];
   start(t: number, cam: Camera): void;
-  /** avança o cenário até t; `holding` = botão esquerdo pressionado */
+  /** advances the scenario to t; `holding` = fire button held */
   update(t: number, cam: Camera, holding: boolean): FrameEvents;
-  /** clique: devolve o id do alvo atingido ou -1 */
+  /** click: returns the id of the target hit or -1 */
   fire(t: number, cam: Camera): number;
   hud(): { score: string; detail: string };
   finish(t: number): void;
   records(): TargetRecord[];
   path(): [number, number, number, number][];
-  /** modo adaptativo: [t_ms, valor do parâmetro no teste, 1 = sucesso | 0 = fracasso] */
+  /** adaptive mode: [t_ms, parameter value in the trial, 1 = success | 0 = failure] */
   trace(): [number, number, number][];
 }
 
@@ -54,10 +54,11 @@ export function flickScenario(durationMs = 40000): Scenario {
   let hits = 0;
 
   function spawn(t: number, cam: Camera) {
-    // O alvo nasce numa DIREÇÃO sorteada a partir da mira, a 8–30°. Num
-    // retângulo fixo, quem está na borda sabe que o próximo vem do outro lado
-    // e sai antes de ver (na 1ª sessão real, 55 de 80 flicks foram aposta).
-    // A parede é larga (±55° × ±20°) para a borda pesar pouco no sorteio.
+    // The target spawns in a random DIRECTION from the crosshair, 8–30° away.
+    // With a fixed rectangle, a player at the edge knows the next one comes from
+    // the other side and moves before seeing it (in the 1st real session, 55 of
+    // 80 flicks were guesses). The wall is wide (±55° × ±20°) so the edge barely
+    // affects the draw.
     let yaw = 0;
     let pitch = 0;
     let ok = false;
@@ -65,7 +66,7 @@ export function flickScenario(durationMs = 40000): Scenario {
       const dir = rand(0, Math.PI * 2);
       const dist = rand(8, 30);
       yaw = cam.yaw + dist * Math.cos(dir);
-      pitch = cam.pitch + dist * Math.sin(dir) * 0.55; // FPS: mais horizontal que vertical
+      pitch = cam.pitch + dist * Math.sin(dir) * 0.55; // FPS: more horizontal than vertical
       ok = Math.abs(yaw) <= 55 && Math.abs(pitch) <= 20 && angularSep(cam, wallPoint(yaw, pitch)) >= 6;
     }
     if (!ok) {
@@ -104,7 +105,7 @@ export function flickScenario(durationMs = 40000): Scenario {
     },
     hud: () => ({
       score: `${hits}`,
-      detail: shots ? `${Math.round((hits / shots) * 100)}% de acerto` : "clique nos alvos",
+      detail: shots ? `${Math.round((hits / shots) * 100)}% accuracy` : "click the targets",
     }),
     finish(t) {
       if (live && live.rec.end_ms === null) live.rec.end_ms = t;
@@ -123,7 +124,7 @@ export function trackingScenario(durationMs = 40000): Scenario {
   const pos: Vec3 = { x: 0, y: 0, z: WALL_Z };
   const path: [number, number, number, number][] = [];
   let last = 0;
-  let vel = 0; // unidades de parede por segundo
+  let vel = 0; // wall units per second
   let nextFlip = 0;
   let onMs = 0;
   let totalMs = 0;
@@ -155,7 +156,7 @@ export function trackingScenario(durationMs = 40000): Scenario {
     update(t, cam) {
       const dt = (t - last) / 1000;
       if (dt <= 0) return NO_EVENTS;
-      // tempo na mira, medido antes de mover o alvo neste quadro
+      // time on target, measured before moving the target this frame
       totalMs += t - last;
       const on = isOnTarget(cam, pos, rec.r);
       if (on) onMs += t - last;
@@ -175,7 +176,7 @@ export function trackingScenario(durationMs = 40000): Scenario {
     fire: (_t, cam) => (isOnTarget(cam, pos, rec.r) ? rec.id : -1),
     hud: () => ({
       score: totalMs ? `${Math.round((onMs / totalMs) * 100)}%` : "0%",
-      detail: "do tempo na mira",
+      detail: "time on target",
     }),
     finish(t) {
       rec.end_ms = t;
@@ -186,15 +187,15 @@ export function trackingScenario(durationMs = 40000): Scenario {
   };
 }
 
-// --------------------------------------------------- motor paramétrico
+// --------------------------------------------------- parametric engine
 
-const PATH_EVERY_MS = 8; // trajetória gravada a ~125 Hz por alvo
+const PATH_EVERY_MS = 8; // path recorded at ~125 Hz per target
 
 interface Mover {
   live: LiveTarget;
   yaw: number;
   pitch: number;
-  vy: number; // graus/s
+  vy: number; // degrees/s
   vp: number;
   heading: number; // rad (smooth, erratic, linear)
   omega: number; // rad/s (smooth)
@@ -202,9 +203,9 @@ interface Mover {
   hpMs: number;
   phase: number;
   lastPath: number;
-  speed: number; // graus/s deste alvo (no adaptativo, o valor da escada no nascimento)
-  radiusDeg: number; // raio angular deste alvo (no adaptativo de raio, o valor da escada)
-  missed: boolean; // adaptativo: houve tiro errado durante a vida deste alvo
+  speed: number; // this target's degrees/s (in adaptive mode, the staircase value at spawn)
+  radiusDeg: number; // this target's angular radius (in radius-adaptive mode, the staircase value)
+  missed: boolean; // adaptive: a shot missed during this target's life
 }
 
 export function specScenario(spec: ScenarioSpec): Scenario {
@@ -216,8 +217,8 @@ export function specScenario(spec: ScenarioSpec): Scenario {
   let shots = 0;
   let hits = 0;
   let kills = 0;
-  let holdMs = 0; // tempo segurando o botão
-  let onHoldMs = 0; // tempo segurando COM a mira num alvo
+  let holdMs = 0; // time holding the button
+  let onHoldMs = 0; // time holding WITH the crosshair on a target
   let totalMs = 0;
   const m = spec.motion;
   const box = spec.box;
@@ -235,12 +236,12 @@ export function specScenario(spec: ScenarioSpec): Scenario {
     return spec.radiusDeg;
   }
 
-  // o valor da escada que este alvo testou (o parâmetro adaptado)
+  // the staircase value this target tested (the adapted parameter)
   function tested(mv: Mover): number {
     return ad?.param === "radius" ? mv.radiusDeg : mv.speed;
   }
 
-  // adaptativo: fecha o teste deste alvo e move a escada
+  // adaptive: closes this target's trial and steps the staircase
   function judge(mv: Mover, t: number, killed: boolean) {
     if (!ad || !stair) return;
     const ok = killed && !mv.missed && t - mv.live.rec.spawn_ms <= ad.trialTimeoutMs;
@@ -259,7 +260,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
     let pitch = 0;
     const offs = spec.spawn?.kind === "offsets" ? spec.spawn.offsets : null;
     if (offs && offs.length) {
-      // cenário gerado: nasce num dos ângulos dos duelos da partida, a partir da MIRA
+      // generated scenario: spawns at one of the match duels' angles, relative to the CROSSHAIR
       const j = spec.spawn!.jitterDeg;
       let ok = false;
       for (let i = 0; i < 40 && !ok; i++) {
@@ -273,7 +274,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
         pitch = rand(-box.pitch, box.pitch) * 0.5;
       }
     } else {
-      // alvo único de tracking nasce perto do centro; o resto, em qualquer ponto da área
+      // a single tracking target spawns near the center; the rest anywhere in the area
       const spread = spec.interaction === "track" ? 0.35 : 1;
       for (let i = 0; i < 80; i++) {
         yaw = rand(-box.yaw, box.yaw) * spread;
@@ -316,7 +317,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
     record(mv, t, true);
   }
 
-  // escolhe a próxima velocidade conforme o tipo de movimento
+  // picks the next velocity according to the motion kind
   function retarget(mv: Mover, t: number) {
     switch (m.kind) {
       case "static":
@@ -340,7 +341,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
         mv.nextChange = t + rand(250, 700);
         break;
       case "erratic": {
-        // direção nova, puxada para longe da borda mais próxima
+        // new direction, pulled away from the nearest edge
         const toCenter = Math.atan2(-mv.pitch / box.pitch, -mv.yaw / box.yaw);
         const edge = Math.max(Math.abs(mv.yaw) / box.yaw, Math.abs(mv.pitch) / box.pitch);
         mv.heading = edge > 0.7 ? toCenter + rand(-0.9, 0.9) : rand(0, Math.PI * 2);
@@ -363,7 +364,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
     mv.yaw += mv.vy * dt;
     mv.pitch += mv.vp * dt;
     if (m.kind === "strafe") mv.pitch += Math.cos(t / 1000 * 1.7 + mv.phase) * m.bob * 1.7 * dt;
-    // bordas: rebate (e no smooth vira a direção para dentro)
+    // edges: bounce (and in smooth, turn the direction inward)
     if (Math.abs(mv.yaw) > box.yaw) {
       mv.yaw = Math.sign(mv.yaw) * box.yaw;
       mv.vy = -mv.vy;
@@ -400,7 +401,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
     spawn(t, cam);
   }
 
-  // adaptativo: alvo que passou do tempo do teste some e conta como fracasso
+  // adaptive: a target past the trial time disappears and counts as a failure
   function expire(t: number, cam: Camera) {
     if (!ad) return;
     for (const mv of [...movers]) {
@@ -414,7 +415,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
   }
 
   function under(cam: Camera): Mover | null {
-    // o alvo sob a mira (o mais próximo do centro, se houver mais de um)
+    // the target under the crosshair (the closest to center, if there is more than one)
     let best: Mover | null = null;
     let bestSep = Infinity;
     for (const mv of movers) {
@@ -464,7 +465,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
       shots++;
       const target = under(cam);
       if (!target) {
-        for (const mv of movers) mv.missed = true; // tiro errado reprova o teste em curso
+        for (const mv of movers) mv.missed = true; // a missed shot fails the trial in progress
         return -1;
       }
       hits++;
@@ -477,21 +478,21 @@ export function specScenario(spec: ScenarioSpec): Scenario {
         const n = trace.length;
         const ok = trace.filter((x) => x[2] === 1).length;
         const isRadius = ad.param === "radius";
-        const what = isRadius ? "tamanho do alvo" : "velocidade do alvo";
+        const what = isRadius ? "target size" : "target speed";
         return {
           score: isRadius ? `${stair.value.toFixed(2)}°` : `${Math.round(stair.value)}°/s`,
-          detail: n ? `${what} · ${Math.round((ok / n) * 100)}% de sucesso em ${n}` : what,
+          detail: n ? `${what} · ${Math.round((ok / n) * 100)}% success over ${n}` : what,
         };
       }
       if (spec.interaction === "click") {
-        return { score: `${kills}`, detail: shots ? `${Math.round((hits / shots) * 100)}% de acerto` : "clique nos alvos" };
+        return { score: `${kills}`, detail: shots ? `${Math.round((hits / shots) * 100)}% accuracy` : "click the targets" };
       }
       if (spec.interaction === "track") {
-        return { score: totalMs ? `${Math.round((onHoldMs / totalMs) * 100)}%` : "0%", detail: "segurando na mira" };
+        return { score: totalMs ? `${Math.round((onHoldMs / totalMs) * 100)}%` : "0%", detail: "held on target" };
       }
       return {
         score: `${kills}`,
-        detail: holdMs ? `${Math.round((onHoldMs / holdMs) * 100)}% do disparo no alvo` : "segure o clique nos alvos",
+        detail: holdMs ? `${Math.round((onHoldMs / holdMs) * 100)}% of firing on target` : "hold the click on the targets",
       };
     },
     finish(t) {
@@ -507,7 +508,7 @@ export function specScenario(spec: ScenarioSpec): Scenario {
 }
 
 export function makeScenario(id: ScenarioId, spec?: ScenarioSpec | null): Scenario {
-  if (spec) return specScenario(spec); // cenário gerado: a especificação vem do servidor
+  if (spec) return specScenario(spec); // generated scenario: the specification comes from the server
   if (id === "flick") return flickScenario();
   if (id === "tracking") return trackingScenario();
   const cut = id.lastIndexOf("-");

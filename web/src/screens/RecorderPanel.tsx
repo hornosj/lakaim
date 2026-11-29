@@ -15,53 +15,53 @@ import type { ScenarioSpec } from "../trainer/catalog";
 import type { Settings } from "../trainer/types";
 
 const FOCUS: { id: string; label: string }[] = [
-  { id: "todos", label: "Todos os duelos" },
-  { id: "lentos", label: "Os lentos" },
-  { id: "primeiro_tiro", label: "Primeiro tiro errado" },
-  { id: "overshoot", label: "Passou da cabeça" },
+  { id: "todos", label: "All duels" },
+  { id: "lentos", label: "The slow ones" },
+  { id: "primeiro_tiro", label: "First shot missed" },
+  { id: "overshoot", label: "Overshot the head" },
 ];
 
 const COLORS = [
-  { id: "red", label: "Vermelho (padrão)", pt: "vermelho" },
-  { id: "purple", label: "Roxo (tritanopia)", pt: "roxo" },
-  { id: "yellow", label: "Amarelo (deuteranopia)", pt: "amarelo" },
+  { id: "red", label: "Red (default)", name: "red" },
+  { id: "purple", label: "Purple (tritanopia)", name: "purple" },
+  { id: "yellow", label: "Yellow (deuteranopia)", name: "yellow" },
 ];
 
-/** o gerador precisa de pelo menos isto (backend/lakaim/generator.py, MIN_DUELS) */
+/** the generator needs at least this many (backend/lakaim/generator.py, MIN_DUELS) */
 const MIN_DUELS = 4;
-const WHERE_WINDOW = "Configurações do Valorant → Vídeo → Modo de exibição → Janela sem bordas";
-const WHERE_COLOR = "Configurações do Valorant → Geral → Acessibilidade → cor de destaque dos inimigos";
+const WHERE_WINDOW = "Valorant Settings → Video → General → Display Mode → Windowed Fullscreen";
+const WHERE_COLOR = "Valorant Settings → General → Accessibility → Enemy Highlight Color";
 
 function fmt(v: number | null | undefined, d = 0, unit = "") {
   return v === null || v === undefined || !Number.isFinite(v) ? "—" : `${v.toFixed(d)}${unit}`;
 }
 
-function colorPt(id: string | null | undefined) {
-  return COLORS.find((c) => c.id === id)?.pt ?? id ?? "?";
+function colorName(id: string | null | undefined) {
+  return COLORS.find((c) => c.id === id)?.name ?? id ?? "?";
 }
 
-/** Os avisos ao vivo durante a gravação: melhor saber no meio da partida do que no fim.
- * `mouseMoving`: o mouse mexeu desde a última consulta. No jogo, mexer o mouse gira a
- * câmera e gera quadros; na área de trabalho parada não há quadro nenhum, e isso não é erro. */
+/** Live warnings while recording: better to find out mid-match than at the end.
+ * `mouseMoving`: the mouse moved since the last poll. In game, moving the mouse turns the
+ * camera and produces frames; on an idle desktop there are no frames at all, and that's not an error. */
 function liveWarnings(st: RecorderStatus, mouseMoving: boolean): string[] {
   const out: string[] = [];
   const s = st.screen;
   if (!s) {
     if (olderThan(st.version, RECORDER_MIN_VERSION))
       out.push(
-        `Este gravador (${st.version}) desiste da tela na primeira troca de modo de tela (como ao abrir o Valorant em tela cheia). Pare, baixe a versão nova nesta aba e grave de novo.`,
+        `This recorder (${st.version}) gives up on the screen at the first display mode change (like when Valorant opens in fullscreen). Stop, download the new version from this tab and record again.`,
       );
     return out;
   }
   if (!s.capturing)
-    out.push(`A captura de tela caiu e o gravador está reabrindo${s.last_error ? ` (${s.last_error})` : ""}. ${WHERE_WINDOW}.`);
+    out.push(`Screen capture dropped and the recorder is reopening it${s.last_error ? ` (${s.last_error})` : ""}. ${WHERE_WINDOW}.`);
   else if (mouseMoving && s.since_last_frame_s !== null && s.since_last_frame_s > 4 && (st.elapsed_s ?? 0) > 5)
     out.push(
-      `O mouse se mexe, mas a tela não manda quadro há ${s.since_last_frame_s.toFixed(0)} s. Se você está no Valorant, ele deve estar em tela cheia exclusiva: use ${WHERE_WINDOW}.`,
+      `The mouse is moving, but the screen hasn't sent a frame in ${s.since_last_frame_s.toFixed(0)} s. If you're in Valorant, it's probably in exclusive fullscreen: use ${WHERE_WINDOW}.`,
     );
   if ((st.elapsed_s ?? 0) > 60 && s.frames > 0 && s.enemy_boxes === 0)
     out.push(
-      `Nenhum contorno ${colorPt(st.enemy_color)} visto até agora. Confira se é essa a cor (${WHERE_COLOR}) e o modo de janela sem borda.`,
+      `No ${colorName(st.enemy_color)} outline seen so far. Check that this is the right color (${WHERE_COLOR}) and that you're in windowed fullscreen.`,
     );
   return out;
 }
@@ -71,34 +71,34 @@ function Install({ outdated }: { outdated?: string }) {
     <div className="rec-install">
       {outdated ? (
         <p className="warn">
-          Este gravador é a versão {outdated}, que perde a tela quando o Valorant entra em tela cheia (foi o que deixou a
-          primeira partida sem nenhum duelo). Baixe a {RECORDER_MIN_VERSION} e abra no lugar dela.
+          This recorder is version {outdated}, which loses the screen when Valorant goes fullscreen (that's what left the
+          first match with no duels). Download {RECORDER_MIN_VERSION} and run it instead.
         </p>
       ) : (
         <p className="muted">
-          O gravador não está aberto neste PC. Ele ouve em <code>127.0.0.1:47800</code>, e esta página conversa com ele direto.
+          The recorder isn't running on this PC. It listens on <code>127.0.0.1:47800</code>, and this page talks to it directly.
         </p>
       )}
       <a className="primary button-link" href={RECORDER_DOWNLOAD} download>
-        Baixar o gravador (Windows, ~10 MB)
+        Download the recorder (Windows, ~10 MB)
       </a>
       <ol className="small">
         <li>
-          Abra o <code>lakaim-recorder.exe</code> e deixe a janela preta aberta enquanto joga. Ele não tem assinatura digital
-          ainda: se o Windows avisar, clique em <em>Mais informações → Executar assim mesmo</em>.
+          Open <code>lakaim-recorder.exe</code> and leave the black window open while you play. It isn't digitally signed
+          yet: if Windows warns you, click <em>More info → Run anyway</em>.
         </li>
         <li>
-          Se o Chrome perguntar se este site pode acessar dispositivos da rede local, permita: é o gravador, neste PC.
+          If Chrome asks whether this site can access devices on your local network, allow it: that's the recorder, on this PC.
         </li>
         <li>
-          No Valorant, use <strong>janela sem borda</strong> ({WHERE_WINDOW}). A tela cheia exclusiva não entrega a imagem ao
-          gravador.
+          In Valorant, use <strong>windowed fullscreen</strong> ({WHERE_WINDOW}). Exclusive fullscreen doesn't hand the image to
+          the recorder.
         </li>
-        <li>Escolha aqui a mesma cor de destaque dos inimigos do jogo ({WHERE_COLOR}).</li>
+        <li>Pick the same enemy highlight color here as in the game ({WHERE_COLOR}).</li>
       </ol>
       <p className="muted small">
-        Ele lê o mouse cru (Raw Input) e a tela (o mesmo método do OBS), e só guarda as caixas onde o contorno dos inimigos
-        aparece. Nenhum vídeo sai do seu PC, e ele não toca no processo do jogo.
+        It reads raw mouse input (Raw Input) and the screen (the same method OBS uses), and only keeps the boxes where the enemy
+        outline shows up. No video leaves your PC, and it never touches the game process.
       </p>
     </div>
   );
@@ -118,17 +118,17 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
     setSpec(null);
     setResult(null);
     try {
-      setStep("enviando a gravação…");
+      setStep("uploading the recording…");
       const id = await uploadSession(s, setStep);
-      setStep("achando os duelos…");
+      setStep("finding the duels…");
       const r = await processRecording(id);
       setResult(r);
       if (r.summary.duels < MIN_DUELS) {
-        // sem duelos bastantes não há cenário: a explicação (r.problems) já está na tela
+        // without enough duels there's no scenario: the explanation (r.problems) is already on screen
         setStep(null);
         return;
       }
-      setStep("gerando o cenário…");
+      setStep("building the scenario…");
       setSpec(await generateScenario(id, focus));
       setStep(null);
     } catch (e) {
@@ -143,11 +143,11 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
       <div className="rec-head">
         <strong>{s.name}</strong>
         <span className="muted small">
-          {s.game ?? "?"} · {colorPt(s.enemy_color)} · {kb.toFixed(0)} KB {hasEnemies ? "" : "· sem detecção de inimigos"}
+          {s.game ?? "?"} · {colorName(s.enemy_color)} · {kb.toFixed(0)} KB {hasEnemies ? "" : "· no enemy detection"}
         </span>
       </div>
       <div className="rec-actions">
-        <select value={focus} onChange={(e) => setFocus(e.target.value)} aria-label="Foco do cenário">
+        <select value={focus} onChange={(e) => setFocus(e.target.value)} aria-label="Scenario focus">
           {FOCUS.map((f) => (
             <option key={f.id} value={f.id}>
               {f.label}
@@ -155,26 +155,26 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
           ))}
         </select>
         <button className="primary" disabled={!!step || !hasEnemies} onClick={run}>
-          Gerar cenário
+          Build scenario
         </button>
       </div>
       {step && <p className="muted small pulse">{step}</p>}
       {error && <p className="error small">{error}</p>}
       {result && (
         <p className="muted small">
-          {result.summary.duels} duelos · reação {fmt(result.summary.reaction_ms, 0, " ms")} · flick{" "}
-          {fmt(result.summary.flick_deg, 1, "°")} · cabeça {fmt(result.summary.head_offset_pitch, 1, "°")} da mira · 1º tiro no
-          corpo {fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")}
+          {result.summary.duels} duels · reaction {fmt(result.summary.reaction_ms, 0, " ms")} · flick{" "}
+          {fmt(result.summary.flick_deg, 1, "°")} · head {fmt(result.summary.head_offset_pitch, 1, "°")} from crosshair · first shot on
+          body {fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")}
           {result.quality?.recording_s !== undefined && (
             <>
               {" "}
-              · tela em {fmt(result.quality.screen_s, 0, " s")} de {fmt(result.quality.recording_s, 0, " s")}
+              · screen for {fmt(result.quality.screen_s, 0, " s")} of {fmt(result.quality.recording_s, 0, " s")}
             </>
           )}
           {result.boxes !== undefined && (
             <>
               {" "}
-              · {result.boxes} caixas da cor, {result.candidates} com forma de pessoa, {result.dropped_hud} de HUD descartadas
+              · {result.boxes} color boxes, {result.candidates} shaped like a person, {result.dropped_hud} HUD boxes dropped
             </>
           )}
         </p>
@@ -197,7 +197,7 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
             ))}
           </ul>
           <button className="primary" onClick={() => onPlay(spec)}>
-            Jogar agora
+            Play now
           </button>
         </div>
       )}
@@ -260,19 +260,19 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
   const warnings = status?.recording ? liveWarnings(status, mouseMoving) : [];
   return (
     <section className="panel">
-      <h3>Gravador</h3>
+      <h3>Recorder</h3>
       {offline && <Install />}
       {status && !status.recording && outdated && <Install outdated={outdated} />}
       {status && !status.recording && status.valorant_window_mode === "fullscreen" && (
         <p className="warn">
-          O seu Valorant está em <strong>tela cheia exclusiva</strong>: o Windows corta a imagem do gravador nesse modo. Troque
-          para janela sem borda ({WHERE_WINDOW}) antes de gravar.
+          Your Valorant is in <strong>exclusive fullscreen</strong>: Windows cuts the recorder off from the image in that mode. Switch
+          to windowed fullscreen ({WHERE_WINDOW}) before recording.
         </p>
       )}
       {status && !status.recording && (
         <div className="rec-start">
           <label>
-            Cor do contorno dos inimigos (Configurações do Valorant → Geral → Acessibilidade)
+            Enemy outline color (Valorant Settings → General → Accessibility)
             <select value={color} onChange={(e) => setColor(e.target.value)}>
               {COLORS.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -282,20 +282,20 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
             </select>
           </label>
           <button className="primary" onClick={start}>
-            Gravar partida de Valorant
+            Record a Valorant match
           </button>
           <span className="muted small">
-            usa a sua sens daqui ({settings.sens} · {settings.dpi} DPI) · gravador {status.version}
+            uses your sens from here ({settings.sens} · {settings.dpi} DPI) · recorder {status.version}
           </span>
         </div>
       )}
       {status?.recording && (
         <div className="rec-live">
-          <span className="dot-live" aria-hidden /> gravando {status.session} · {fmt(status.elapsed_s, 0, " s")} ·{" "}
-          {status.mouse_events} eventos de mouse · {status.screen_frames ?? 0} quadros
-          {status.screen && <> · {status.screen.enemy_frames} com inimigo {colorPt(status.enemy_color)}</>}
+          <span className="dot-live" aria-hidden /> recording {status.session} · {fmt(status.elapsed_s, 0, " s")} ·{" "}
+          {status.mouse_events} mouse events · {status.screen_frames ?? 0} frames
+          {status.screen && <> · {status.screen.enemy_frames} with a {colorName(status.enemy_color)} enemy</>}
           <button className="ghost" onClick={stop}>
-            Parar
+            Stop
           </button>
         </div>
       )}
@@ -307,8 +307,8 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
       {error && <p className="error small">{error}</p>}
       {status && !status.recording && (
         <>
-          <h4>Gravações neste PC</h4>
-          {sessions.length === 0 && <p className="muted small">Nenhuma gravação ainda.</p>}
+          <h4>Recordings on this PC</h4>
+          {sessions.length === 0 && <p className="muted small">No recordings yet.</p>}
           {sessions.map((s) => (
             <SessionRow key={s.name} s={s} onPlay={onPlay} />
           ))}

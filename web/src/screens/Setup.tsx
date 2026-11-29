@@ -19,12 +19,12 @@ const GAMES: { id: GameSens; label: string }[] = [
   { id: "valorant", label: "Valorant" },
   { id: "cs2", label: "CS2 / Apex" },
   { id: "overwatch", label: "Overwatch" },
-  { id: "cm360", label: "cm/360 direto" },
+  { id: "cm360", label: "cm/360 directly" },
 ];
 
 const DIAGNOSTIC: { id: ScenarioId; title: string; text: string }[] = [
-  { id: "flick", title: "Flick", text: "Um alvo por vez, numa direção sorteada. Mede reação, direção, overshoot e correções." },
-  { id: "tracking", title: "Tracking", text: "Um alvo que muda de direção. Mede tempo na mira, erro e atraso ao realinhar." },
+  { id: "flick", title: "Flick", text: "One target at a time, in a random direction. Measures reaction, direction, overshoot and corrections." },
+  { id: "tracking", title: "Tracking", text: "A target that changes direction. Measures time on target, error and realign delay." },
 ];
 
 type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
@@ -60,15 +60,15 @@ export default function Setup(p: Props) {
   return (
     <main className="setup">
       <section className="panel">
-        <h2>Sua sensibilidade</h2>
-        <p className="muted">Use a mesma do seu jogo: o Lakaim mede o seu braço, não o do jogo.</p>
+        <h2>Your sensitivity</h2>
+        <p className="muted">Use the same one as in your game: Lakaim measures your arm, not the game.</p>
         <div className="fields">
           <label>
-            DPI do mouse
+            Mouse DPI
             <input type="number" min={100} step={50} value={settings.dpi} onChange={(e) => update({ dpi: Number(e.target.value) })} />
           </label>
           <label>
-            Jogo
+            Game
             <select value={settings.game} onChange={(e) => update({ game: e.target.value as GameSens })}>
               {GAMES.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -78,15 +78,15 @@ export default function Setup(p: Props) {
             </select>
           </label>
           <label>
-            {settings.game === "cm360" ? "cm/360" : "Sens no jogo"}
+            {settings.game === "cm360" ? "cm/360" : "In-game sens"}
             <input type="number" min={0.01} step={0.01} value={settings.sens} onChange={(e) => update({ sens: Number(e.target.value) })} />
           </label>
           <label>
-            FOV horizontal
+            Horizontal FOV
             <input type="number" min={60} max={130} value={settings.fovH} onChange={(e) => update({ fovH: Number(e.target.value) })} />
           </label>
         </div>
-        <p className="muted small">{Number.isFinite(cm) ? `${cm.toFixed(1)} cm/360` : "Preencha os campos"}</p>
+        <p className="muted small">{Number.isFinite(cm) ? `${cm.toFixed(1)} cm/360` : "Fill in the fields"}</p>
       </section>
 
       {p.error && <p className="error">{p.error}</p>}
@@ -94,15 +94,15 @@ export default function Setup(p: Props) {
       <nav className="tabs" role="tablist">
         {(
           [
-            ["trilha", "Trilha"],
-            ["cenarios", "Cenários"],
-            ["mapas", "Mapas"],
-            ["gravador", "Gravador"],
-            ["aparencia", "Aparência"],
-            ["som", "Som"],
+            ["trilha", "Path"],
+            ["cenarios", "Scenarios"],
+            ["mapas", "Maps"],
+            ["gravador", "Recorder"],
+            ["aparencia", "Appearance"],
+            ["som", "Sound"],
             ["kovaaks", "KovaaK's"],
-            ["controles", "Controles"],
-            ...(p.isOwner ? [["jogadores", "Jogadores"]] : []),
+            ["controles", "Controls"],
+            ...(p.isOwner ? [["jogadores", "Players"]] : []),
           ] as [Tab, string][]
         ).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
@@ -133,13 +133,13 @@ export default function Setup(p: Props) {
       {tab === "jogadores" && p.isOwner && <PlayersPanel />}
 
       <p className="muted small">
-        Funciona melhor no Chrome ou no Edge, que leem o mouse cru (sem a aceleração do Windows). Esc interrompe a sessão.
+        Works best in Chrome or Edge, which read raw mouse input (without Windows acceleration). Esc stops the session.
       </p>
     </main>
   );
 }
 
-// ------------------------------------------------------------ cenários
+// ------------------------------------------------------------ scenarios
 
 function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId, spec?: ScenarioSpec): void }) {
   const [tier, setTier] = useState<Tier>("novato");
@@ -152,7 +152,7 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
       {generated.length > 0 && (
         <section className="cat">
           <div className="cat-head">
-            <h3>Gerados para você</h3>
+            <h3>Made for you</h3>
           </div>
           <div className="scenarios">
             {generated.slice(0, 6).map((g) => (
@@ -160,16 +160,16 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
                 <strong>{g.name}</strong>
                 <span>{g.blurb}</span>
                 <em>
-                  {g.motion.kind === "static" ? "alvo parado" : `strafe a ${"speed" in g.motion ? Math.round(g.motion.speed) : 0}°/s`} ·
-                  cabeça de {g.radiusDeg.toFixed(2)}° · {g.source?.created_at}
+                  {g.motion.kind === "static" ? "static target" : `strafe at ${"speed" in g.motion ? Math.round(g.motion.speed) : 0}°/s`} ·
+                  {g.radiusDeg.toFixed(2)}° head · {g.source?.created_at}
                 </em>
               </button>
             ))}
           </div>
         </section>
       )}
-      <div className="tiers" role="radiogroup" aria-label="Nível dos cenários">
-        <span className="muted small">Nível:</span>
+      <div className="tiers" role="radiogroup" aria-label="Scenario level">
+        <span className="muted small">Level:</span>
         {TIERS.map((t) => (
           <button
             key={t.id}
@@ -193,7 +193,7 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
                   <button key={s.id} className="scenario" disabled={!valid} onClick={() => onStart(s.id)}>
                     <strong>{s.title}</strong>
                     <span>{s.text}</span>
-                    <em>40 segundos · alimenta o coach com medidas finas</em>
+                    <em>40 seconds · feeds the coach fine-grained measurements</em>
                   </button>
                 ))
               : familiesOf(c.id as Exclude<Category, "diagnostico">).map((f) => (
@@ -203,7 +203,7 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
                     </strong>
                     <span>{f.blurb}</span>
                     <em>
-                      {TIERS.find((t) => t.id === tier)!.label} · 60 s · na mesma categoria: {f.voltaic[1]}
+                      {TIERS.find((t) => t.id === tier)!.label} · 60 s · same category as: {f.voltaic[1]}
                     </em>
                   </button>
                 ))}
@@ -212,7 +212,7 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
       ))}
       <section className="cat">
         <div className="cat-head">
-          <h3>Adaptativo</h3>
+          <h3>Adaptive</h3>
         </div>
         <div className="scenarios">
           {families()
@@ -223,23 +223,23 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
                   {f.name} Adaptive <small className="muted">· {f.subcategory}</small>
                 </strong>
                 <span>
-                  A velocidade do alvo se ajusta a você, alvo a alvo, até você acertar ~70%. O resultado é a velocidade em que você
-                  estabiliza.
+                  The target speed adjusts to you, target by target, until you hit ~70%. Your result is the speed you settle
+                  at.
                 </span>
-                <em>60 s · cada alvo é um teste: sem errar tiro e em até 2 s</em>
+                <em>60 s · each target is a trial: no missed shots, within 2 s</em>
               </button>
             ))}
         </div>
       </section>
       <p className="muted small">
-        Nomes e categorias do benchmark Voltaic S5 do KovaaK's (nível {TIERS.find((t) => t.id === tier)!.voltaic}). Os
-        parâmetros são do motor do Lakaim, no navegador: o placar daqui não se compara um a um com o do KovaaK's.
+        Names and categories from KovaaK's Voltaic S5 benchmark ({TIERS.find((t) => t.id === tier)!.voltaic} level). The
+        parameters come from the Lakaim engine, in the browser: scores here don't compare one-to-one with KovaaK's.
       </p>
     </>
   );
 }
 
-// ----------------------------------------------------------- aparência
+// ----------------------------------------------------------- appearance
 
 function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a: Appearance): void }) {
   const set = (patch: Partial<Appearance>) => onChange({ ...a, ...patch, preset: "custom" });
@@ -251,77 +251,77 @@ function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a
             {pr.label}
           </button>
         ))}
-        {a.preset === "custom" && <span className="chip on">Personalizado</span>}
+        {a.preset === "custom" && <span className="chip on">Custom</span>}
         {a.preset.startsWith("kvk:") && <span className="chip on">KovaaK's: {a.preset.slice(4)}</span>}
       </div>
       <Preview a={a} />
       <div className="fields">
         <label>
-          Fundo
+          Background
           <select value={a.background} onChange={(e) => set({ background: e.target.value as Background })}>
-            <option value="grade">Grade</option>
-            <option value="liso">Liso</option>
-            <option value="pontos">Pontos</option>
-            <option value="ceu">Gradiente</option>
+            <option value="grade">Grid</option>
+            <option value="liso">Plain</option>
+            <option value="pontos">Dots</option>
+            <option value="ceu">Gradient</option>
           </select>
         </label>
         <label>
-          Cor do fundo
+          Background color
           <input type="color" value={a.bgColor} onChange={(e) => set({ bgColor: e.target.value })} />
         </label>
         <label>
-          Cor da grade / gradiente
+          Grid / gradient color
           <input type="color" value={a.bgColor2} onChange={(e) => set({ bgColor2: e.target.value })} />
         </label>
         <label>
-          Alvo
+          Target
           <select value={a.targetStyle} onChange={(e) => set({ targetStyle: e.target.value as TargetStyle })}>
-            <option value="esfera">Esfera</option>
-            <option value="plano">Chapado</option>
-            <option value="anel">Anel</option>
-            <option value="contorno">Só contorno</option>
+            <option value="esfera">Sphere</option>
+            <option value="plano">Flat</option>
+            <option value="anel">Ring</option>
+            <option value="contorno">Outline only</option>
           </select>
         </label>
         <label>
-          Cor do alvo
+          Target color
           <input type="color" value={a.targetColor} onChange={(e) => set({ targetColor: e.target.value })} />
         </label>
         <label>
-          Cor com a mira em cima
+          Color with crosshair on it
           <input type="color" value={a.onTargetColor} onChange={(e) => set({ onTargetColor: e.target.value })} />
         </label>
         <label>
-          Mira
+          Crosshair
           <select value={a.crosshair} onChange={(e) => set({ crosshair: e.target.value as CrosshairStyle })}>
-            <option value="cruz">Cruz</option>
-            <option value="ponto">Ponto</option>
-            <option value="cruz-ponto">Cruz com ponto</option>
-            <option value="circulo">Círculo</option>
-            {a.crosshairImage && <option value="imagem">Do pacote: {a.crosshairImage.replace(/\.png$/i, "")}</option>}
+            <option value="cruz">Cross</option>
+            <option value="ponto">Dot</option>
+            <option value="cruz-ponto">Cross with dot</option>
+            <option value="circulo">Circle</option>
+            {a.crosshairImage && <option value="imagem">From the pack: {a.crosshairImage.replace(/\.png$/i, "")}</option>}
           </select>
         </label>
         <label>
-          Cor da mira
+          Crosshair color
           <input type="color" value={a.crosshairColor} onChange={(e) => set({ crosshairColor: e.target.value })} />
         </label>
         <label>
-          Tamanho da mira ({a.crosshairSize}px)
+          Crosshair size ({a.crosshairSize}px)
           <input type="range" min={2} max={16} value={a.crosshairSize} onChange={(e) => set({ crosshairSize: Number(e.target.value) })} />
         </label>
         <label className="check">
           <input type="checkbox" checked={a.showHp} onChange={(e) => set({ showHp: e.target.checked })} />
-          Anel de vida no switching
+          Health ring in switching
         </label>
         <label className="check">
           <input type="checkbox" checked={a.room} onChange={(e) => set({ room: e.target.checked })} />
-          Paredes da sala (chão, teto e laterais)
+          Room walls (floor, ceiling and sides)
         </label>
       </div>
     </section>
   );
 }
 
-// ---------------------------------------------------------------- som
+// ---------------------------------------------------------------- sound
 
 function SoundPanel({ value: s, onChange }: { value: SoundSettings; onChange(s: SoundSettings): void }) {
   const set = (patch: Partial<SoundSettings>) => onChange({ ...s, ...patch });
@@ -333,9 +333,9 @@ function SoundPanel({ value: s, onChange }: { value: SoundSettings; onChange(s: 
   }
   return (
     <section className="panel">
-      <h3>Hitsound do abate</h3>
+      <h3>Kill hitsound</h3>
       <div className="presets">
-        {kvkFile(s.kill) && <span className="chip on">Do pacote: {soundLabel(s.kill)}</span>}
+        {kvkFile(s.kill) && <span className="chip on">From the pack: {soundLabel(s.kill)}</span>}
         {KILL_SOUNDS.map((k) => (
           <button
             key={k.id}
@@ -356,17 +356,17 @@ function SoundPanel({ value: s, onChange }: { value: SoundSettings; onChange(s: 
         </label>
         <label className="check">
           <input type="checkbox" checked={s.trackTick} onChange={(e) => set({ trackTick: e.target.checked })} />
-          Tique contínuo com a mira no alvo (tracking e switching)
+          Continuous tick while on target (tracking and switching)
         </label>
         <label className="check">
           <input type="checkbox" checked={s.miss} onChange={(e) => set({ miss: e.target.checked })} />
-          Som no clique que erra
+          Sound on a missed click
         </label>
       </div>
       <button className="ghost" onClick={() => test()}>
-        Testar
+        Test
       </button>
-      <p className="muted small">Mais de 400 sons do KovaaK's (abate, spawn, erro e tique) estão na aba KovaaK's.</p>
+      <p className="muted small">Over 400 KovaaK's sounds (kill, spawn, miss and tick) are in the KovaaK's tab.</p>
     </section>
   );
 }

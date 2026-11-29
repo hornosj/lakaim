@@ -1,5 +1,5 @@
-// O laço da sessão: trava o ponteiro, lê o movimento cru do mouse, move a
-// câmera, desenha e grava tudo no formato da sessão (types.ts).
+// The session loop: locks the pointer, reads raw mouse movement, moves the
+// camera, draws, and records everything in the session format (types.ts).
 
 import { type Appearance, drawCrosshair, drawTarget, withAlpha } from "./appearance";
 import type { ScenarioSpec } from "./catalog";
@@ -21,14 +21,14 @@ export interface RunHandle {
 export interface RunCallbacks {
   onDone(payload: SessionPayload): void;
   onAbort(reason: string): void;
-  /** o jogador apertou o bind de recomeçar */
+  /** the player pressed the restart bind */
   onRestart?(): void;
 }
 
 export interface Prefs {
   appearance: Appearance;
   sound: SoundSettings;
-  /** cenário gerado: a especificação inteira (o id sozinho não está no catálogo) */
+  /** generated scenario: the full specification (the id alone is not in the catalog) */
   spec?: ScenarioSpec | null;
   controls?: Controls;
 }
@@ -36,7 +36,7 @@ export interface Prefs {
 type LockOpts = { unadjustedMovement?: boolean };
 
 async function lockPointer(el: HTMLElement): Promise<boolean> {
-  // unadjustedMovement desliga a aceleração do SO: o movementX vira o count cru.
+  // unadjustedMovement turns off OS acceleration: movementX becomes the raw count.
   try {
     await (el.requestPointerLock as (o?: LockOpts) => Promise<void>)({ unadjustedMovement: true });
     return true;
@@ -70,19 +70,19 @@ export function runSession(
   const clicks: [number, "down" | "up", number][] = [];
   const hudColor = isLight(look.bgColor) ? "#101418" : "#e8f0ff";
   const controls = prefs.controls ?? DEFAULT_CONTROLS;
-  // a sala em volta da área dos alvos (o Flick de diagnóstico sorteia em ±55° × ±20°)
+  // the room around the target area (the diagnostic Flick spawns within ±55° × ±20°)
   const room = roomFor(scenario.spec?.box ?? (scenarioId === "flick" ? { yaw: 55, pitch: 20 } : { yaw: 40, pitch: 14 }));
-  const pressed = new Set<Bind>(); // binds de atirar seguros agora
+  const pressed = new Set<Bind>(); // fire binds currently held
 
   let unadjusted = false;
-  let t0 = 0; // início da sessão (relógio do performance.now)
+  let t0 = 0; // session start (performance.now clock)
   let phase: "lock" | "countdown" | "live" | "done" = "lock";
   let countdownEnd = 0;
   let frames = 0;
   let raf = 0;
   let stopped = false;
   let flash = 0;
-  let lastSpawnId = 0; // o maior id de alvo já visto: id novo = alvo nasceu (som de spawn)
+  let lastSpawnId = 0; // highest target id seen so far: new id = a target spawned (spawn sound)
   let holding = false;
   let onTarget = false;
 
@@ -107,8 +107,8 @@ export function runSession(
     }
   }
 
-  // atirar: qualquer um dos dois binds. O disparo acontece quando o PRIMEIRO
-  // aperta; soltar só conta quando o último solta (segurar no tracking).
+  // fire: either of the two binds. The shot happens when the FIRST one is
+  // pressed; release only counts when the last one is released (hold in tracking).
   function press(b: Bind, ts: number) {
     if (pressed.has(b)) return;
     pressed.add(b);
@@ -160,12 +160,12 @@ export function runSession(
   }
 
   function onWheel(e: WheelEvent) {
-    // com o Ctrl como tiro, Ctrl + roda daria zoom na página no meio da sessão
+    // with Ctrl as fire, Ctrl + wheel would zoom the page mid-session
     if (phase === "live" || phase === "countdown") e.preventDefault();
   }
 
   function onContextMenu(e: Event) {
-    if (phase !== "done") e.preventDefault(); // clique direito pode ser bind
+    if (phase !== "done") e.preventDefault(); // right click can be a bind
   }
 
   function fireDown(ts: number) {
@@ -236,12 +236,12 @@ export function runSession(
       ctx.fillStyle = withAlpha(hudColor, 0.7);
       ctx.fillText(`${hud.detail} · ${(left / 1000).toFixed(1)} s`, cx, 66 * dpr);
     } else if (phase === "lock") {
-      ctx.fillText(`${scenario.title}: clique para travar o mouse e começar`, cx, cy - 40 * dpr);
+      ctx.fillText(`${scenario.title}: click to lock the mouse and start`, cx, cy - 40 * dpr);
       ctx.font = `${500} ${13 * dpr}px system-ui, sans-serif`;
       ctx.fillStyle = withAlpha(hudColor, 0.7);
-      const fire = controls.fire.filter(Boolean).map(bindLabel).join(" ou ");
-      const again = controls.restart.filter(Boolean).map(bindLabel).join(" ou ");
-      ctx.fillText(`Atirar: ${fire}${again ? ` · Recomeçar: ${again}` : ""} · Esc sai`, cx, cy - 14 * dpr);
+      const fire = controls.fire.filter(Boolean).map(bindLabel).join(" or ");
+      const again = controls.restart.filter(Boolean).map(bindLabel).join(" or ");
+      ctx.fillText(`Fire: ${fire}${again ? ` · Restart: ${again}` : ""} · Esc exits`, cx, cy - 14 * dpr);
     }
   }
 
@@ -287,7 +287,7 @@ export function runSession(
     cleanup();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     if (!completed || !wasLive) {
-      cb.onAbort("A sessão foi interrompida (o mouse saiu da trava). Comece de novo.");
+      cb.onAbort("The session was interrupted (the mouse lock was released). Start again.");
       return;
     }
     const duration = scenario.durationMs;
@@ -325,13 +325,13 @@ export function runSession(
 
   async function onCanvasClick() {
     if (phase !== "lock") return;
-    sounds.unlock(); // o áudio só nasce num gesto do usuário
+    sounds.unlock(); // audio can only start from a user gesture
     try {
       unadjusted = await lockPointer(canvas);
     } catch {
       phase = "done";
       cleanup();
-      cb.onAbort("Este navegador não deixou travar o mouse. Abra o Lakaim no Chrome ou no Edge, fora de iframe.");
+      cb.onAbort("This browser would not lock the mouse. Open Lakaim in Chrome or Edge, outside an iframe.");
       return;
     }
     if (document.pointerLockElement !== canvas) return;

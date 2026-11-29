@@ -1,42 +1,42 @@
-// Hitsounds: os sintetizados com Web Audio (nenhum arquivo, nenhuma latência
-// de carregamento) e os do pacote do KovaaK's ("kvk:<arquivo>", em /kvk/sounds),
-// decodificados uma vez no clique que trava o mouse e tocados no mesmo quadro.
+// Hitsounds: synthesized ones via Web Audio (no files, no loading latency) and
+// those from the KovaaK's pack ("kvk:<file>", in /kvk/sounds), decoded once on
+// the click that locks the mouse and played in the same frame.
 
 import { preloadSound, readyBuffer } from "./kvk";
 
 export type SynthKill = "nenhum" | "clique" | "sino" | "pop" | "moeda";
-/** um sintetizado ou um som do pacote: "kvk:Bell5.ogg" */
+/** a synthesized sound or one from the pack: "kvk:Bell5.ogg" */
 export type KillSound = SynthKill | `kvk:${string}`;
 export type SlotSound = "nenhum" | "sintetico" | `kvk:${string}`;
 
 export interface SoundSettings {
   kill: KillSound;
-  trackTick: boolean; // tique contínuo enquanto a mira está no alvo (tracking/switching)
-  miss: boolean; // som no clique que erra
+  trackTick: boolean; // continuous tick while the crosshair is on target (tracking/switching)
+  miss: boolean; // sound on a missed click
   volume: number; // 0..1
-  // os que vieram com o pacote do KovaaK's (padrões mantêm o comportamento antigo)
-  tickSound?: SlotSound; // "sintetico" = o tique de sempre
-  missSound?: SlotSound; // "sintetico" = o som abafado de sempre
-  spawn?: SlotSound; // som quando um alvo nasce
+  // added with the KovaaK's pack (defaults keep the old behavior)
+  tickSound?: SlotSound; // "sintetico" = the usual tick
+  missSound?: SlotSound; // "sintetico" = the usual muffled sound
+  spawn?: SlotSound; // sound when a target spawns
 }
 
 export const DEFAULT_SOUND: SoundSettings = { kill: "clique", trackTick: true, miss: false, volume: 0.5 };
 
 export const KILL_SOUNDS: { id: SynthKill; label: string }[] = [
-  { id: "clique", label: "Clique" },
-  { id: "sino", label: "Sino" },
+  { id: "clique", label: "Click" },
+  { id: "sino", label: "Bell" },
   { id: "pop", label: "Pop" },
-  { id: "moeda", label: "Moeda" },
-  { id: "nenhum", label: "Sem som" },
+  { id: "moeda", label: "Coin" },
+  { id: "nenhum", label: "No sound" },
 ];
 
 export const kvkFile = (s: string | undefined): string | null => (s && s.startsWith("kvk:") ? s.slice(4) : null);
 
-/** Nome amigável: "kvk:Bell5.ogg" -> "Bell5". */
+/** Friendly name: "kvk:Bell5.ogg" -> "Bell5". */
 export function soundLabel(s: string | undefined): string {
   const f = kvkFile(s);
   if (f) return f.replace(/\.(ogg|wav)$/i, "");
-  return KILL_SOUNDS.find((k) => k.id === s)?.label ?? (s === "sintetico" ? "Sintetizado" : "Sem som");
+  return KILL_SOUNDS.find((k) => k.id === s)?.label ?? (s === "sintetico" ? "Synthesized" : "No sound");
 }
 
 const TICK_EVERY_MS = 90;
@@ -47,7 +47,7 @@ export class Sounds {
 
   constructor(private s: SoundSettings) {}
 
-  /** precisa ser chamado num gesto do usuário (o clique que trava o mouse) */
+  /** must be called from a user gesture (the click that locks the mouse) */
   unlock() {
     if (this.ctx || this.s.volume <= 0) return;
     try {
@@ -56,7 +56,7 @@ export class Sounds {
       this.ctx = null;
       return;
     }
-    // os do pacote decodificam agora, durante a contagem regressiva
+    // pack sounds decode now, during the countdown
     for (const s of [this.s.kill, this.s.tickSound, this.s.missSound, this.s.spawn]) {
       const f = kvkFile(s);
       if (f) void preloadSound(this.ctx, f);
@@ -68,7 +68,7 @@ export class Sounds {
     this.ctx = null;
   }
 
-  /** Toca o som do pacote; devolve false se não deu (ainda carregando ou sem suporte). */
+  /** Plays the pack sound; returns false if it could not (still loading or unsupported). */
   private sample(file: string, gain = 1): boolean {
     const ctx = this.ctx!;
     const buf = readyBuffer(file);
@@ -149,7 +149,7 @@ export class Sounds {
     if (!this.ctx) return;
     const f = kvkFile(this.s.kill);
     if (f) {
-      if (!this.sample(f)) this.synthKill("clique"); // nunca um abate mudo
+      if (!this.sample(f)) this.synthKill("clique"); // never a silent kill
       return;
     }
     this.synthKill(this.s.kill as SynthKill);

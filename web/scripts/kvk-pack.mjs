@@ -1,27 +1,27 @@
-// Converte um pacote de settings do KovaaK's (a pasta extraída do .zip, com
-// sounds/, crosshairs/, Themes/ e PrimaryUserSettings.json) no que o site serve
-// em /kvk: os sons e as miras copiados, os temas compilados num themes.json
-// compacto e um manifest.json com as listas e as settings do autor.
+// Converts a KovaaK's settings pack (the folder extracted from the .zip, with
+// sounds/, crosshairs/, Themes/ and PrimaryUserSettings.json) into what the site
+// serves at /kvk: sounds and crosshairs copied, themes compiled into a compact
+// themes.json, and a manifest.json with the lists and the author's settings.
 //
-//   node scripts/kvk-pack.mjs <pasta do pacote extraída> [saída=public/kvk] [nome do pacote]
+//   node scripts/kvk-pack.mjs <extracted pack folder> [output=public/kvk] [pack name]
 //
-// Só lê dados (json, ogg, wav, png); nada do pacote é executado.
+// Only reads data (json, ogg, wav, png); nothing from the pack is executed.
 
 import fs from "node:fs";
 import path from "node:path";
 
 const [, , srcArg, outArg, nameArg] = process.argv;
 if (!srcArg) {
-  console.error("uso: node scripts/kvk-pack.mjs <pasta do pacote> [saída] [nome]");
+  console.error("usage: node scripts/kvk-pack.mjs <pack folder> [output] [name]");
   process.exit(2);
 }
 const SRC = path.resolve(srcArg);
 const OUT = path.resolve(outArg ?? path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..", "public", "kvk"));
 const SOUND_EXT = new Set([".ogg", ".wav"]);
 
-// --------------------------------------------------------------- leitura
+// --------------------------------------------------------------- reading
 
-/** JSON do KovaaK's: UTF-8 (com ou sem BOM) ou UTF-16 (LE/BE, com BOM). */
+/** KovaaK's JSON: UTF-8 (with or without BOM) or UTF-16 (LE/BE, with BOM). */
 function readJson(file) {
   const b = fs.readFileSync(file);
   let text;
@@ -31,7 +31,7 @@ function readJson(file) {
   return JSON.parse(text);
 }
 
-/** Cor linear do Unreal (0..1) para hex sRGB. */
+/** Unreal linear color (0..1) to sRGB hex. */
 function linToHex(v) {
   if (!v || typeof v.x !== "number") return null;
   const c = (x) => {
@@ -77,21 +77,21 @@ function compileTheme(id, t) {
 
 const stem = (f) => f.slice(0, f.length - path.extname(f).length);
 
-// --------------------------------------------------------------- saída
+// --------------------------------------------------------------- output
 
 fs.rmSync(OUT, { recursive: true, force: true });
 for (const d of ["sounds", "crosshairs"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 
 const sounds = [];
 for (const f of fs.readdirSync(path.join(SRC, "sounds")).sort((a, b) => a.localeCompare(b))) {
-  if (!SOUND_EXT.has(path.extname(f).toLowerCase())) continue; // .sfk e afins: cache de editor de áudio
+  if (!SOUND_EXT.has(path.extname(f).toLowerCase())) continue; // .sfk and the like: audio editor cache
   fs.copyFileSync(path.join(SRC, "sounds", f), path.join(OUT, "sounds", f));
   sounds.push({ name: stem(f), file: f });
 }
 
 const crosshairs = [];
 for (const f of fs.readdirSync(path.join(SRC, "crosshairs")).sort((a, b) => a.localeCompare(b))) {
-  if (path.extname(f).toLowerCase() !== ".png") continue; // "mycrosshair.png~" é backup
+  if (path.extname(f).toLowerCase() !== ".png") continue; // "mycrosshair.png~" is a backup
   const b = fs.readFileSync(path.join(SRC, "crosshairs", f));
   if (b.readUInt32BE(0) !== 0x89504e47) continue;
   fs.copyFileSync(path.join(SRC, "crosshairs", f), path.join(OUT, "crosshairs", f));
@@ -109,7 +109,7 @@ for (const f of fs.readdirSync(path.join(SRC, "Themes")).sort((a, b) => a.locale
   }
 }
 
-// as settings do autor do pacote (o que ele usa no KovaaK's)
+// the pack author's settings (what they use in KovaaK's)
 let author = null;
 const pus = path.join(SRC, "PrimaryUserSettings.json");
 if (fs.existsSync(pus)) {
@@ -138,6 +138,6 @@ fs.writeFileSync(
   JSON.stringify({ name: nameArg || path.basename(SRC), sounds, crosshairs, themes: themes.length, author }, null, 1),
 );
 
-console.log(`kvk: ${sounds.length} sons, ${crosshairs.length} miras, ${themes.length} temas -> ${OUT}`);
-for (const s of skipped) console.log(`  tema ignorado: ${s}`);
-if (author) console.log(`  settings do autor: tema ${author.theme}, abate ${author.killSound}, spawn ${author.spawnSound}`);
+console.log(`kvk: ${sounds.length} sounds, ${crosshairs.length} crosshairs, ${themes.length} themes -> ${OUT}`);
+for (const s of skipped) console.log(`  skipped theme: ${s}`);
+if (author) console.log(`  author settings: theme ${author.theme}, kill ${author.killSound}, spawn ${author.spawnSound}`);

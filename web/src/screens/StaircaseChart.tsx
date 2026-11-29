@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 
-// A escada do cenário adaptativo: o valor do parâmetro em cada teste, em degraus.
-// Sucesso e fracasso vão pela FORMA do marcador (cheio × vazado), nunca só pela cor;
-// o equilíbrio é uma referência tracejada com rótulo direto. Uma série só: sem
-// caixa de legenda; a chave dos marcadores fica no título.
+// The adaptive scenario's staircase: the parameter's value on each trial, as steps.
+// Success and failure are shown by marker SHAPE (filled × hollow), never by color alone;
+// the equilibrium is a dashed reference line with a direct label. A single series: no
+// legend box; the marker key lives in the title.
 
 interface Props {
-  trace: [number, number, number][]; // [t_ms, valor, 1 sucesso | 0 fracasso]
+  trace: [number, number, number][]; // [t_ms, value, 1 success | 0 failure]
   equilibrium: number | null;
   unit: string;
   label: string;
@@ -38,7 +38,7 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
     const n = trace.length;
     const x = (i: number) => PAD.l + (n <= 1 ? 0 : (i / (n - 1)) * (W - PAD.l - PAD.r));
     const y = (v: number) => PAD.t + (1 - (v - lo) / (hi - lo || 1)) * (H - PAD.t - PAD.b);
-    // degraus: o valor fica parado até o próximo teste
+    // steps: the value holds until the next trial
     let d = "";
     trace.forEach((r, i) => {
       d += i === 0 ? `M${x(i)},${y(r[1])}` : `H${x(i)}V${y(r[1])}`;
@@ -65,14 +65,14 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
         <strong>{label}</strong>
         <span className="muted small">
           {" "}
-          por teste · <span className="key-dot filled" aria-hidden /> acerto · <span className="key-dot" aria-hidden /> falha
+          per trial · <span className="key-dot filled" aria-hidden /> hit · <span className="key-dot" aria-hidden /> miss
         </span>
       </figcaption>
       <div className="stair-box" ref={box}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`${label} em ${trace.length} testes${equilibrium ? `, equilíbrio ${equilibrium.toFixed(1)} ${unit}` : ""}`}
+          aria-label={`${label} over ${trace.length} trials${equilibrium ? `, equilibrium ${equilibrium.toFixed(1)} ${unit}` : ""}`}
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >
@@ -103,9 +103,9 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
             />
           ))}
           {equilibrium !== null && (
-            // por cima dos marcadores, com halo (o rótulo é a informação principal)
+            // on top of the markers, with a halo (the label is the key information)
             <text x={W - PAD.r} y={geo.y(equilibrium) - 8} className="eq-label" textAnchor="end">
-              equilíbrio {equilibrium.toFixed(1)} {unit}
+              equilibrium {equilibrium.toFixed(1)} {unit}
             </text>
           )}
           {hover !== null && <line x1={geo.x(hover)} x2={geo.x(hover)} y1={PAD.t} y2={H - PAD.b} className="cross" />}
@@ -116,19 +116,19 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
               {h[1].toFixed(1)} {unit}
             </strong>
             <span>
-              teste {hover! + 1} · {h[2] === 1 ? "acerto" : "falha"}
+              trial {hover! + 1} · {h[2] === 1 ? "hit" : "miss"}
             </span>
           </div>
         )}
       </div>
       <details className="small">
-        <summary className="muted">Ver como tabela</summary>
+        <summary className="muted">View as table</summary>
         <table>
           <thead>
             <tr>
-              <th>Teste</th>
+              <th>Trial</th>
               <th>{label}</th>
-              <th>Resultado</th>
+              <th>Result</th>
             </tr>
           </thead>
           <tbody>
@@ -138,7 +138,7 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
                 <td>
                   {r[1].toFixed(1)} {unit}
                 </td>
-                <td>{r[2] === 1 ? "acerto" : "falha"}</td>
+                <td>{r[2] === 1 ? "hit" : "miss"}</td>
               </tr>
             ))}
           </tbody>
