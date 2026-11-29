@@ -40,7 +40,7 @@ def test_upload_process_generate_list(tmp_path, monkeypatch):
     rid = upload(c, write(tmp_path / "rec", DUELS))
     proc = c.post(f"/api/recordings/{rid}/process").json()
     assert proc["summary"]["duels"] == len(DUELS)
-    assert proc["dropped_hud"] >= 1
+    assert proc["dropped_hud"] + proc["dropped_static"] >= 1
     spec = c.post(f"/api/recordings/{rid}/generate", json={"focus": "todos"}).json()
     assert spec["family"] == "gerado" and spec["motion"]["kind"] == "strafe"
     assert spec["source"]["recordings"] == [rid]

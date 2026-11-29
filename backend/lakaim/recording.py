@@ -11,6 +11,10 @@ A recording is the folder that `lakaim-recorder` writes:
 Everything on the same QPC clock, so the crosshair (the mouse) and the enemy
 (the screen) line up by construction. From boxes to duels:
 
+0. Valorant's HUD: fixed parts of the screen (kill feed, minimap, the weapon in
+   hand, the kill banner) are cut, and so are frames flooded with the color
+   (the scoreboard, full-screen effects). Pieces of the same outline (head and
+   torso apart from the legs) are joined into one box.
 1. Shape: an enemy is taller than wide and doesn't take half the screen. Cuts
    strips, bars and red text.
 2. Tracks: boxes are linked frame to frame in WORLD space (camera angle + the
@@ -58,6 +62,19 @@ STATIC_OCCUPANCY = 0.005  # a cell lit in more than 0.5% of the turning frames i
 STATIC_KEEP_CENTER = 110.0 / 1920.0  # never mask around the crosshair (tracking keeps the enemy there), fraction of width
 STATIC_MIN_FRAMES = 200  # turning frames needed to learn the mask at all
 STATIC_MIN_HITS = 60  # ...and at least this many of them (~0.3 s): short recordings have few turning frames
+
+# Valorant's HUD at any resolution, as fractions of the screen (x0, y0, x1, y1), from the
+# debug frames of real matches: boxes whose center falls in them are not enemies
+VALORANT_HUD = (
+    (0.70, 0.00, 1.00, 0.32),  # kill feed (enemy names in red)
+    (0.00, 0.00, 0.22, 0.36),  # minimap (enemies are red dots)
+    (0.55, 0.60, 1.00, 1.00),  # the weapon in hand (red skins), ammo
+    (0.00, 0.80, 1.00, 1.00),  # bottom bar: health, abilities, "SINGLE KILL"
+    (0.40, 0.68, 0.60, 0.80),  # the kill banner's skull icon
+)
+BUSY_FRAME_CELLS = 300  # more color cells than this outside the HUD in one frame: scoreboard (Tab) or a flash
+MERGE_GAP_W = 0.35  # pieces of one outline: horizontal gap up to 35% of the wider piece...
+MERGE_GAP_H = 0.5  # ...and vertical gap up to 50% of the taller one
 
 Progress = Callable[[str, float], None]  # (stage, 0..1 of the whole extraction)
 
@@ -137,7 +154,8 @@ class DuelReport:
     candidates: int = 0  # boxes that passed the shape check
     boxes: int = 0  # boxes of the outline color, before any filter
     dropped_shape: int = 0
-    dropped_static: int = 0  # boxes on screen spots masked as HUD for this match
+    dropped_static: int = 0  # boxes on screen spots masked as HUD for this match (fixed zones + learned)
+    dropped_busy: int = 0  # boxes in frames flooded with the color (scoreboard, flashes)
     dropped_hud: int = 0
     dropped_short: int = 0
     quality: dict = field(default_factory=dict)
@@ -191,6 +209,70 @@ def _static_mask(t: np.ndarray, x: np.ndarray, y: np.ndarray, sw: np.ndarray, ca
     return np.isin(key, np.fromiter(hot, np.int64)) & ~near_crosshair
 
 
+def _hud_and_busy(e: np.ndarray, height_over_width: float) -> tuple[np.ndarray, np.ndarray]:
+    """(in a fixed Valorant HUD zone, in a frame flooded with the color), per box."""
+    sw = e[:, 8]
+    sh = sw * height_over_width
+    fx = (e[:, 2] + sw / 2) / sw
+    fy = (e[:, 3] + sh / 2) / sh
+    hud = np.zeros(len(e), bool)
+    for x0, y0, x1, y1 in VALORANT_HUD:
+        hud |= (fx >= x0) & (fx <= x1) & (fy >= y0) & (fy <= y1)
+    _, inv = np.unique(e[:, 0], return_inverse=True)
+    busy = np.bincount(inv, weights=e[:, 7] * ~hud)[inv] > BUSY_FRAME_CELLS
+    return hud, busy
+
+
+def _merge_pieces(e: np.ndarray) -> np.ndarray:
+    """Joins, frame by frame, boxes that are pieces of one outline (the detector
+    splits an enemy where the outline thins out: head and torso, legs). Without
+    this, one enemy becomes two or three tracks and two or three "duels"."""
+    if len(e) < 2:
+        return e
+    e = e[np.argsort(e[:, 0], kind="stable")]
+    cut = np.r_[0, np.nonzero(np.diff(e[:, 0]))[0] + 1, len(e)]
+    out = []
+    for a, b in zip(cut[:-1], cut[1:]):
+        if b - a == 1:
+            out.append(e[a])
+            continue
+        boxes = [r.copy() for r in e[a:b]]
+        joined = True
+        while joined:
+            joined = False
+            for i in range(len(boxes)):
+                for j in range(i + 1, len(boxes)):
+                    if _pieces(boxes[i], boxes[j]):
+                        boxes[i] = _union(boxes[i], boxes[j])
+                        del boxes[j]
+                        joined = True
+                        break
+                if joined:
+                    break
+        out.extend(boxes)
+    return np.array(out)
+
+
+def _pieces(p: np.ndarray, q: np.ndarray) -> bool:
+    # columns: t, k, cx, cy, w, h, top, cells, sw
+    gap_x = abs(p[2] - q[2]) - (p[4] + q[4]) / 2
+    gap_y = abs(p[3] - q[3]) - (p[5] + q[5]) / 2
+    return gap_x <= MERGE_GAP_W * max(p[4], q[4]) and gap_y <= MERGE_GAP_H * max(p[5], q[5])
+
+
+def _union(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+    x0 = min(p[2] - p[4] / 2, q[2] - q[4] / 2)
+    x1 = max(p[2] + p[4] / 2, q[2] + q[4] / 2)
+    y0 = min(p[3] - p[5] / 2, q[3] - q[5] / 2)
+    y1 = max(p[3] + p[5] / 2, q[3] + q[5] / 2)
+    r = p.copy()
+    r[1] = min(p[1], q[1])
+    r[2], r[3], r[4], r[5] = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+    r[6] = y0
+    r[7] = p[7] + q[7]
+    return r
+
+
 def _link(rows: np.ndarray) -> list[np.ndarray]:
     """Joins boxes into tracks in WORLD space (columns 6, 7), frame to frame.
 
@@ -242,13 +324,19 @@ def extract(rec: Recording, progress: Progress | None = None) -> DuelReport:
     rep.boxes = int(len(e))
     say("finding the HUD", 0.1)
     if len(e):
-        cam_speed = np.interp(e[:, 0], kin.t, kin.speed)
-        static = _static_mask(e[:, 0], e[:, 2], e[:, 3], e[:, 8], cam_speed)
-        shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * e[:, 8])
-        rep.candidates = int(shape.sum())
-        rep.dropped_shape = rep.boxes - rep.candidates
-        rep.dropped_static = int((shape & static).sum())
-        e = e[shape & ~static]
+        if (man.get("game") or "valorant") == "valorant":
+            hud, busy = _hud_and_busy(e, rec.height / rec.width)
+            rep.dropped_static = int(hud.sum())
+            rep.dropped_busy = int((busy & ~hud).sum())
+            e = _merge_pieces(e[~hud & ~busy])
+        if len(e):
+            cam_speed = np.interp(e[:, 0], kin.t, kin.speed)
+            static = _static_mask(e[:, 0], e[:, 2], e[:, 3], e[:, 8], cam_speed)
+            shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * e[:, 8])
+            rep.candidates = int(shape.sum())
+            rep.dropped_shape = len(e) - rep.candidates
+            rep.dropped_static += int((shape & static).sum())
+            e = e[shape & ~static]
 
     # everything in degrees: the box's angle on screen and its position in the world,
     # with the camera AT THE INSTANT of the frame: in a 200°/s flick, a 1 ms mismatch

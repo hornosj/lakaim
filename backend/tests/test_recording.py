@@ -21,7 +21,7 @@ def report(tmp_path, duels=DUELS, **kw):
 def test_finds_each_duel_and_drops_the_fakes(tmp_path):
     rep = report(tmp_path)
     assert len(rep.duels) == len(DUELS)
-    assert rep.dropped_hud >= 1  # the fixed HUD icon
+    assert rep.dropped_hud + rep.dropped_static >= 1  # the fixed HUD icon (it sits in Valorant's bottom bar)
     # the wide strip doesn't even become a candidate (wrong shape)
     assert all(d.body_height_deg > 1 for d in rep.duels)
 
@@ -173,7 +173,9 @@ def test_no_color_seen_far_from_the_range_asks_for_the_game_setting(tmp_path):
 
 def test_only_wide_boxes_are_not_people(tmp_path):
     rep = report(tmp_path, enemies=False, hud=False, desktop_strip=True)
-    assert rep.boxes > 0 and rep.candidates == 0 and rep.dropped_shape == rep.boxes
+    # the strip is cut either as Valorant HUD (it sits over the kill banner) or by its shape
+    assert rep.boxes > 0 and rep.candidates == 0
+    assert rep.dropped_shape + rep.dropped_static + rep.dropped_busy == rep.boxes
     assert codes(rep) == ["no_person_shape"]
 
 
@@ -210,3 +212,43 @@ def test_screen_spots_lit_while_the_camera_turns_are_masked_as_hud():
     assert not _static_mask(t, x, y, sw, turning)[1::2].any()
     # with the camera still there is nothing to learn from
     assert not _static_mask(t, x, y, sw, np.zeros(2 * n)).any()
+
+
+
+def _box(t, cx, cy, w, h, cells=10, sw=1920.0):
+    return [t, 0, cx, cy, w, h, cy - h / 2, cells, sw]
+
+
+def test_valorant_hud_zones_and_flooded_frames():
+    import numpy as np
+
+    from lakaim.recording import _hud_and_busy
+
+    e = np.array([
+        _box(1.0, 700, -400, 40, 30),  # kill feed, top right
+        _box(1.0, -850, -420, 10, 10),  # minimap
+        _box(1.0, 500, 350, 80, 60),  # the weapon in hand
+        _box(1.0, 20, 300, 60, 60),  # the kill banner's skull
+        _box(1.0, -60, -40, 30, 90),  # an enemy near the crosshair
+        _box(2.0, -60, -40, 30, 90, cells=400),  # the scoreboard floods frame 2
+    ])
+    hud, busy = _hud_and_busy(e, 1080 / 1920)
+    assert hud.tolist() == [True, True, True, True, False, False]
+    assert busy.tolist() == [False, False, False, False, False, True]
+
+
+def test_pieces_of_one_outline_become_one_box():
+    import numpy as np
+
+    from lakaim.recording import _merge_pieces
+
+    e = np.array([
+        _box(1.0, 0, -40, 30, 50),  # head and torso
+        _box(1.0, 4, 30, 26, 60),  # legs, just below
+        _box(1.0, 400, 0, 30, 90),  # another enemy, far to the side
+        _box(2.0, 0, 0, 30, 90),
+    ])
+    m = _merge_pieces(e)
+    assert len(m) == 3
+    one = m[(m[:, 0] == 1.0) & (np.abs(m[:, 2]) < 50)][0]
+    assert one[5] == 125 and one[6] == -65 and one[7] == 20  # height 125 (−65..60), top −65, cells summed
