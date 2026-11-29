@@ -863,9 +863,22 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
 
   // ----- shooting
 
+  /**
+   * The head rests on top of the body (top + head radius) and MainBBHeadOffset moves it.
+   * The maps confirm it: Pokeball (h 128, head 60, offset -124) puts the head exactly on
+   * the body's center, like "TAF OwO" (64, 30, -64) and "Horizontalish" (11, 5.5, -10.5):
+   * a single sphere whose hits all count as headshots.
+   */
   function headCenter(b: Bot): Vec3 {
     const ch = b.profile.char;
-    return { x: b.pos.x, y: b.pos.y + ch.height / 2 + ch.headOffset, z: b.pos.z };
+    return { x: b.pos.x, y: b.pos.y + ch.height / 2 + ch.headRadius + ch.headOffset, z: b.pos.z };
+  }
+
+  /** The head lies inside the body (the Pokeball case): nothing extra to draw. */
+  function headInsideBody(b: Bot): boolean {
+    const ch = b.profile.char;
+    const dy = Math.abs(headCenter(b).y - b.pos.y);
+    return ch.headRadius <= ch.radius * 1.05 && dy + ch.headRadius <= (ch.height / 2) * 1.05;
   }
 
   /** The bot under the ray (and whether the head was hit), unless a brush is in front. */
@@ -1044,13 +1057,18 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
         ctx.fill();
       }
     }
-    if (ch.head && ch.headRadius > 0.5) {
+    if (ch.head && ch.headRadius > 0.5 && !headInsideBody(b)) {
       const hc = project(headCenter(b), cam, W, H, fov);
       if (hc) {
-        const hr = (ch.headRadius * hc.focal) / hc.depth;
-        ctx.fillStyle = lighten(color, 0.55);
+        const hr = Math.max((ch.headRadius * hc.focal) / hc.depth, 0.75);
+        // the head shaded like a sphere, slightly lighter than the body
+        const base = lighten(color, 0.2);
+        const g = ctx.createRadialGradient(hc.sx - hr * 0.35, hc.sy - hr * 0.35, hr * 0.1, hc.sx, hc.sy, hr);
+        g.addColorStop(0, lighten(base, a.targetStyle === "plano" ? 0 : 0.45));
+        g.addColorStop(1, base);
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(hc.sx, hc.sy, Math.max(hr, 0.75), 0, Math.PI * 2);
+        ctx.arc(hc.sx, hc.sy, hr, 0, Math.PI * 2);
         ctx.fill();
       }
     }
