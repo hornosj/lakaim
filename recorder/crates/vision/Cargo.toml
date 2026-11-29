@@ -1,5 +1,5 @@
-# Visão do gravador, sem nada de Windows: compila e testa em qualquer sistema
-# (os testes rodam em Linux, no Docker, porque este PC não tem linker MSVC).
+# The recorder's vision, with nothing Windows-specific: builds and tests on any OS
+# (the tests run on Linux, in Docker, because this PC has no MSVC linker).
 [package]
 name = "vision"
 version.workspace = true

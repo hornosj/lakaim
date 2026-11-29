@@ -1,16 +1,16 @@
-//! Formato de sessão do aimscope.
+//! The aimscope session format.
 //!
-//! Uma sessão é um diretório:
+//! A session is a directory:
 //! ```text
 //! kovaaks_2026-07-01_21-30-05/
-//!   manifest.json        # metadados + base de tempo (QPC <-> relógio de parede)
-//!   mouse.parquet        # eventos Raw Input carimbados com QPC
-//!   capture_stats.json   # estatísticas de jitter/taxa da captura
-//!   *.csv                # CSVs do KovaaK's copiados da pasta de stats
-//!   metrics.json         # (pós-análise, escrito pelo sidecar Python)
-//!   report.html          # (pós-análise)
+//!   manifest.json        # metadata + time base (QPC <-> wall clock)
+//!   mouse.parquet        # Raw Input events stamped with QPC
+//!   capture_stats.json   # capture jitter/rate statistics
+//!   *.csv                # KovaaK's CSVs copied from the stats folder
+//!   metrics.json         # (post-analysis, written by the Python sidecar)
+//!   report.html          # (post-analysis)
 //! ```
-//! Este formato é o CONTRATO entre o gravador Rust e o laboratório/sidecar Python.
+//! This format is the CONTRACT between the Rust recorder and the Python lab/sidecar.
 
 pub mod tools;
 
@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// Graus por count de mouse com sens = 1.0, por escala de sensibilidade.
+/// Degrees per mouse count at sens = 1.0, per sensitivity scale.
 pub fn deg_per_count(scale: &str, sens: f64) -> Option<f64> {
     let base = match scale.to_ascii_lowercase().as_str() {
         "valorant" => 0.07,
@@ -32,7 +32,7 @@ pub fn deg_per_count(scale: &str, sens: f64) -> Option<f64> {
     Some(base * sens)
 }
 
-/// cm de mousepad para girar 360 graus.
+/// Centimeters of mousepad to turn 360 degrees.
 pub fn cm_per_360(deg_per_count: f64, dpi: f64) -> f64 {
     let counts = 360.0 / deg_per_count;
     counts / dpi * 2.54
@@ -44,7 +44,7 @@ pub struct Manifest {
     pub app_version: String,
     pub game: String,
     pub created_local: String,
-    /// Nanossegundos Unix no instante de `qpc_at_start` — âncora QPC <-> parede.
+    /// Unix nanoseconds at the instant of `qpc_at_start` — the QPC <-> wall-clock anchor.
     pub unix_ns_at_start: i64,
     pub qpc_at_start: i64,
     pub qpc_frequency: i64,
@@ -53,14 +53,14 @@ pub struct Manifest {
     pub sens_scale: Option<String>,
     pub cm_per_360: Option<f64>,
     pub notes: Option<String>,
-    /// Lakaim: cor do contorno dos inimigos detectados (enemies.parquet).
+    /// Lakaim: outline color of the detected enemies (enemies.parquet).
     #[serde(default)]
     pub enemy_color: Option<String>,
-    /// Lakaim: FOV horizontal do jogo, para converter pixel em grau.
+    /// Lakaim: the game's horizontal FOV, to convert pixels to degrees.
     #[serde(default)]
     pub fov_h: Option<f64>,
-    /// Lakaim: modo de tela do jogo no início ("fullscreen", "borderless",
-    /// "windowed"), lido das configurações locais do Valorant.
+    /// Lakaim: the game's display mode at start ("fullscreen", "borderless",
+    /// "windowed"), read from Valorant's local settings.
     #[serde(default)]
     pub game_window_mode: Option<String>,
 }
@@ -70,26 +70,26 @@ impl Manifest {
         let path = session_dir.join("manifest.json");
         let json = serde_json::to_string_pretty(self)?;
         std::fs::write(&path, json)
-            .with_context(|| format!("escrevendo {}", path.display()))?;
+            .with_context(|| format!("writing {}", path.display()))?;
         Ok(())
     }
 
     pub fn load(session_dir: &Path) -> Result<Self> {
         let path = session_dir.join("manifest.json");
         let data = std::fs::read_to_string(&path)
-            .with_context(|| format!("lendo {}", path.display()))?;
+            .with_context(|| format!("reading {}", path.display()))?;
         Ok(serde_json::from_str(&data)?)
     }
 }
 
-/// Modo de tela do Valorant, lido do GameUserSettings.ini mais recente em
-/// %LOCALAPPDATA%\VALORANT\Saved\Config (só leitura de arquivo; o processo do
-/// jogo não é tocado). No Unreal: 0 = tela cheia exclusiva, 1 = janela sem borda,
-/// 2 = janela. Devolve (modo, caminho do arquivo).
+/// Valorant's display mode, read from the most recent GameUserSettings.ini in
+/// %LOCALAPPDATA%\VALORANT\Saved\Config (file read only; the game process is
+/// never touched). In Unreal: 0 = exclusive fullscreen, 1 = borderless window,
+/// 2 = windowed. Returns (mode, file path).
 pub fn valorant_window_mode() -> Option<(String, PathBuf)> {
     let base = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("VALORANT").join("Saved").join("Config");
     let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
-    // Config\WindowsClient (da máquina) e Config\<conta>\WindowsClient (da conta)
+    // Config\WindowsClient (machine-wide) and Config\<account>\WindowsClient (per account)
     let dirs = std::iter::once(base.clone()).chain(std::fs::read_dir(&base).ok()?.flatten().map(|e| e.path()));
     for dir in dirs {
         let ini = dir.join("WindowsClient").join("GameUserSettings.ini");
@@ -115,21 +115,21 @@ pub fn valorant_window_mode() -> Option<(String, PathBuf)> {
     Some((name.to_string(), ini))
 }
 
-/// Data e hora locais legíveis, com o fuso: "2026-11-25T12:04:53-03:00".
+/// Human-readable local date and time, with the UTC offset: "2026-11-25T12:04:53-03:00".
 pub fn local_timestamp() -> String {
     Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string()
 }
 
-/// Cria o diretório de uma nova sessão com nome timestampado.
+/// Creates the directory for a new session with a timestamped name.
 pub fn create_session_dir(base: &Path, game: &str) -> Result<PathBuf> {
     let stamp = Local::now().format("%Y-%m-%d_%H-%M-%S");
     let dir = base.join(format!("{game}_{stamp}"));
     std::fs::create_dir_all(&dir)
-        .with_context(|| format!("criando {}", dir.display()))?;
+        .with_context(|| format!("creating {}", dir.display()))?;
     Ok(dir)
 }
 
-/// Lista sessões (subdiretórios com manifest.json), mais recentes primeiro.
+/// Lists sessions (subdirectories with manifest.json), most recent first.
 pub fn list_sessions(base: &Path) -> Result<Vec<PathBuf>> {
     let mut out = Vec::new();
     if !base.exists() {

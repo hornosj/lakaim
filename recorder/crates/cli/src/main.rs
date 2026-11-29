@@ -1,4 +1,4 @@
-//! aimscope — gravador e analisador de mecânica de mira (produto KovaaK's, v1).
+//! aimscope — recorder and analyzer of aim mechanics (KovaaK's product, v1).
 
 use anyhow::{bail, Context, Result};
 use capture::recorder::{self, RecordParams};
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 #[derive(Parser)]
-#[command(name = "aimscope", version, about = "Análise de mecânica de mira/mouse control")]
+#[command(name = "aimscope", version, about = "Analysis of aim mechanics/mouse control")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -16,48 +16,48 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Grava uma sessão de treino (Raw Input 1000Hz+ com timestamps QPC).
+    /// Records a training session (Raw Input 1000Hz+ with QPC timestamps).
     Record {
-        /// Diretório base das sessões (default: %LOCALAPPDATA%\aimscope\sessions)
+        /// Base directory for sessions (default: %LOCALAPPDATA%\aimscope\sessions)
         #[arg(long)]
         out: Option<PathBuf>,
-        /// DPI do mouse (necessário para converter counts em graus/cm)
+        /// Mouse DPI (needed to convert counts to degrees/cm)
         #[arg(long)]
         dpi: Option<f64>,
-        /// Sensibilidade in-game
+        /// In-game sensitivity
         #[arg(long)]
         sens: Option<f64>,
-        /// Escala da sens: valorant | cs | overwatch (default: valorant)
+        /// Sens scale: valorant | cs | overwatch (default: valorant)
         #[arg(long, default_value = "valorant")]
         sens_scale: String,
-        /// Pasta de stats do KovaaK's (default: autodetectar Steam)
+        /// KovaaK's stats folder (default: autodetect Steam)
         #[arg(long)]
         kovaaks_stats: Option<PathBuf>,
-        /// Parar automaticamente após N segundos (para testes; default: Ctrl+C)
+        /// Stop automatically after N seconds (for tests; default: Ctrl+C)
         #[arg(long)]
         duration: Option<u64>,
-        /// Nota livre sobre a sessão (ex.: "descansado", "pós-café")
+        /// Free-form note about the session (e.g. "rested", "after coffee")
         #[arg(long)]
         notes: Option<String>,
-        /// Capturar tela (DXGI) p/ reaction time — jogo em borderless!
+        /// Capture the screen (DXGI) for reaction time — game in borderless!
         #[arg(long)]
         screen: bool,
     },
-    /// Roda a análise (sidecar Python) numa sessão gravada.
+    /// Runs the analysis (Python sidecar) on a recorded session.
     Analyze {
-        /// Diretório da sessão (ou "latest" para a mais recente)
+        /// Session directory (or "latest" for the most recent one)
         session: String,
-        /// Diretório base das sessões (para resolver "latest")
+        /// Base directory for sessions (to resolve "latest")
         #[arg(long)]
         out: Option<PathBuf>,
-        /// Caminho do python.exe (default: autodetectar venv do sidecar)
+        /// Path to python.exe (default: autodetect the sidecar venv)
         #[arg(long)]
         python: Option<PathBuf>,
-        /// Abrir o report.html no navegador ao terminar
+        /// Open report.html in the browser when done
         #[arg(long)]
         open: bool,
     },
-    /// Lista as sessões gravadas.
+    /// Lists the recorded sessions.
     List {
         #[arg(long)]
         out: Option<PathBuf>,
@@ -90,28 +90,28 @@ fn record(
     screen: bool,
 ) -> Result<()> {
     if dpi.is_none() {
-        eprintln!("[aviso] --dpi não informado: métricas ficarão em counts, não em graus/cm.");
+        eprintln!("[warning] --dpi not given: metrics will be in counts, not degrees/cm.");
     }
     let params = RecordParams { dpi, sens, sens_scale, notes, screen, ..Default::default() };
     let rec = recorder::begin(&base_dir(out), &params)?;
     if let Some(w) = &rec.screen_warning {
-        eprintln!("[aviso] {w}");
+        eprintln!("[warning] {w}");
     }
-    println!("Gravando em {}", rec.dir.display());
+    println!("Recording to {}", rec.dir.display());
 
     match duration {
         Some(secs) => {
-            println!("Parando automaticamente em {secs}s...");
+            println!("Stopping automatically in {secs}s...");
             std::thread::sleep(Duration::from_secs(secs));
         }
         None => {
-            println!("Treine no KovaaK's. Ctrl+C para parar e salvar.");
+            println!("Train in KovaaK's. Ctrl+C to stop and save.");
             let (tx, rx) = std::sync::mpsc::channel();
             ctrlc::set_handler(move || {
                 let _ = tx.send(());
             })?;
             let _ = rx.recv();
-            println!("\nParando...");
+            println!("\nStopping...");
         }
     }
 
@@ -119,34 +119,34 @@ fn record(
     let (stats, screen_stats, copied) = rec.finish(kovaaks_stats)?;
 
     println!(
-        "Capturados {} eventos em {:.1}s ({:.0} Hz médio) | intervalo p50 {:.2}ms p99 {:.2}ms | maior gap {:.1}ms | {} cliques",
+        "Captured {} events in {:.1}s ({:.0} Hz average) | interval p50 {:.2}ms p99 {:.2}ms | largest gap {:.1}ms | {} clicks",
         stats.events, stats.duration_s, stats.mean_rate_hz,
         stats.p50_interval_ms, stats.p99_interval_ms, stats.max_gap_ms, stats.left_clicks
     );
     if let Some(ss) = screen_stats {
         println!(
-            "Tela: {} frames em {:.1}s ({:.0} fps) @ {}x{}",
+            "Screen: {} frames in {:.1}s ({:.0} fps) @ {}x{}",
             ss.frames, ss.duration_s, ss.mean_fps, ss.width, ss.height
         );
     }
     if copied == 0 {
-        println!("[aviso] nenhum CSV novo do KovaaK's encontrado.");
+        println!("[warning] no new KovaaK's CSV found.");
     } else {
-        println!("{copied} CSV(s) do KovaaK's copiados para a sessão.");
+        println!("{copied} KovaaK's CSV(s) copied to the session.");
     }
-    println!("Sessão salva: {}", dir.display());
-    println!("Analise com: aimscope analyze \"{}\"", dir.display());
+    println!("Session saved: {}", dir.display());
+    println!("Analyze with: aimscope analyze \"{}\"", dir.display());
     Ok(())
 }
 
 fn resolve_session(session: &str, out: Option<PathBuf>) -> Result<PathBuf> {
     if session == "latest" {
         let sessions = session::list_sessions(&base_dir(out))?;
-        return sessions.into_iter().next().context("nenhuma sessão encontrada");
+        return sessions.into_iter().next().context("no session found");
     }
     let p = PathBuf::from(session);
     if !p.join("manifest.json").exists() {
-        bail!("{} não é um diretório de sessão válido (sem manifest.json)", p.display());
+        bail!("{} is not a valid session directory (no manifest.json)", p.display());
     }
     Ok(p)
 }
@@ -154,7 +154,7 @@ fn resolve_session(session: &str, out: Option<PathBuf>) -> Result<PathBuf> {
 fn analyze(session: String, out: Option<PathBuf>, python: Option<PathBuf>, open: bool) -> Result<()> {
     let dir = resolve_session(&session, out)?;
     let py = tools::find_python(python);
-    println!("Analisando {} (python: {})", dir.display(), py.display());
+    println!("Analyzing {} (python: {})", dir.display(), py.display());
     tools::run_sidecar(&py, &dir, false)?;
 
     let report = dir.join("report.html");
@@ -168,7 +168,7 @@ fn list(out: Option<PathBuf>) -> Result<()> {
     let base = base_dir(out);
     let sessions = session::list_sessions(&base)?;
     if sessions.is_empty() {
-        println!("Nenhuma sessão em {}", base.display());
+        println!("No sessions in {}", base.display());
         return Ok(());
     }
     for s in sessions {
@@ -182,7 +182,7 @@ fn list(out: Option<PathBuf>) -> Result<()> {
             s.display(),
             csvs,
             if csvs == 1 { "" } else { "s" },
-            if analyzed { "  (analisada)" } else { "" }
+            if analyzed { "  (analyzed)" } else { "" }
         );
     }
     Ok(())

@@ -1,6 +1,6 @@
-//! Fluxo completo de gravação de uma sessão (usado pelo CLI e pela UI):
-//! cria o diretório, escreve o manifest, roda a captura e, ao finalizar,
-//! grava estatísticas e copia os CSVs novos do KovaaK's.
+//! Full recording flow for a session (used by the CLI and the UI):
+//! creates the directory, writes the manifest, runs the capture and, when
+//! finishing, writes statistics and copies the new KovaaK's CSVs.
 
 use crate::{qpc_frequency, qpc_now, Capture, CaptureStats, LiveCounters};
 use anyhow::Result;
@@ -14,15 +14,15 @@ pub struct RecordParams {
     pub sens: Option<f64>,
     pub sens_scale: String,
     pub notes: Option<String>,
-    /// Capturar tela (DXGI) para reaction time. Exige jogo em borderless.
+    /// Capture the screen (DXGI) for reaction time. Requires the game in borderless.
     pub screen: bool,
-    /// "kovaaks" (padrão) ou "valorant": dá nome à sessão e ao manifest.
+    /// "kovaaks" (default) or "valorant": names the session and the manifest.
     pub game: String,
-    /// Lakaim: detectar inimigos pela cor do contorno (enemies.parquet). Exige `screen`.
+    /// Lakaim: detect enemies by outline color (enemies.parquet). Requires `screen`.
     pub enemies: Option<vision::EnemyColor>,
-    /// FOV horizontal do jogo (Valorant: 103), para a análise converter pixel em grau.
+    /// The game's horizontal FOV (Valorant: 103), so the analysis can convert pixels to degrees.
     pub fov_h: Option<f64>,
-    /// Lakaim: modo de tela do jogo no início (ver session::valorant_window_mode).
+    /// Lakaim: the game's display mode at start (see session::valorant_window_mode).
     pub game_window_mode: Option<String>,
 }
 
@@ -31,7 +31,7 @@ pub struct Recording {
     pub start_wall: SystemTime,
     cap: Capture,
     screen: Option<crate::screen::ScreenCapture>,
-    /// Aviso não-fatal (ex.: DXGI indisponível) — mostrado na UI/CLI.
+    /// Non-fatal warning (e.g. DXGI unavailable) — shown in the UI/CLI.
     pub screen_warning: Option<String>,
 }
 
@@ -76,12 +76,12 @@ pub fn begin(base: &Path, params: &RecordParams) -> Result<Recording> {
     let start_wall = SystemTime::now();
     let cap = Capture::start(dir.join("mouse.parquet"))?;
 
-    // Tela é best-effort: falha de DXGI não derruba a gravação de mouse.
+    // The screen is best-effort: a DXGI failure does not bring down the mouse recording.
     let (screen, screen_warning) = if params.screen {
         let enemies = params.enemies.map(|c| (c, dir.join("enemies.parquet")));
         match crate::screen::ScreenCapture::start(dir.join("screen.parquet"), enemies) {
             Ok((s, warning)) => (Some(s), warning),
-            Err(e) => (None, Some(format!("captura de tela indisponível: {e:#}"))),
+            Err(e) => (None, Some(format!("screen capture unavailable: {e:#}"))),
         }
     } else {
         (None, None)
@@ -99,13 +99,13 @@ impl Recording {
         self.screen.as_ref().map(|s| s.live_frames())
     }
 
-    /// Estado ao vivo da captura de tela (None = gravação sem tela).
+    /// Live state of the screen capture (None = recording without screen).
     pub fn live_screen(&self) -> Option<Arc<crate::screen::ScreenLive>> {
         self.screen.as_ref().map(|s| s.live())
     }
 
-    /// Para as capturas, grava stats e copia CSVs do KovaaK's.
-    /// Retorna (estatísticas de mouse, frames de tela, nº de CSVs copiados).
+    /// Stops the captures, writes stats and copies the KovaaK's CSVs.
+    /// Returns (mouse statistics, screen frames, number of CSVs copied).
     pub fn finish(
         self,
         kovaaks_stats: Option<PathBuf>,
@@ -120,7 +120,7 @@ impl Recording {
                     Some(st)
                 }
                 Err(e) => {
-                    eprintln!("[screen] erro ao finalizar: {e:#}");
+                    eprintln!("[screen] error while finishing: {e:#}");
                     None
                 }
             },

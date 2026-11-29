@@ -1,24 +1,24 @@
-//! Captura de tela via DXGI Desktop Duplication.
+//! Screen capture via DXGI Desktop Duplication.
 //!
-//! Ponto-chave do design: `DXGI_OUTDUPL_FRAME_INFO.LastPresentTime` vem em
-//! unidades de QueryPerformanceCounter — a MESMA base de tempo do Raw Input.
-//! Sincronização mouse↔tela dissolvida por construção.
+//! Key design point: `DXGI_OUTDUPL_FRAME_INFO.LastPresentTime` comes in
+//! QueryPerformanceCounter units — the SAME time base as Raw Input.
+//! Mouse↔screen synchronization is solved by construction.
 //!
-//! Não gravamos vídeo: por frame, reduzimos uma ROI central a uma grade 3×3 de
-//! luminância média e escrevemos em screen.parquet o delta absoluto por célula
-//! + o delta global. O sensor Python detecta eventos visuais (spawn de alvo,
-//! kill-pop) offline nesse sinal. Leve em disco (~KB/min), zero ffmpeg.
+//! We don't record video: per frame, we reduce a central ROI to a 3×3 grid of
+//! mean luminance and write to screen.parquet the absolute delta per cell
+//! + the global delta. The Python sensor detects visual events (target spawn,
+//! kill-pop) offline from that signal. Light on disk (~KB/min), zero ffmpeg.
 //!
-//! A duplicação CAI em toda troca de modo de tela (o jogo abrindo em tela
-//! cheia, alt-tab, troca de resolução, UAC): o Windows devolve
-//! DXGI_ERROR_ACCESS_LOST. A primeira partida real de Valorant (25/11/2026)
-//! perdeu tudo por isso: a captura desistia no primeiro ACCESS_LOST, aos 4,7 s
-//! de 303 s. Agora a duplicação é REABERTA (a cada 250 ms até voltar) e segue o
-//! monitor da janela em tela cheia que está em primeiro plano (o jogo), não o
-//! "monitor 0". O tempo sem tela vai para screen_stats.json (lost_s).
+//! The duplication DROPS on every display mode change (the game opening in
+//! fullscreen, alt-tab, resolution change, UAC): Windows returns
+//! DXGI_ERROR_ACCESS_LOST. The first real Valorant match (2026-11-25)
+//! lost everything because of this: the capture gave up on the first ACCESS_LOST,
+//! at 4.7 s of 303 s. Now the duplication is REOPENED (every 250 ms until it comes
+//! back) and follows the monitor of the foreground fullscreen window (the game),
+//! not "monitor 0". Time without screen goes to screen_stats.json (lost_s).
 //!
-//! Limitação: a tela cheia EXCLUSIVA pode não entregar quadros ao Desktop
-//! Duplication — jogue em janela sem borda (como para o OBS Display Capture).
+//! Limitation: EXCLUSIVE fullscreen may not deliver frames to Desktop
+//! Duplication — play in borderless window (same as for OBS Display Capture).
 
 use anyhow::{anyhow, Context, Result};
 use std::fs::File;
@@ -48,17 +48,17 @@ use windows::Win32::Graphics::Dxgi::{
     DXGI_OUTDUPL_FRAME_INFO, DXGI_OUTPUT_DESC,
 };
 
-const GRID: usize = 3; // 3x3 células na ROI central (agregadas da grade fina)
-const ROI_FRACTION: f32 = 0.6; // 60% central da tela (onde o jogo acontece)
-// Grade FINA interna: base do centroide de mudança (posição do alvo).
-// 48x27 = mesma proporção 16:9; não é armazenada — só cx/cy/cw derivados.
+const GRID: usize = 3; // 3x3 cells in the central ROI (aggregated from the fine grid)
+const ROI_FRACTION: f32 = 0.6; // central 60% of the screen (where the game happens)
+// Internal FINE grid: basis for the change centroid (target position).
+// 48x27 = same 16:9 ratio; not stored — only the derived cx/cy/cw.
 const FINE_X: usize = 48;
 const FINE_Y: usize = 27;
-/// espera entre tentativas de reabrir a duplicação
+/// wait between attempts to reopen the duplication
 const RETRY: Duration = Duration::from_millis(250);
-/// de quanto em quanto tempo conferimos se o jogo foi para outro monitor
+/// how often we check whether the game moved to another monitor
 const FOLLOW_EVERY: Duration = Duration::from_secs(1);
-/// o censo de cor roda num quadro a cada N (barato, mas não precisa de todos)
+/// the color census runs on one frame every N (cheap, but it doesn't need all of them)
 const CENSUS_EVERY: u64 = 15;
 
 #[derive(Debug, Clone, Serialize)]
@@ -66,34 +66,34 @@ pub struct ScreenStats {
     pub frames: u64,
     pub duration_s: f64,
     pub mean_fps: f64,
-    /// dimensões do último monitor capturado
+    /// dimensions of the last captured monitor
     pub width: u32,
     pub height: u32,
-    /// Lakaim: quadros com pelo menos um inimigo detectado, e o total de caixas.
+    /// Lakaim: frames with at least one detected enemy, and the total number of boxes.
     pub enemy_frames: u64,
     pub enemy_boxes: u64,
-    /// quantas vezes o Windows derrubou a duplicação (troca de modo, alt-tab, UAC)
+    /// how many times Windows dropped the duplication (mode change, alt-tab, UAC)
     pub access_lost: u64,
-    /// quantas vezes ela foi reaberta (depois de cair ou de trocar de monitor)
+    /// how many times it was reopened (after dropping or switching monitors)
     pub reopens: u64,
-    /// trocas de monitor seguindo a janela em tela cheia em primeiro plano
+    /// monitor switches following the foreground fullscreen window
     pub monitor_switches: u64,
-    /// tentativas de abrir a duplicação que falharam
+    /// failed attempts to open the duplication
     pub open_failures: u64,
-    /// segundos SEM captura de tela (entre cair e voltar)
+    /// seconds WITHOUT screen capture (between dropping and coming back)
     pub lost_s: f64,
     pub last_error: Option<String>,
-    /// os monitores capturados: "\\.\DISPLAY1 1920x1080"
+    /// the captured monitors: "\\.\DISPLAY1 1920x1080"
     pub outputs: Vec<String>,
-    /// censo de cor: pixels de cor viva (s, v >= 0,45) por faixa de 10° de matiz,
-    /// na área central, em `hue_frames` quadros. Calibra a cor do contorno sem vídeo.
+    /// color census: vivid-color pixels (s, v >= 0.45) per 10° hue band,
+    /// in the central area, over `hue_frames` frames. Calibrates the outline color without video.
     pub hue_hist: Vec<u64>,
     pub hue_frames: u64,
-    /// a faixa de matiz aceita para a cor escolhida, em graus
+    /// the accepted hue band for the chosen color, in degrees
     pub enemy_hue_range: Option<(f32, f32)>,
 }
 
-/// Estado ao vivo da captura de tela, para o /status do gravador.
+/// Live state of the screen capture, for the recorder's /status.
 #[derive(Default)]
 pub struct ScreenLive {
     pub frames: AtomicU64,
@@ -101,7 +101,7 @@ pub struct ScreenLive {
     pub enemy_boxes: AtomicU64,
     pub capturing: AtomicBool,
     pub reopens: AtomicU64,
-    /// QPC do último quadro (0 = nenhum ainda)
+    /// QPC of the last frame (0 = none yet)
     pub last_frame_qpc: AtomicI64,
     pub last_error: Mutex<Option<String>>,
 }
@@ -113,8 +113,8 @@ pub struct ScreenCapture {
 }
 
 impl ScreenCapture {
-    /// `enemies`: Lakaim — cor do contorno e o caminho do enemies.parquet.
-    /// Devolve também um aviso se a PRIMEIRA abertura falhou (ela segue tentando).
+    /// `enemies`: Lakaim — the outline color and the path of enemies.parquet.
+    /// Also returns a warning if the FIRST open failed (it keeps retrying).
     pub fn start(out_path: PathBuf, enemies: Option<(vision::EnemyColor, PathBuf)>) -> Result<(ScreenCapture, Option<String>)> {
         let stop = Arc::new(AtomicBool::new(false));
         let live = Arc::new(ScreenLive::default());
@@ -126,7 +126,7 @@ impl ScreenCapture {
             .spawn(move || capture_loop(out_path, enemies, stop2, live2, tx_ready))?;
         let warning = rx_ready
             .recv()
-            .map_err(|_| anyhow!("thread de tela morreu na inicialização"))??;
+            .map_err(|_| anyhow!("screen thread died during initialization"))??;
         Ok((ScreenCapture { thread, stop, live }, warning))
     }
 
@@ -142,11 +142,11 @@ impl ScreenCapture {
         self.stop.store(true, Ordering::Relaxed);
         self.thread
             .join()
-            .map_err(|_| anyhow!("panic na thread de tela"))?
+            .map_err(|_| anyhow!("panic in the screen thread"))?
     }
 }
 
-/// Amostra a grade FINA de luminância da ROI central de um frame BGRA mapeado.
+/// Samples the FINE luminance grid of the central ROI of a mapped BGRA frame.
 fn sample_fine(data: *const u8, pitch: usize, w: usize, h: usize, out: &mut [f32]) {
     let roi_w = (w as f32 * ROI_FRACTION) as usize;
     let roi_h = (h as f32 * ROI_FRACTION) as usize;
@@ -157,17 +157,17 @@ fn sample_fine(data: *const u8, pitch: usize, w: usize, h: usize, out: &mut [f32
         for fx in 0..FINE_X {
             let x = x0 + fx * roi_w / FINE_X + roi_w / (2 * FINE_X);
             let p = unsafe { data.add(y * pitch + x * 4) };
-            // BGRA -> luma aproximada (B+2G+R)/4, inteiro e rápido
+            // BGRA -> approximate luma (B+2G+R)/4, integer and fast
             let (b, g, r) = unsafe { (*p as u32, *p.add(1) as u32, *p.add(2) as u32) };
             out[fy * FINE_X + fx] = ((b + 2 * g + r) / 4) as f32;
         }
     }
 }
 
-/// Deriva da grade fina: células 3x3 (média), e centroide de |delta| em
-/// coordenadas normalizadas da ROI: cx,cy ∈ [-1,1], +x direita, +y PARA BAIXO
-/// (convenção de tela; o sensor Python inverte y ao casar com a cinemática).
-/// cw = massa total de mudança (para o Python filtrar frames sem sinal).
+/// Derives from the fine grid: 3x3 cells (mean), and the centroid of |delta| in
+/// normalized ROI coordinates: cx,cy ∈ [-1,1], +x right, +y DOWN
+/// (screen convention; the Python sensor flips y when matching against the kinematics).
+/// cw = total mass of change (so Python can filter out frames with no signal).
 fn derive(fine: &[f32], prev: &[f32], cells: &mut [f32; GRID * GRID]) -> (f32, f32, f32, f32) {
     let mut cell_acc = [0f32; GRID * GRID];
     let mut cell_n = [0u32; GRID * GRID];
@@ -198,9 +198,9 @@ fn derive(fine: &[f32], prev: &[f32], cells: &mut [f32; GRID * GRID]) -> (f32, f
     }
 }
 
-/// Lakaim: o enemies.parquet, uma linha por caixa detectada.
-/// cx, cy, top em pixels relativos ao centro da tela (+y para baixo); w, h em pixels;
-/// sw, sh: o tamanho da tela daquele quadro (o monitor pode mudar no meio).
+/// Lakaim: enemies.parquet, one row per detected box.
+/// cx, cy, top in pixels relative to the screen center (+y down); w, h in pixels;
+/// sw, sh: the screen size for that frame (the monitor can change midway).
 struct EnemyWriter {
     det: vision::Detector,
     boxes: Vec<vision::EnemyBox>,
@@ -297,9 +297,9 @@ impl EnemyWriter {
     }
 }
 
-/// O monitor da janela em primeiro plano, SE ela cobre o monitor inteiro (um
-/// jogo em tela cheia ou janela sem borda). Uma janela comum (o Discord, o
-/// navegador maximizado) não puxa a captura para o monitor dela.
+/// The monitor of the foreground window, IF it covers the whole monitor (a
+/// game in fullscreen or borderless window). A regular window (Discord, a
+/// maximized browser) does not pull the capture to its monitor.
 fn fullscreen_foreground_monitor() -> Option<isize> {
     use windows_sys::Win32::Foundation::RECT;
     use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONULL};
@@ -333,7 +333,7 @@ fn output_name(desc: &DXGI_OUTPUT_DESC) -> String {
     String::from_utf16_lossy(&desc.DeviceName[..n])
 }
 
-/// Uma duplicação aberta num monitor.
+/// A duplication open on one monitor.
 struct Dup {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
@@ -346,7 +346,7 @@ struct Dup {
 }
 
 impl Dup {
-    /// Abre a duplicação no monitor `want` (HMONITOR); sem ele, no principal.
+    /// Opens the duplication on monitor `want` (HMONITOR); without it, on the primary one.
     fn open(want: Option<isize>) -> Result<Dup> {
         let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.context("CreateDXGIFactory1")?;
         let mut outputs: Vec<(IDXGIAdapter1, IDXGIOutput, DXGI_OUTPUT_DESC)> = Vec::new();
@@ -367,7 +367,7 @@ impl Dup {
             .and_then(|m| outputs.iter().position(|(_, _, d)| d.Monitor.0 as isize == m))
             .or_else(|| outputs.iter().position(|(_, _, d)| d.DesktopCoordinates.left == 0 && d.DesktopCoordinates.top == 0))
             .or(if outputs.is_empty() { None } else { Some(0) })
-            .context("nenhum monitor ligado à área de trabalho")?;
+            .context("no monitor attached to the desktop")?;
         let (adapter1, output, desc) = outputs.swap_remove(pick);
         let adapter: IDXGIAdapter = adapter1.cast().context("cast IDXGIAdapter")?;
 
@@ -387,11 +387,11 @@ impl Dup {
             )
             .context("D3D11CreateDevice")?;
         }
-        let device = device.context("sem device D3D11")?;
-        let context = context.context("sem context D3D11")?;
+        let device = device.context("no D3D11 device")?;
+        let context = context.context("no D3D11 context")?;
         let output1: IDXGIOutput1 = output.cast().context("cast IDXGIOutput1")?;
         let dupl = unsafe { output1.DuplicateOutput(&device) }
-            .context("DuplicateOutput (tela cheia exclusiva, tela de UAC ou outro app capturando?)")?;
+            .context("DuplicateOutput (exclusive fullscreen, UAC screen or another app capturing?)")?;
         let dd = unsafe { dupl.GetDesc() };
         Ok(Dup {
             device,
@@ -433,7 +433,7 @@ fn capture_loop(
     ready: std::sync::mpsc::Sender<Result<Option<String>>>,
 ) -> Result<ScreenStats> {
     let mut ready = Some(ready);
-    // ---- writers parquet (antes de abrir a tela: um erro aqui é fatal) --------
+    // ---- parquet writers (before opening the screen: an error here is fatal) --
     let setup = (|| -> Result<_> {
         let mut fields = vec![
             Field::new("ts_qpc", DataType::Int64, false),
@@ -443,7 +443,7 @@ fn capture_loop(
         for i in 0..GRID * GRID {
             fields.push(Field::new(format!("c{i}"), DataType::Float32, false));
         }
-        // centroide da mudança visual (posição do alvo em ROI normalizada)
+        // centroid of the visual change (target position in normalized ROI)
         fields.push(Field::new("cx", DataType::Float32, false));
         fields.push(Field::new("cy", DataType::Float32, false));
         fields.push(Field::new("cw", DataType::Float32, false));
@@ -513,7 +513,7 @@ fn capture_loop(
         Ok(())
     };
 
-    // Só para testar a reabertura sem um jogo: derruba a duplicação a cada N s.
+    // Only for testing the reopen without a game: drops the duplication every N s.
     let drop_every = std::env::var("LAKAIM_SCREEN_DROP_EVERY_S")
         .ok()
         .and_then(|s| s.parse::<f64>().ok())
@@ -531,7 +531,7 @@ fn capture_loop(
 
     // ---- loop ---------------------------------------------------------------
     while !stop.load(Ordering::Relaxed) {
-        // (re)abre a duplicação
+        // (re)open the duplication
         if dup.is_none() {
             if Instant::now() < retry_at {
                 std::thread::sleep(Duration::from_millis(20));
@@ -542,7 +542,7 @@ fn capture_loop(
                     if ready.is_none() {
                         health.reopens += 1;
                         live.reopens.store(health.reopens, Ordering::Relaxed);
-                        eprintln!("[screen] captura reaberta em {} ({}x{})", d.name, d.width, d.height);
+                        eprintln!("[screen] capture reopened on {} ({}x{})", d.name, d.width, d.height);
                     }
                     if let Some(r) = ready.take() {
                         let _ = r.send(Ok(None));
@@ -555,7 +555,7 @@ fn capture_loop(
                         health.outputs.push(tag);
                     }
                     (width, height) = (d.width, d.height);
-                    have_prev = false; // outra tela: o delta do quadro anterior não vale
+                    have_prev = false; // different screen: the previous frame's delta is not valid
                     live.capturing.store(true, Ordering::Relaxed);
                     opened_at = Instant::now();
                     dup = Some(d);
@@ -564,8 +564,8 @@ fn capture_loop(
                     health.open_failures += 1;
                     let msg = format!("{e:#}");
                     if let Some(r) = ready.take() {
-                        // não é fatal: o mouse grava e a tela segue tentando
-                        let _ = r.send(Ok(Some(format!("captura de tela indisponível por enquanto: {msg}"))));
+                        // not fatal: the mouse keeps recording and the screen keeps retrying
+                        let _ = r.send(Ok(Some(format!("screen capture unavailable for now: {msg}"))));
                     }
                     health.error(&live, msg);
                     retry_at = Instant::now() + RETRY;
@@ -574,17 +574,17 @@ fn capture_loop(
             }
         }
 
-        // segue o jogo: se a janela em tela cheia em primeiro plano está noutro monitor, troca
+        // follow the game: if the foreground fullscreen window is on another monitor, switch
         if followed_at.elapsed() >= FOLLOW_EVERY {
             followed_at = Instant::now();
             let cur = dup.as_ref().map(|d| d.monitor);
             if let Some(m) = fullscreen_foreground_monitor() {
-                // `want` já é m: a abertura caiu noutro monitor (m não é uma saída
-                // DXGI); insistir trocaria de monitor a cada segundo
+                // `want` is already m: the open landed on another monitor (m is not a
+                // DXGI output); insisting would switch monitors every second
                 if Some(m) != cur && Some(m) != want {
                     want = Some(m);
                     health.monitor_switches += 1;
-                    eprintln!("[screen] o jogo está noutro monitor: trocando a captura");
+                    eprintln!("[screen] the game is on another monitor: switching the capture");
                     dup = None;
                     lost_at = Some(Instant::now());
                     live.capturing.store(false, Ordering::Relaxed);
@@ -595,7 +595,7 @@ fn capture_loop(
         if let Some(every) = drop_every {
             if opened_at.elapsed() >= every {
                 health.access_lost += 1;
-                eprintln!("[screen] LAKAIM_SCREEN_DROP_EVERY_S: simulando ACCESS_LOST");
+                eprintln!("[screen] LAKAIM_SCREEN_DROP_EVERY_S: simulating ACCESS_LOST");
                 dup = None;
                 lost_at = Some(Instant::now());
                 live.capturing.store(false, Ordering::Relaxed);
@@ -612,7 +612,7 @@ fn capture_loop(
             Err(e) => {
                 if e.code() == DXGI_ERROR_ACCESS_LOST {
                     health.access_lost += 1;
-                    eprintln!("[screen] o Windows derrubou a duplicação (troca de modo de tela); reabrindo");
+                    eprintln!("[screen] Windows dropped the duplication (display mode change); reopening");
                 } else {
                     health.error(&live, format!("AcquireNextFrame: {e}"));
                     retry_at = Instant::now() + RETRY;
@@ -625,7 +625,7 @@ fn capture_loop(
             Ok(()) => {}
         }
 
-        // frames sem update de imagem (só cursor) têm LastPresentTime == 0
+        // frames without an image update (cursor only) have LastPresentTime == 0
         if info.LastPresentTime == 0 {
             unsafe { d.dupl.ReleaseFrame().ok() };
             continue;
@@ -634,7 +634,7 @@ fn capture_loop(
         let census = enemy_w.is_some() && total % CENSUS_EVERY == 0;
 
         let ok = (|| -> Result<()> {
-            let res = resource.as_ref().context("sem resource")?;
+            let res = resource.as_ref().context("no resource")?;
             let tex: ID3D11Texture2D = res.cast()?;
             if d.staging.is_none() {
                 let mut desc = D3D11_TEXTURE2D_DESC::default();
@@ -654,7 +654,7 @@ fn capture_loop(
             let (pitch, w, h) = (mapped.RowPitch as usize, d.width as usize, d.height as usize);
             sample_fine(mapped.pData as *const u8, pitch, w, h, &mut fine_cur);
             if let Some(ew) = enemy_w.as_mut() {
-                // o quadro mapeado tem RowPitch * height bytes válidos
+                // the mapped frame has RowPitch * height valid bytes
                 unsafe {
                     let (det, boxes) = (&mut ew.det, &mut ew.boxes);
                     det.detect_raw(mapped.pData as *const u8, pitch, w, h, boxes);
@@ -669,7 +669,7 @@ fn capture_loop(
         })();
         unsafe { d.dupl.ReleaseFrame().ok() };
         if let Err(e) = ok {
-            health.error(&live, format!("lendo o quadro: {e:#}"));
+            health.error(&live, format!("reading the frame: {e:#}"));
             dup = None;
             lost_at = Some(Instant::now());
             retry_at = Instant::now() + RETRY;

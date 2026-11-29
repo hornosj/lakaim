@@ -1,5 +1,5 @@
-//! Utilitários de runtime compartilhados entre o CLI e a UI:
-//! localizar o Python do sidecar, rodar a análise, achar/copiar CSVs do KovaaK's.
+//! Runtime utilities shared between the CLI and the UI:
+//! locate the sidecar's Python, run the analysis, find/copy KovaaK's CSVs.
 
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ pub fn kovaaks_stats_dir(explicit: Option<PathBuf>) -> Option<PathBuf> {
     .find(|p| p.exists())
 }
 
-/// Copia CSVs modificados desde `since` (margem de 5s) para a sessão.
+/// Copies CSVs modified since `since` (with a 5s margin) into the session.
 pub fn copy_new_csvs(stats_dir: &Path, session_dir: &Path, since: SystemTime) -> Result<usize> {
     let cutoff = since.checked_sub(Duration::from_secs(5)).unwrap_or(since);
     let mut n = 0;
@@ -35,14 +35,14 @@ pub fn copy_new_csvs(stats_dir: &Path, session_dir: &Path, since: SystemTime) ->
             && p.metadata()?.modified()? >= cutoff
         {
             let dest = session_dir.join(p.file_name().unwrap());
-            std::fs::copy(&p, &dest).with_context(|| format!("copiando {}", p.display()))?;
+            std::fs::copy(&p, &dest).with_context(|| format!("copying {}", p.display()))?;
             n += 1;
         }
     }
     Ok(n)
 }
 
-/// Localiza o python do sidecar: explícito > AIMSCOPE_PYTHON > venv do repo > "python".
+/// Locates the sidecar's python: explicit > AIMSCOPE_PYTHON > repo venv > "python".
 pub fn find_python(explicit: Option<PathBuf>) -> PathBuf {
     if let Some(p) = explicit {
         return p;
@@ -67,8 +67,8 @@ pub fn find_python(explicit: Option<PathBuf>) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("python"))
 }
 
-/// Roda o sidecar. `quiet`: captura a saída (para UI, sem janela de console);
-/// caso contrário herda o stdio (CLI).
+/// Runs the sidecar. `quiet`: captures the output (for the UI, no console window);
+/// otherwise inherits stdio (CLI).
 pub fn run_sidecar(python: &Path, session_dir: &Path, quiet: bool) -> Result<String> {
     let mut cmd = std::process::Command::new(python);
     cmd.arg("-m").arg("aimscope_sidecar").arg(session_dir);
@@ -78,46 +78,46 @@ pub fn run_sidecar(python: &Path, session_dir: &Path, quiet: bool) -> Result<Str
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         }
-        let out = cmd.output().with_context(|| format!("executando {}", python.display()))?;
+        let out = cmd.output().with_context(|| format!("running {}", python.display()))?;
         let text = format!(
             "{}{}",
             String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)
         );
         if !out.status.success() {
-            bail!("sidecar falhou:\n{text}");
+            bail!("sidecar failed:\n{text}");
         }
         Ok(text)
     } else {
-        let status = cmd.status().with_context(|| format!("executando {}", python.display()))?;
+        let status = cmd.status().with_context(|| format!("running {}", python.display()))?;
         if !status.success() {
-            bail!("sidecar Python terminou com erro ({status})");
+            bail!("Python sidecar exited with an error ({status})");
         }
         Ok(String::new())
     }
 }
 
-/// Roda o agente Embabel de narrativa (fat-jar Maven do coach). Exige o jar
-/// buildado (`mvn package` em coach/) e Java 21; LLM via NVIDIA_APIKEY (NVIDIA
-/// build) — sem chave o agente degrada pro fallback determinístico e ainda
-/// entrega.
+/// Runs the Embabel narrative agent (the coach's Maven fat-jar). Requires the
+/// built jar (`mvn package` in coach/) and Java 21; LLM via NVIDIA_APIKEY (NVIDIA
+/// build) — without a key the agent degrades to the deterministic fallback and
+/// still delivers.
 pub fn run_narrate() -> Result<String> {
     run_agent_jar(&[])
 }
 
-/// Interpreta o objetivo em linguagem natural (agente "objective" do fat-jar).
-/// A UI grava o texto em profile.json antes; o agente escreve objective.json
-/// e atualiza o próprio profile.json (modo/foco/jogo).
+/// Interprets the natural-language goal (the fat-jar's "objective" agent).
+/// The UI writes the text to profile.json first; the agent writes objective.json
+/// and updates profile.json itself (mode/focus/game).
 pub fn run_objective() -> Result<String> {
     run_agent_jar(&["objective"])
 }
 
 fn run_agent_jar(args: &[&str]) -> Result<String> {
-    let coach = find_coach_dir().context("coach/ não encontrado")?;
+    let coach = find_coach_dir().context("coach/ not found")?;
     let jar = coach.join("target").join("aimscope-coach.jar");
     if !jar.exists() {
         bail!(
-            "aimscope-coach.jar não encontrado — rode `mvn -q -DskipTests package` em {}",
+            "aimscope-coach.jar not found — run `mvn -q -DskipTests package` in {}",
             coach.display()
         );
     }
@@ -128,21 +128,21 @@ fn run_agent_jar(args: &[&str]) -> Result<String> {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    let out = cmd.output().context("executando java (JDK 21 instalado?)")?;
+    let out = cmd.output().context("running java (is JDK 21 installed?)")?;
     let text = format!(
         "{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
     if !out.status.success() {
-        bail!("agente de narrativa falhou:\n{text}");
+        bail!("narrative agent failed:\n{text}");
     }
     Ok(text)
 }
 
-/// Reset do coach: apaga as sessões gravadas, o user.db e as saídas do coach.
-/// Zera o estado APRENDIDO, não as preferências: config.json, profile/objetivo
-/// e o cache da API do KovaaK's ficam intactos.
+/// Coach reset: deletes the recorded sessions, user.db and the coach's outputs.
+/// Clears the LEARNED state, not the preferences: config.json, profile/goal
+/// and the KovaaK's API cache stay intact.
 pub fn reset_coach_data() -> Result<()> {
     let base = dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -150,21 +150,21 @@ pub fn reset_coach_data() -> Result<()> {
     let sessions = default_base_dir();
     if sessions.exists() {
         std::fs::remove_dir_all(&sessions)
-            .with_context(|| format!("apagando {}", sessions.display()))?;
+            .with_context(|| format!("deleting {}", sessions.display()))?;
     }
     std::fs::create_dir_all(&sessions)?;
     let db = base.join("user.db");
     if db.exists() {
-        std::fs::remove_file(&db).with_context(|| format!("apagando {}", db.display()))?;
+        std::fs::remove_file(&db).with_context(|| format!("deleting {}", db.display()))?;
     }
     let out = coach_out_dir();
     if out.exists() {
-        std::fs::remove_dir_all(&out).with_context(|| format!("apagando {}", out.display()))?;
+        std::fs::remove_dir_all(&out).with_context(|| format!("deleting {}", out.display()))?;
     }
     Ok(())
 }
 
-/// Abre um arquivo com o app padrão do Windows (ex.: report.html no navegador).
+/// Opens a file with the default Windows app (e.g. report.html in the browser).
 pub fn open_path(path: &Path) -> Result<()> {
     std::process::Command::new("cmd")
         .args(["/C", "start", ""])
@@ -173,7 +173,7 @@ pub fn open_path(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Localiza o diretório coach/ (deps.edn) subindo a partir do exe e do cwd.
+/// Locates the coach/ directory (deps.edn) walking up from the exe and the cwd.
 pub fn find_coach_dir() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
@@ -189,7 +189,7 @@ pub fn find_coach_dir() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.join("deps.edn").exists())
 }
 
-/// Saída do coach (diagnosis.json / plan.json / outcome.json).
+/// The coach's output (diagnosis.json / plan.json / outcome.json).
 pub fn coach_out_dir() -> PathBuf {
     dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -197,13 +197,13 @@ pub fn coach_out_dir() -> PathBuf {
         .join("coach")
 }
 
-/// Roda o coach Clojure (`clojure -M:run <cmd> --sessions <dir>`), silencioso.
-/// Best-effort por design: sem Clojure instalado, o produto base segue vivo
-/// (ADR 0002: o coach é opcional em runtime).
+/// Runs the Clojure coach (`clojure -M:run <cmd> --sessions <dir>`), silently.
+/// Best-effort by design: without Clojure installed, the base product keeps working
+/// (ADR 0002: the coach is optional at runtime).
 pub fn run_coach(command: &str, sessions: &Path) -> Result<String> {
     let coach = find_coach_dir()
-        .context("diretório coach/ não encontrado (rode a UI a partir do repo)")?;
-    // via cmd: o `clojure` do scoop é um shim; cmd resolve PATH normalmente
+        .context("coach/ directory not found (run the UI from the repo)")?;
+    // via cmd: scoop's `clojure` is a shim; cmd resolves PATH normally
     let mut cmd = std::process::Command::new("cmd");
     cmd.args(["/C", "clojure", "-M:run", command, "--sessions"])
         .arg(sessions)
@@ -213,14 +213,14 @@ pub fn run_coach(command: &str, sessions: &Path) -> Result<String> {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    let out = cmd.output().context("executando clojure (instalado?)")?;
+    let out = cmd.output().context("running clojure (is it installed?)")?;
     let text = format!(
         "{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
     if !out.status.success() {
-        bail!("coach falhou:\n{text}");
+        bail!("coach failed:\n{text}");
     }
     Ok(text)
 }

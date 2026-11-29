@@ -1,11 +1,11 @@
 <#
-Testes e build do gravador sem linker MSVC neste PC: tudo roda no Docker.
+Recorder tests and build without an MSVC linker on this PC: everything runs in Docker.
 
-  .\docker-test.ps1            testes do crate `vision` (Linux, release)
-  .\docker-test.ps1 -Exe       o .exe do Windows por compilação cruzada (MinGW),
-                               em recorder\target-win\lakaim-recorder.exe
+  .\docker-test.ps1            tests for the `vision` crate (Linux, release)
+  .\docker-test.ps1 -Exe       the Windows .exe via cross-compilation (MinGW),
+                               at recorder\target-win\lakaim-recorder.exe
 
-Caches em volumes Docker (registry e target) para não recompilar tudo.
+Caches live in Docker volumes (registry and target) so nothing is rebuilt from scratch.
 #>
 param([switch] $Exe)
 $ErrorActionPreference = "Continue"

@@ -1,16 +1,16 @@
-//! lakaim-recorder: o gravador do Lakaim como serviço local.
+//! lakaim-recorder: the Lakaim recorder as a local service.
 //!
-//! O site (lakaim.fly.dev) conversa com ele em http://127.0.0.1:47800:
+//! The website (lakaim.fly.dev) talks to it at http://127.0.0.1:47800:
 //!
-//!   GET  /status                        gravando? há quanto tempo? quantos eventos?
+//!   GET  /status                        recording? for how long? how many events?
 //!   POST /record/start  {game, dpi, sens, sens_scale, enemy_color, fov_h, notes}
-//!   POST /record/stop                   para e devolve as estatísticas
-//!   GET  /sessions                      gravações, da mais nova para a mais velha
-//!   GET  /sessions/<nome>/<arquivo>     um arquivo da gravação (lista fechada)
+//!   POST /record/stop                   stops and returns the statistics
+//!   GET  /sessions                      recordings, newest first
+//!   GET  /sessions/<name>/<file>        one file of a recording (fixed allowlist)
 //!
-//! Só origens do Lakaim são aceitas (LAKAIM_ORIGINS acrescenta outras). Um
-//! site HTTPS chamando 127.0.0.1 passa pelo preflight de "rede privada" do
-//! Chrome: respondemos Access-Control-Allow-Private-Network: true.
+//! Only Lakaim origins are accepted (LAKAIM_ORIGINS adds more). An HTTPS
+//! site calling 127.0.0.1 goes through Chrome's "private network" preflight:
+//! we answer Access-Control-Allow-Private-Network: true.
 
 use anyhow::{Context, Result};
 use capture::recorder::{self, RecordParams, Recording};
@@ -74,11 +74,11 @@ fn origins() -> Vec<String> {
 }
 
 fn header(name: &str, value: &str) -> Header {
-    Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("cabeçalho ASCII")
+    Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("ASCII header")
 }
 
-/// Origem da requisição. None = sem Origin (curl, o próprio PC): aceita.
-/// Some(Err) = origem que não é do Lakaim: recusa.
+/// The request's origin. None = no Origin header (curl, this PC itself): accepted.
+/// Some(Err) = an origin that is not Lakaim's: refused.
 fn origin_of(req: &Request, allowed: &[String]) -> Option<Result<String, String>> {
     let o = req.headers().iter().find(|h| h.field.equiv("Origin"))?.value.as_str().to_string();
     Some(if allowed.iter().any(|a| a == &o) { Ok(o) } else { Err(o) })
@@ -100,7 +100,7 @@ fn json_resp(status: u16, v: &Value, origin: &Option<String>) -> Response<std::i
 }
 
 fn safe_session(base: &Path, name: &str) -> Option<PathBuf> {
-    // só o nome de uma pasta de sessão: letras, números, _ e -
+    // only the name of a session folder: letters, digits, _ and -
     if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
         return None;
     }
@@ -133,7 +133,7 @@ fn start(body: StartBody, base: &Path) -> Result<Live> {
     let enemies = match body.enemy_color.as_deref() {
         None | Some("") if game == "valorant" => Some(vision::EnemyColor::Red),
         None | Some("") | Some("none") => None,
-        Some(c) => Some(vision::EnemyColor::parse(c).with_context(|| format!("cor desconhecida: {c}"))?),
+        Some(c) => Some(vision::EnemyColor::parse(c).with_context(|| format!("unknown color: {c}"))?),
     };
     let params = RecordParams {
         dpi: body.dpi,
@@ -155,17 +155,17 @@ fn main() -> Result<()> {
     let base = base_dir();
     std::fs::create_dir_all(&base)?;
     let allowed = origins();
-    let server = Server::http(ADDR).map_err(|e| anyhow::anyhow!("não consegui abrir {ADDR}: {e}"))?;
-    println!("lakaim-recorder {} ouvindo em http://{ADDR}", env!("CARGO_PKG_VERSION"));
-    println!("gravações em {}", base.display());
-    println!("origens aceitas: {}", allowed.join(", "));
+    let server = Server::http(ADDR).map_err(|e| anyhow::anyhow!("could not open {ADDR}: {e}"))?;
+    println!("lakaim-recorder {} listening on http://{ADDR}", env!("CARGO_PKG_VERSION"));
+    println!("recordings in {}", base.display());
+    println!("allowed origins: {}", allowed.join(", "));
 
     let mut live: Option<Live> = None;
     for mut req in server.incoming_requests() {
         let origin = match origin_of(&req, &allowed) {
             Some(Err(o)) => {
-                eprintln!("[recusado] origem {o}");
-                let _ = req.respond(Response::from_string("origem não permitida").with_status_code(403));
+                eprintln!("[refused] origin {o}");
+                let _ = req.respond(Response::from_string("origin not allowed").with_status_code(403));
                 continue;
             }
             Some(Ok(o)) => Some(o),
@@ -176,7 +176,7 @@ fn main() -> Result<()> {
         let path = url.split('?').next().unwrap_or("").trim_end_matches('/').to_string();
 
         if method == Method::Options {
-            // preflight do CORS e da "rede privada" (site HTTPS -> 127.0.0.1)
+            // CORS and "private network" preflight (HTTPS site -> 127.0.0.1)
             let mut r = cors(Response::from_data(Vec::new()).with_status_code(204), &origin);
             r.add_header(header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"));
             r.add_header(header("Access-Control-Allow-Headers", "content-type"));
@@ -222,7 +222,7 @@ fn main() -> Result<()> {
                     None => json!({
                         "version": env!("CARGO_PKG_VERSION"),
                         "recording": false,
-                        // o site avisa ANTES de gravar se o Valorant está em tela cheia exclusiva
+                        // the website warns BEFORE recording if Valorant is in exclusive fullscreen
                         "valorant_window_mode": session::valorant_window_mode().map(|(m, _)| m),
                     }),
                 };
@@ -230,7 +230,7 @@ fn main() -> Result<()> {
             }
             (Method::Post, "/record/start") => {
                 if live.is_some() {
-                    json_resp(409, &json!({"error": "já está gravando"}), &origin)
+                    json_resp(409, &json!({"error": "already recording"}), &origin)
                 } else {
                     let mut raw = String::new();
                     let _ = req.as_reader().take(MAX_BODY as u64).read_to_string(&mut raw);
@@ -240,7 +240,7 @@ fn main() -> Result<()> {
                         match serde_json::from_str(&raw) {
                             Ok(b) => b,
                             Err(e) => {
-                                let _ = req.respond(json_resp(400, &json!({"error": format!("JSON inválido: {e}")}), &origin));
+                                let _ = req.respond(json_resp(400, &json!({"error": format!("invalid JSON: {e}")}), &origin));
                                 continue;
                             }
                         }
@@ -252,7 +252,7 @@ fn main() -> Result<()> {
                                 "session": l.rec.dir.file_name().and_then(|n| n.to_str()),
                                 "screen_warning": l.rec.screen_warning,
                             });
-                            println!("[gravando] {}", l.rec.dir.display());
+                            println!("[recording] {}", l.rec.dir.display());
                             live = Some(l);
                             json_resp(200, &v, &origin)
                         }
@@ -261,12 +261,12 @@ fn main() -> Result<()> {
                 }
             }
             (Method::Post, "/record/stop") => match live.take() {
-                None => json_resp(409, &json!({"error": "não está gravando"}), &origin),
+                None => json_resp(409, &json!({"error": "not recording"}), &origin),
                 Some(l) => {
                     let name = l.rec.dir.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
                     match l.rec.finish(None) {
                         Ok((stats, screen, _)) => {
-                            println!("[salvo] {name}");
+                            println!("[saved] {name}");
                             json_resp(200, &json!({"session": name, "mouse": stats, "screen": screen}), &origin)
                         }
                         Err(e) => json_resp(500, &json!({"error": format!("{e:#}")}), &origin),
@@ -286,14 +286,14 @@ fn main() -> Result<()> {
                                 Response::from_data(bytes).with_header(header("Content-Type", "application/octet-stream")),
                                 &origin,
                             ),
-                            Err(_) => json_resp(404, &json!({"error": "arquivo não existe nesta gravação"}), &origin),
+                            Err(_) => json_resp(404, &json!({"error": "file does not exist in this recording"}), &origin),
                         },
-                        None => json_resp(404, &json!({"error": "gravação não existe"}), &origin),
+                        None => json_resp(404, &json!({"error": "recording does not exist"}), &origin),
                     },
-                    _ => json_resp(404, &json!({"error": "caminho desconhecido"}), &origin),
+                    _ => json_resp(404, &json!({"error": "unknown path"}), &origin),
                 }
             }
-            _ => json_resp(404, &json!({"error": "caminho desconhecido"}), &origin),
+            _ => json_resp(404, &json!({"error": "unknown path"}), &origin),
         };
         let _ = req.respond(resp);
     }

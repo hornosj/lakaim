@@ -1,91 +1,97 @@
-# Pacote do KovaaK's no trainer
+# KovaaK's pack in the trainer
 
-Status: **publicado** em 24/11/2026 (commit `7f5b4e6`), no Sprite `lakaim-joao` e na Machine
-`lakaim.fly.dev`; conferido no navegador local e por HTTP no site público.
+Status: **deployed** on 2026-11-24 (commit `7f5b4e6`), to the Sprite `lakaim-joao` and the Machine
+`lakaim.fly.dev`; checked in the local browser and over HTTP on the public site.
 
-O dono trouxe o pacote "KVK Settings 2025" (um `.zip` de settings do KovaaK's) e
-pediu os visuais, as miras e os sons dele no Lakaim.
+The owner brought the "KVK Settings 2025" pack (a `.zip` of KovaaK's settings)
+and asked for its visuals, crosshairs and sounds in Lakaim.
 
-## O que foi para o site
+## What went into the site
 
-| Peça | Onde | Quantos |
+| Piece | Where | How many |
 |---|---|---|
-| Sons (`.ogg` e `.wav`) | `web/public/kvk/sounds/` | 480 |
-| Miras (`.png`) | `web/public/kvk/crosshairs/` | 73 |
-| Temas, compilados | `web/public/kvk/themes.json` | 138 |
-| Listas e settings do autor | `web/public/kvk/manifest.json` | — |
+| Sounds (`.ogg` and `.wav`) | `web/public/kvk/sounds/` | 480 |
+| Crosshairs (`.png`) | `web/public/kvk/crosshairs/` | 73 |
+| Themes, compiled | `web/public/kvk/themes.json` | 138 |
+| Lists and the author's settings | `web/public/kvk/manifest.json` | — |
 
-São ~11 MB, servidos em `/kvk` (o `server.py` monta a pasta quando ela existe
-no `dist`). Eles só baixam sob demanda:
-- o manifesto e os temas, quando a aba abre;
-- cada mira e cada som, quando é escolhido;
-- o som da sessão, decodificado no clique que trava o mouse, durante a contagem.
+It's ~11 MB, served at `/kvk` (`server.py` mounts the folder when it exists in
+`dist`). They're only downloaded on demand:
+- the manifest and the themes, when the tab opens;
+- each crosshair and each sound, when it's chosen;
+- the session sound, decoded on the click that locks the mouse, during the
+  countdown.
 
-**Decisão do dono: embutir tudo no site.** A alternativa era importar o `.zip`
-no navegador de cada um. O pacote tem sons tirados de jogos (Quake 3, Overwatch,
-CS), vozes de anime e miras com personagens, e o risco de publicar isso num site
-público foi apresentado antes da escolha.
+**Owner's decision: embed everything in the site.** The alternative was
+importing the `.zip` in each person's browser. The pack has sounds ripped from
+games (Quake 3, Overwatch, CS), anime voices and crosshairs with characters,
+and the risk of publishing that on a public site was laid out before the
+choice.
 
-### Como regenerar
+### How to regenerate
 
 ```powershell
-# extraia o .zip numa pasta e:
+# extract the .zip into a folder and:
 cd web
-node scripts/kvk-pack.mjs "<pasta extraída>" public/kvk "KVK Settings 2025"
+node scripts/kvk-pack.mjs "<extracted folder>" public/kvk "KVK Settings 2025"
 ```
 
-**O que o script faz:**
-- lê só dados e não executa nada do pacote;
-- aceita JSON em UTF-8 ou UTF-16;
-- converte os tints do Unreal (lineares) para sRGB;
-- descarta os `.sfk` (cache de editor de áudio) e o `mycrosshair.png~`;
-- tira as settings do autor do `PrimaryUserSettings.json`.
+**What the script does:**
+- only reads data and executes nothing from the pack;
+- accepts JSON in UTF-8 or UTF-16;
+- converts Unreal's (linear) tints to sRGB;
+- drops the `.sfk` files (audio editor cache) and `mycrosshair.png~`;
+- pulls the author's settings from `PrimaryUserSettings.json`.
 
-O pacote também traz `UI.json`, `Palette.ini` e `New Aimlab Themes.zip`. Eles
-são do HUD do KovaaK's e do Aim Lab e não se aplicam ao Lakaim.
+The pack also includes `UI.json`, `Palette.ini` and `New Aimlab Themes.zip`.
+Those are for the KovaaK's and Aim Lab HUDs and don't apply to Lakaim.
 
-## Como o Lakaim usa
+## How Lakaim uses it
 
-**Aba "KovaaK's"** (`web/src/screens/KvkPanel.tsx`):
-- **"Aplicar as settings do pacote":**
-  - aplica o tema `clover-alternate`, o abate `saya_kick_deeper`, o spawn
-    `Bell5` e desliga o som de erro (o volume de erro do autor é 0);
-  - a sens e o FOV do autor (42 cm/360, 800 DPI, FOV 103) só entram com uma
-    caixa marcada à parte, porque o Lakaim mede o braço do jogador.
-- **Tema:** 138 temas com busca. Cada um aparece como uma amostra da parede, do
-  chão e da cor do alvo.
-- **Mira:** a grade das 73 miras e a escala (0,25× a 3×). A mira desenha no
-  tamanho nativo em pixels de tela, centrada, como no KovaaK's. As 8 imagens de
-  1920×1080 são overlays de tela inteira.
-- **Sons:** quatro tipos (abate, spawn, erro e tique) e uma lista dos 480 com
-  busca. O clique toca o som e o atribui ao tipo selecionado.
+**"KovaaK's" tab** (`web/src/screens/KvkPanel.tsx`):
+- **"Apply the pack's settings":**
+  - applies the `clover-alternate` theme, the `saya_kick_deeper` kill sound,
+    the `Bell5` spawn sound and turns off the miss sound (the author's miss
+    volume is 0);
+  - the author's sens and FOV (42 cm/360, 800 DPI, FOV 103) only come in with
+    a separate checkbox ticked, because Lakaim measures the player's own arm.
+- **Theme:** 138 themes with search. Each one shows as a swatch of the wall,
+  the floor and the target color.
+- **Crosshair:** the grid of 73 crosshairs and the scale (0.25× to 3×). The
+  crosshair is drawn at its native size in screen pixels, centered, as in
+  KovaaK's. The 8 images at 1920×1080 are full-screen overlays.
+- **Sounds:** four kinds (kill, spawn, miss and tick) and a list of all 480
+  with search. Clicking plays the sound and assigns it to the selected kind.
 
-**Do tema do KovaaK's para a aparência do Lakaim** (`trainer/kvk.ts`, `themeAppearance`):
-- **Superfícies:** o KovaaK's tinge materiais com textura. Sem as texturas, cada
-  material vira uma cor-base aproximada (mármore, tijolo, madeira, concreto,
-  grade…) multiplicada pelo tint e com um pouco de luz (`fullBright`).
-  Materiais em placas ganham as linhas da grade.
-- **Sala:** a parede da frente, o chão, o teto e as laterais têm cores sólidas
-  (`floorColor`, `ceilColor`, `sideColor`, opcionais na `Appearance`).
-- **Alvo:** a cor do corpo do inimigo. Com a mira em cima, a cor muda só se o
-  tema muda a cor ao olhar (`changeEnemyColorOnLookAt`) ou ao acertar.
+**From the KovaaK's theme to Lakaim's look** (`trainer/kvk.ts`, `themeAppearance`):
+- **Surfaces:** KovaaK's tints textured materials. Without the textures, each
+  material becomes an approximate base color (marble, brick, wood, concrete,
+  grate…) multiplied by the tint and with a bit of light (`fullBright`).
+  Tiled materials get the grid lines.
+- **Room:** the front wall, the floor, the ceiling and the sides have solid
+  colors (`floorColor`, `ceilColor`, `sideColor`, optional in `Appearance`).
+- **Target:** the enemy's body color. With the crosshair on it, the color only
+  changes if the theme changes color on look-at (`changeEnemyColorOnLookAt`)
+  or on hit.
 
-**Sons** (`trainer/sound.ts`):
-- Um som do pacote é `kvk:<arquivo>` em `kill`, `spawn`, `missSound` e
-  `tickSound`, e os padrões antigos continuam valendo.
-- Se o som ainda não decodificou, ou se o navegador não toca Ogg, o abate cai
-  no clique sintetizado: nunca há abate mudo.
-- O spawn toca quando aparece um alvo com id novo (`engine.ts`).
+**Sounds** (`trainer/sound.ts`):
+- A pack sound is `kvk:<file>` in `kill`, `spawn`, `missSound` and
+  `tickSound`, and the old defaults still work.
+- If the sound hasn't decoded yet, or the browser can't play Ogg, the kill
+  falls back to the synthesized click: there's never a silent kill.
+- The spawn sound plays when a target with a new id appears (`engine.ts`).
 
-## Verificado
+## Verified
 
-- **No navegador**, num servidor local na porta 8010:
-  - os 480 sons decodificam (`decodeAudioData`, inclusive os `.wav` e os nomes
-    com espaço) e as 73 miras carregam;
-  - o botão de aplicar salvou o tema, os sons e a mira no `localStorage`;
-  - a tela da sessão (antes de travar o mouse) mostra a sala do
-    `clover-alternate` e a mira `PopDot`;
-  - nenhum erro no console.
-- `npm run typecheck`, `npm run build` e os 146 testes do backend passam.
-- **Falta o teste humano:** jogar uma sessão com o mouse travado e ouvir o
-  abate e o spawn, porque o navegador automatizado não trava o mouse.
+- **In the browser**, on a local server on port 8010:
+  - all 480 sounds decode (`decodeAudioData`, including the `.wav` files and
+    names with spaces) and the 73 crosshairs load;
+  - the apply button saved the theme, the sounds and the crosshair in
+    `localStorage`;
+  - the session screen (before locking the mouse) shows the
+    `clover-alternate` room and the `PopDot` crosshair;
+  - no errors in the console.
+- `npm run typecheck`, `npm run build` and the 146 backend tests pass.
+- **Still missing the human test:** playing a session with the mouse locked
+  and hearing the kill and spawn sounds, because the automated browser
+  doesn't lock the mouse.

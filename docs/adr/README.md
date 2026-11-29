@@ -1,24 +1,25 @@
-# Decisões de arquitetura (ADRs)
+# Architecture decisions (ADRs)
 
-Cada ADR registra uma decisão: o contexto, o que foi decidido, por que e o que
-isso custa. Um ADR não se edita para mudar de ideia. Escreve-se outro que o
-substitui e marca-se o antigo como "substituído por NNNN". O formato vem do
-[aimscope](https://github.com/hornosj/aimscope/tree/main/docs/adr), de quem o
-Lakaim é a evolução.
+Each ADR records one decision: the context, what was decided, why, and what it
+costs. An ADR is not edited to change one's mind. Instead, a new one is written
+to supersede it, and the old one is marked "superseded by NNNN". The format
+comes from [aimscope](https://github.com/hornosj/aimscope/tree/main/docs/adr),
+which Lakaim evolved from.
 
-| # | Decisão | Status |
+| # | Decision | Status |
 |---|---|---|
-| [0001](0001-agente-no-sprite-machine-so-repassa.md) | O agente mora num Sprite; a Machine pública só serve o site e repassa | aceito |
-| [0002](0002-coach-laco-de-ferramentas-proprio.md) | O coach é um laço de ferramentas próprio, e todo número vem de uma ferramenta | aceito |
-| [0003](0003-medir-o-mecanismo-contra-o-alvo-real.md) | Medir o mecanismo do movimento contra o alvo real, no navegador | aceito |
-| [0004](0004-partidas-gravadas-no-pc-comandadas-pelo-site.md) | Partidas de Valorant gravadas no PC, comandadas pelo site | aceito; falta calibrar com uma partida real |
-| [0005](0005-cenarios-como-especificacao-parametrica.md) | Todo cenário é uma especificação paramétrica que o mesmo motor roda | aceito |
-| [0006](0006-um-coach-por-jogador-num-sprite-so.md) | Um coach por jogador: código pessoal e pastas separadas num Sprite só | aceito |
-| [0007](0007-regua-provisoria-e-gamificacao-derivada.md) | Régua provisória dos benches, Score único e gamificação derivada das sessões | aceito; régua provisória |
-| [0008](0008-sala-tela-cheia-e-duas-teclas-por-acao.md) | Sala em volta dos alvos, tela cheia no clique que abre e duas teclas por ação | aceito; falta teste humano |
-| [0009](0009-linguagem-destilada-no-prompt-conhecimento-por-ferramenta.md) | A linguagem do coach é destilada no prompt; o conhecimento de mapas vem por ferramenta | aceito; com evals |
-| [0010](0010-nomes-do-kovaaks-e-modelos.md) | Nomes do KovaaK's no catálogo, Sonnet 5.5 no coach (análise e geração) e mapas das playlists como conhecimento | aceito |
-| [0011](0011-mapas-do-kovaaks-jogaveis-por-aproximacao.md) | Os mapas do KovaaK's rodam no site por aproximação, e o coach cria variações como receita | aceito |
-| [0012](0012-cache-movel-e-saidas-enxutas-no-coach.md) | Cache móvel no laço do coach, histórico do chat em janela estável e saídas de ferramenta enxutas | aceito; não publicado |
+| [0001](0001-agent-on-sprite-machine-only-forwards.md) | The agent lives on a Sprite; the public Machine only serves the site and forwards | accepted |
+| [0002](0002-coach-own-tool-loop.md) | The coach is its own tool loop, and every number comes from a tool | accepted |
+| [0003](0003-measure-mechanism-against-real-target.md) | Measure the mechanism of movement against the real target, in the browser | accepted |
+| [0004](0004-matches-recorded-on-pc-driven-by-site.md) | Valorant matches recorded on the PC, driven by the site | accepted; still needs calibration with a real match |
+| [0005](0005-scenarios-as-parametric-spec.md) | Every scenario is a parametric spec run by the same engine | accepted |
+| [0006](0006-one-coach-per-player-one-sprite.md) | One coach per player: personal code and separate folders on a single Sprite | accepted |
+| [0007](0007-provisional-ruler-and-derived-gamification.md) | Provisional ruler from the benches, a single Score and gamification derived from sessions | accepted; provisional ruler |
+| [0008](0008-fullscreen-room-and-two-keys-per-action.md) | Room around the targets, fullscreen on the opening click and two keys per action | accepted; needs a human test |
+| [0009](0009-distilled-language-in-prompt-knowledge-via-tools.md) | The coach's language is distilled into the prompt; map knowledge comes through a tool | accepted; with evals |
+| [0010](0010-kovaaks-names-and-models.md) | KovaaK's names in the catalog, Sonnet 5.5 in the coach (analysis and generation) and playlist maps as knowledge | accepted |
+| [0011](0011-kovaaks-maps-playable-by-approximation.md) | KovaaK's maps run on the site by approximation, and the coach creates variations as recipes | accepted |
+| [0012](0012-moving-cache-and-lean-outputs-in-coach.md) | Moving cache in the coach loop, chat history in a stable window and lean tool outputs | accepted; not published |
+| [0013](0013-demo-account-without-credentials.md) | A visitor without a code enters a shared, empty demo account | accepted; not published |
 
-O estado atual do projeto e a linha do tempo estão em [../estado-atual.md](../estado-atual.md).
+The project's current state and timeline are in [../current-state.md](../current-state.md).

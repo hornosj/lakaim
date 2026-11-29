@@ -1,12 +1,12 @@
-//! Captura de mouse via Raw Input (WM_INPUT) com timestamps QPC,
-//! escrita em mouse.parquet.
+//! Mouse capture via Raw Input (WM_INPUT) with QPC timestamps,
+//! written to mouse.parquet.
 //!
-//! Arquitetura: duas threads.
-//! - Thread de captura: janela message-only + RIDEV_INPUTSINK, prioridade alta,
-//!   zero alocaÃƒÂ§ÃƒÂ£o no caminho quente; sÃƒÂ³ carimba QPC e empurra num canal.
-//! - Thread de escrita: bufferiza e grava row groups Parquet periodicamente.
+//! Architecture: two threads.
+//! - Capture thread: message-only window + RIDEV_INPUTSINK, high priority,
+//!   zero allocation on the hot path; it only stamps QPC and pushes into a channel.
+//! - Writer thread: buffers and writes Parquet row groups periodically.
 //!
-//! 100% observador externo: nenhum handle em processo de jogo, nenhum hook.
+//! 100% external observer: no handle into the game process, no hook.
 
 use anyhow::{anyhow, bail, Result};
 use serde::Serialize;
@@ -45,7 +45,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     RegisterClassW, HWND_MESSAGE, MSG, WM_INPUT, WM_QUIT, WNDCLASSW,
 };
 
-/// Flags de botÃƒÂ£o do RAWMOUSE (usButtonFlags).
+/// RAWMOUSE button flags (usButtonFlags).
 pub const LEFT_DOWN: u16 = 0x0001;
 pub const LEFT_UP: u16 = 0x0002;
 pub const RIGHT_DOWN: u16 = 0x0004;
@@ -85,7 +85,7 @@ pub fn qpc_frequency() -> i64 {
     f
 }
 
-/// Contadores atualizados pela thread de captura, para exibiÃƒÂ§ÃƒÂ£o ao vivo.
+/// Counters updated by the capture thread, for live display.
 #[derive(Default)]
 pub struct LiveCounters {
     pub events: AtomicU64,
@@ -100,7 +100,7 @@ pub struct Capture {
 }
 
 impl Capture {
-    /// Inicia a captura. Retorna quando o Raw Input jÃƒÂ¡ estÃƒÂ¡ registrado.
+    /// Starts the capture. Returns once Raw Input is registered.
     pub fn start(out_path: PathBuf) -> Result<Capture> {
         let (tx_event, rx_event) = mpsc::channel::<MouseEvent>();
         let (tx_ready, rx_ready) = mpsc::channel::<Result<u32>>();
@@ -117,7 +117,7 @@ impl Capture {
 
         let win_thread_id = rx_ready
             .recv()
-            .map_err(|_| anyhow!("thread de captura morreu antes de inicializar"))??;
+            .map_err(|_| anyhow!("capture thread died before initializing"))??;
 
         Ok(Capture {
             msg_thread,
@@ -127,23 +127,23 @@ impl Capture {
         })
     }
 
-    /// Contadores ao vivo (eventos/cliques), para UI.
+    /// Live counters (events/clicks), for the UI.
     pub fn live(&self) -> Arc<LiveCounters> {
         self.live.clone()
     }
 
-    /// Para a captura e finaliza o Parquet. Retorna estatÃƒÂ­sticas.
+    /// Stops the capture and finalizes the Parquet file. Returns statistics.
     pub fn stop(self) -> Result<CaptureStats> {
         unsafe {
             PostThreadMessageW(self.win_thread_id, WM_QUIT, 0, 0);
         }
         self.msg_thread
             .join()
-            .map_err(|_| anyhow!("panic na thread de captura"))??;
-        // Com a thread de captura encerrada, o Sender caiu e o writer drena e fecha.
+            .map_err(|_| anyhow!("panic in the capture thread"))??;
+        // With the capture thread finished, the Sender is dropped and the writer drains and closes.
         self.writer_thread
             .join()
-            .map_err(|_| anyhow!("panic na thread de escrita"))?
+            .map_err(|_| anyhow!("panic in the writer thread"))?
     }
 }
 
@@ -174,7 +174,7 @@ fn capture_thread(
         wc.lpfnWndProc = Some(wndproc);
         wc.hInstance = hinstance;
         wc.lpszClassName = class_name.as_ptr();
-        RegisterClassW(&wc); // 0 se jÃƒÂ¡ registrada neste processo: ok.
+        RegisterClassW(&wc); // 0 if already registered in this process: fine.
 
         let hwnd = CreateWindowExW(
             0,
@@ -191,24 +191,24 @@ fn capture_thread(
             std::ptr::null(),
         );
         if hwnd.is_null() {
-            let _ = ready.send(Err(anyhow!("CreateWindowExW falhou")));
-            bail!("CreateWindowExW falhou");
+            let _ = ready.send(Err(anyhow!("CreateWindowExW failed")));
+            bail!("CreateWindowExW failed");
         }
 
         let rid = RAWINPUTDEVICE {
             usUsagePage: HID_USAGE_PAGE_GENERIC,
             usUsage: HID_USAGE_GENERIC_MOUSE,
-            dwFlags: RIDEV_INPUTSINK, // recebe input mesmo em background
+            dwFlags: RIDEV_INPUTSINK, // receives input even in the background
             hwndTarget: hwnd,
         };
         if RegisterRawInputDevices(&rid, 1, size_of::<RAWINPUTDEVICE>() as u32) == 0 {
-            let _ = ready.send(Err(anyhow!("RegisterRawInputDevices falhou")));
-            bail!("RegisterRawInputDevices falhou");
+            let _ = ready.send(Err(anyhow!("RegisterRawInputDevices failed")));
+            bail!("RegisterRawInputDevices failed");
         }
 
         let _ = ready.send(Ok(GetCurrentThreadId()));
 
-        // Buffer fixo alinhado: zero alocaÃƒÂ§ÃƒÂ£o no caminho quente.
+        // Fixed aligned buffer: zero allocation on the hot path.
         #[repr(C, align(8))]
         struct RawBuf([u8; 1024]);
         let mut buf = RawBuf([0u8; 1024]);
@@ -220,7 +220,7 @@ fn capture_thread(
                 break; // WM_QUIT
             }
             if r == -1 {
-                bail!("GetMessageW retornou erro");
+                bail!("GetMessageW returned an error");
             }
             if msg.message == WM_INPUT {
                 let ts = qpc_now();
@@ -249,7 +249,7 @@ fn capture_thread(
                             live.left_clicks.fetch_add(1, Ordering::Relaxed);
                         }
                         if tx.send(ev).is_err() {
-                            break; // writer morreu
+                            break; // writer died
                         }
                     }
                 }
@@ -260,7 +260,7 @@ fn capture_thread(
     Ok(())
 }
 
-const FLUSH_EVERY: usize = 250_000; // ~4 min a 1000 Hz por row group
+const FLUSH_EVERY: usize = 250_000; // ~4 min at 1000 Hz per row group
 
 fn writer_thread(out_path: PathBuf, rx: mpsc::Receiver<MouseEvent>) -> Result<CaptureStats> {
     let schema = Arc::new(Schema::new(vec![

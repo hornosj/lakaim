@@ -1,103 +1,114 @@
 # Lakaim
 
-Coach de mira pessoal. Você treina no navegador; o Lakaim mede o **mecanismo**
-de cada movimento (reação, direção, overshoot, correções, atraso ao realinhar)
-e um agente lê esses números e o seu histórico para dizer o que treinar.
+A personal aim coach. You train in the browser; Lakaim measures the **mechanism**
+of each movement (reaction, direction, overshoot, corrections, realignment lag)
+and an agent reads those numbers and your history to tell you what to train.
 
-Evolução direta do [aimscope](https://github.com/hornosj/aimscope): as medidas
-cinemáticas (reamostragem, segmentação em bouts, SPARC, tremor) vêm do sensor
-dele. O trainer no navegador, a análise contra o alvo real, a web e o agente
-são novos, feitos para a Hacksgiving 2026 da Fly.io.
+A direct evolution of [aimscope](https://github.com/hornosj/aimscope): the
+kinematic measures (resampling, bout segmentation, SPARC, tremor) come from its
+sensor. The browser trainer, the analysis against the real target, the web app
+and the agent are new, built for Fly.io's Hacksgiving 2026.
 
-**Documentação:** [estado atual e linha do tempo](docs/estado-atual.md) ·
-[decisões de arquitetura (ADRs)](docs/adr/README.md) ·
-[gamificação](docs/design-gamificacao.md) ·
-[gerador de cenários](docs/design-gerador.md) ·
-[adaptativo](docs/design-adaptativo.md)
+**Documentation:** [current state and timeline](docs/current-state.md) ·
+[architecture decisions (ADRs)](docs/adr/README.md) ·
+[gamification](docs/design-gamification.md) ·
+[scenario generator](docs/design-generator.md) ·
+[adaptive](docs/design-adaptive.md)
 
-## Como funciona
+## How it works
 
 ```
-navegador (aim trainer) ──▶ Fly Machine (site + repasse) ──Bearer──▶ Sprite do jogador
-                                                                      ├─ análise por alvo
-                                                                      ├─ disco: sessões, memória, chat
-                                                                      └─ coach (laço de ferramentas)
-                                                                           │ connector Anthropic
+browser (aim trainer) ──▶ Fly Machine (site + forwarding) ──Bearer──▶ player's Sprite
+                                                                      ├─ per-target analysis
+                                                                      ├─ disk: sessions, memory, chat
+                                                                      └─ coach (tool loop)
+                                                                           │ Anthropic connector
                                                                            ▼
                                                               api.sprites.dev/v1/gateway/anthropic/<id>
 ```
 
-- **O Sprite é o computador do agente.** O serviço `lakaim` (porta 8080) analisa
-  a sessão, guarda tudo no disco persistente (`/home/sprite/lakaim-data`) e o
-  coach escreve a leitura em segundo plano. O Claude chega pelo **connector
-  Anthropic** do gateway: o Sprite não guarda chave nenhuma, e a política do
-  connector só libera sprites com o label `lakaim`.
-- **O coach** (`lakaim.coach`) é um laço sobre a Messages API
-  (`claude-opus-5-5`, thinking adaptive) com ferramentas que só leem números
-  reais.
-  - Sessões: `list_sessions`, `get_session`, `get_trials`, `compare_sessions`.
-  - Partidas: `list_recordings`, `get_duels`.
-  - Progresso: `get_progress`.
-  - Uma ação: `generate_scenario`.
-  - Memória durável: `read_memory`, `remember`.
+- **The Sprite is the agent's computer.** The `lakaim` service (port 8080)
+  analyzes the session, stores everything on the persistent disk
+  (`/home/sprite/lakaim-data`), and the coach writes its read in the background.
+  Claude is reached through the gateway's **Anthropic connector**: the Sprite
+  holds no key at all, and the connector's policy only allows sprites with the
+  `lakaim` label.
+- **The coach** (`lakaim.coach`) is a loop over the Messages API
+  (`claude-opus-5-5`, adaptive thinking) with tools that only read real
+  numbers.
+  - Sessions: `list_sessions`, `get_session`, `get_trials`, `compare_sessions`.
+  - Matches: `list_recordings`, `get_duels`.
+  - Progress: `get_progress`.
+  - One action: `generate_scenario`.
+  - Durable memory: `read_memory`, `remember`.
 
-  O modelo redige; a medição é do sensor.
-- **O servidor** (`lakaim.server`) tem dois modos: motor (no Sprite) e repasse
-  (`LAKAIM_UPSTREAM` + `LAKAIM_UPSTREAM_TOKEN`, na Machine).
+  The model writes; the measuring is the sensor's job.
+- **The server** (`lakaim.server`) has two modes: engine (on the Sprite) and
+  forwarding (`LAKAIM_UPSTREAM` + `LAKAIM_UPSTREAM_TOKEN`, on the Machine).
 
 ### Sprite
 
 ```powershell
-sprite create --skip-console --label lakaim lakaim-<jogador>
-.\sprite\deploy.ps1 -Sprite lakaim-<jogador> -Connection <id do connector anthropic>
+sprite create --skip-console --label lakaim lakaim-<player>
+.\sprite\deploy.ps1 -Sprite lakaim-<player> -Connection <anthropic connector id>
 ```
 
-O `deploy.ps1` compila o front, empacota o que o git conhece e roda o
-`sprite/setup.sh` lá dentro (troca o código, mantém o venv e os dados, recria o
-serviço). `sprite/smoke.sh` e `sprite/chat_smoke.sh` testam de dentro.
+`deploy.ps1` builds the front end, packs what git knows about and runs
+`sprite/setup.sh` inside the Sprite (swaps the code, keeps the venv and the data,
+recreates the service). `sprite/smoke.sh` and `sprite/chat_smoke.sh` test from
+the inside.
 
-### Jogadores (um coach por pessoa)
+### Players (one coach per person)
 
-Cada pessoa entra com um **código pessoal** (`lakaim.players`), e tudo dela
-(sessões, memória do coach, chat, gravações, cenários gerados) fica em
-`<dados>/players/<id>/` no Sprite. O coach só enxerga a pasta de quem está
-falando. O **dono** é quem paga os créditos do Claude: o Sprite recebe só o
-sha256 do código dele (`LAKAIM_OWNER_CODE_SHA256`, calculado pelo
-`deploy.ps1` a partir da variável de usuário `LAKAIM_ACCESS_CODE`), e o painel
-**Jogadores** do site cria e revoga os códigos dos convidados. Os códigos são
-guardados só como hash. Convidados têm um teto de idas ao coach por dia
-(`LAKAIM_GUEST_LLM_PER_DAY`, 30). A Machine só repassa o código; quem decide é
-o Sprite.
+Each person signs in with a **personal code** (`lakaim.players`), and everything
+of theirs (sessions, coach memory, chat, recordings, generated scenarios) lives
+in `<data>/players/<id>/` on the Sprite. The coach only sees the folder of
+whoever is talking. The **owner** is whoever pays for the Claude credits: the
+Sprite only receives the sha256 of the owner's code (`LAKAIM_OWNER_CODE_SHA256`,
+computed by `deploy.ps1` from the `LAKAIM_ACCESS_CODE` user variable), and the
+site's **Players** panel creates and revokes guest codes. Codes are stored only
+as hashes. Guests have a daily cap on coach calls
+(`LAKAIM_GUEST_LLM_PER_DAY`, 30). The Machine only forwards the code; the Sprite
+decides.
 
-### Machine pública (https://lakaim.fly.dev)
+**Demo account (no credentials needed).** Opening the site without a code drops
+you straight into a shared, initially empty guest account ("Demo account"), so
+anyone evaluating Lakaim can train, get a coach reading and chat without signing
+in. It is a regular guest (same daily coach cap, no admin). A wrong code is still
+refused, and "sign in with a code" in the header switches to a personal account.
+The owner turns the demo off by revoking it in the Players panel, or with
+`LAKAIM_DEMO=0` (`deploy.ps1 -NoDemo`). See
+[ADR 0013](docs/adr/0013-demo-account-without-credentials.md).
 
-O `Dockerfile` compila o front e roda o servidor em modo repasse. O `fly.toml`
-aponta `LAKAIM_UPSTREAM` para o Sprite, e a máquina dorme sem tráfego. Um
-secret só:
+### Public Machine (https://lakaim.fly.dev)
 
-- `LAKAIM_UPSTREAM_TOKEN`: o token da org de Sprites, INTEIRO
-  (`org/id/token-id/valor`). Mandar só a última parte dá 401.
+The `Dockerfile` builds the front end and runs the server in forwarding mode.
+`fly.toml` points `LAKAIM_UPSTREAM` at the Sprite, and the machine sleeps when
+there is no traffic. A single secret:
 
-A Machine não guarda código de acesso: ela repassa o `x-lakaim-code` de cada
-pedido, e o Sprite decide quem é o jogador (ver "Jogadores" acima).
+- `LAKAIM_UPSTREAM_TOKEN`: the Sprites org token, the WHOLE thing
+  (`org/id/token-id/value`). Sending only the last part gives a 401.
+
+The Machine stores no access code: it forwards each request's `x-lakaim-code`,
+and the Sprite decides who the player is (see "Players" above).
 
 ```powershell
 fly deploy --app lakaim --remote-only --ha=false
 ```
 
-No Windows, mande os secrets por arquivo (`cmd /c "fly secrets import < arquivo"`):
-pelo pipe do PowerShell 5.1 o texto chega com BOM e o nome do primeiro secret
-é recusado.
+On Windows, pass secrets through a file (`cmd /c "fly secrets import < file"`):
+through the PowerShell 5.1 pipe the text arrives with a BOM and the first
+secret's name is rejected.
 
 - `web/`: React + TypeScript.
-  - O trainer é um canvas com Pointer Lock (`unadjustedMovement`, o count cru do mouse) lido por `pointerrawupdate`.
-  - Câmera e alvos ficam numa sala 3D do tamanho da área dos alvos (`src/trainer/world.ts`, `room.ts`).
-  - Tela cheia automática ao abrir um cenário.
-  - Duas teclas por ação na aba Controles (`src/trainer/keys.ts`).
-- `backend/`: Python. `lakaim.analyze` transforma a sessão (schema 1,
-  `web/src/trainer/types.ts`) nas medidas; `lakaim.server` é o FastAPI.
+  - The trainer is a canvas with Pointer Lock (`unadjustedMovement`, the raw mouse count) read via `pointerrawupdate`.
+  - Camera and targets sit in a 3D room the size of the target area (`src/trainer/world.ts`, `room.ts`).
+  - Automatic fullscreen when a scenario opens.
+  - Two keys per action in the Controls tab (`src/trainer/keys.ts`).
+- `backend/`: Python. `lakaim.analyze` turns the session (schema 1,
+  `web/src/trainer/types.ts`) into the measures; `lakaim.server` is the FastAPI app.
 
-## Rodar
+## Running
 
 ```powershell
 cd backend; python -m venv .venv; .\.venv\Scripts\python -m pip install -e ".[dev]"
@@ -105,99 +116,101 @@ cd ..\web; npm install; npm run build
 cd ..\backend; .\.venv\Scripts\python -m uvicorn lakaim.server:app --port 8000
 ```
 
-Abra http://localhost:8000 no Chrome ou no Edge (o Firefox não tem
-`pointerrawupdate` e aplica a aceleração do sistema).
+Open http://localhost:8000 in Chrome or Edge (Firefox has no
+`pointerrawupdate` and applies the system's mouse acceleration).
 
-## Testes
+## Tests
 
 ```powershell
 cd backend; .\.venv\Scripts\python -m pytest
 cd web; npm run typecheck
 ```
 
-Os testes geram sessões sintéticas com propriedades conhecidas (reação,
-overshoot, correção lenta, atraso no tracking) e exigem que cada medida
-recupere o que foi injetado. As sintéticas imitam a mão real da primeira
-sessão: 0,028°/count, tremor de ±4 counts e a mão ainda em movimento quando o
-alvo nasce. Depois de mudar uma medida, `python -m lakaim.reanalyze` refaz o
-histórico guardado.
+The tests generate synthetic sessions with known properties (reaction,
+overshoot, slow correction, tracking lag) and require each measure to recover
+what was injected. The synthetic sessions imitate the real hand from the first
+session: 0.028°/count, ±4 counts of tremor, and the hand still moving when the
+target spawns. After changing a measure, `python -m lakaim.reanalyze` redoes the
+stored history.
 
-## Cenários
+## Scenarios
 
-`web/src/trainer/catalog.ts` define 9 famílias próprias, uma por subcategoria
-dos benchmarks da Voltaic (KovaaK's S5.5), cada uma com 3 níveis, mais o Flick
-e o Tracking de diagnóstico. Os cenários são do Lakaim; o campo `voltaic` só
-aponta o cenário do benchmark que treina a mesma habilidade.
+`web/src/trainer/catalog.ts` defines 9 original families, one per Voltaic
+benchmark subcategory (KovaaK's S5.5), each with 3 levels, plus the diagnostic
+Flick and Tracking. The scenarios are Lakaim's own; the `voltaic` field only
+points to the benchmark scenario that trains the same skill.
 
-| Categoria | Família | Subcategoria | Interação | Treina como |
+| Category | Family | Subcategory | Interaction | Trains like |
 |---|---|---|---|---|
-| Clicking | Faísca | Dinâmico | clicar | Pasu, Popcorn, domiClick |
-| Clicking | Grade | Estático | clicar | 1w4ts, ww5t |
-| Clicking | Trilho | Linear | clicar | Frogtagon, Floating Heads |
-| Tracking | Fio | Preciso | segurar | PGT, Snake Track |
-| Tracking | Vespa | Reativo | segurar | Aether, Air Angelic, Ground |
-| Tracking | Órbita | Controle | segurar | Raw Control, Controlsphere |
-| Switching | Relâmpago | Velocidade | segurar até matar | DotTS, voxTS, EddieTS |
-| Switching | Esquiva | Evasivo | segurar até matar | AvasiveTS, FlyTS |
-| Switching | Ricochete | Estabilidade | segurar até matar | ControlTS, Penta Bounce |
+| Clicking | Faísca (Spark) | Dynamic | click | Pasu, Popcorn, domiClick |
+| Clicking | Grade (Grid) | Static | click | 1w4ts, ww5t |
+| Clicking | Trilho (Rail) | Linear | click | Frogtagon, Floating Heads |
+| Tracking | Fio (Thread) | Precise | hold | PGT, Snake Track |
+| Tracking | Vespa (Wasp) | Reactive | hold | Aether, Air Angelic, Ground |
+| Tracking | Órbita (Orbit) | Control | hold | Raw Control, Controlsphere |
+| Switching | Relâmpago (Lightning) | Speed | hold until kill | DotTS, voxTS, EddieTS |
+| Switching | Esquiva (Dodge) | Evasive | hold until kill | AvasiveTS, FlyTS |
+| Switching | Ricochete (Ricochet) | Stability | hold until kill | ControlTS, Penta Bounce |
 
-Um motor paramétrico (`specScenario`) monta todas elas a partir da
-especificação: 5 tipos de movimento (parado, strafe, linear, curvas suaves,
-errático) e 3 interações. A especificação vai inteira na sessão, e a análise
-(`lakaim.spec_analysis`) lê dali o raio e a interação.
+A parametric engine (`specScenario`) builds all of them from the spec: 5
+movement types (still, strafe, linear, smooth curves, erratic) and 3
+interactions. The whole spec goes into the session, and the analysis
+(`lakaim.spec_analysis`) reads the radius and the interaction from there.
 
-Aparência (`appearance.ts`): 5 temas (Lakaim, Estático simples, Foco em
-tracking, Alto contraste, Céu) e ajuste de fundo, alvo, cor com a mira em cima,
-mira e anel de vida. Hitsounds (`sound.ts`): sintetizados com Web Audio, sem
-arquivos.
+Appearance (`appearance.ts`): 5 themes (Lakaim, Simple Static, Tracking Focus,
+High Contrast, Sky) and settings for background, target, color while the
+crosshair is on the target, crosshair and health ring. Hitsounds (`sound.ts`):
+synthesized with Web Audio, no files.
 
-O robô `web/scripts/bot.ts` (`npm run bot`) joga os 27 cenários com o motor
-real e grava sessões reais: é a prova de ponta a ponta motor → sessão → análise.
+The bot `web/scripts/bot.ts` (`npm run bot`) plays the 27 scenarios with the
+real engine and records real sessions: it is the end-to-end proof of
+engine → session → analysis.
 
-**Adaptativo** (`docs/design-adaptativo.md`): a Faísca adaptativa ajusta a
-velocidade do alvo, alvo a alvo, com uma escada que leva a ~70% de acerto; o
-resultado é a velocidade de equilíbrio. O **harness** (`npm run harness`) põe 4
-jogadores simulados para jogar com o motor real e semente fixa, e prova que
-jogador melhor estabiliza mais rápido, sem sobreposição. A escada existe em
-TypeScript e em Python, e um teste confere que as duas concordam teste a teste.
+**Adaptive** (`docs/design-adaptive.md`): adaptive Faísca adjusts the target's
+speed, target by target, with a staircase that converges to ~70% hits; the
+result is the equilibrium speed. The **harness** (`npm run harness`) has 4
+simulated players play with the real engine and a fixed seed, and proves that a
+better player settles faster, with no overlap. The staircase exists in
+TypeScript and in Python, and a test checks that both agree trial by trial.
 
-## Avaliação, trilha e liga (gamificação)
+## Assessment, path and league (gamification)
 
-Inspirada no Duolingo, mas com o progresso MEDIDO (ver `docs/design-gamificacao.md`):
+Inspired by Duolingo, but with MEASURED progress (see `docs/design-gamification.md`):
 
-1. **Avaliação.** São 9 cenários de 40 s, um por habilidade. Ela termina no **Lakaim Score**, a média harmônica das energias de 100 a 1200 na escala da Voltaic, mostrado como número e estrela (radar).
-2. **Trilha.** O coach sugere a ordem, da habilidade mais fraca para a mais forte, mas o jogador escolhe. Cada unidade tem lições e uma prova.
-3. **Hábito.** XP, meta diária, ofensiva com um dia de folga por semana, fôlego do dia e missões.
-4. **Liga dos amigos.** Ganha quem mais evoluiu na semana, não quem mira melhor.
-5. **Mapas das partidas com estrelas.** A estrela mede quão perto do tamanho real da cabeça você chega.
-6. **Régua.** É provisória: vem dos jogadores simulados do harness. Ligando a conta do KovaaK's, ela passa a se ancorar nos benchmarks da Voltaic S5.
+1. **Assessment.** 9 scenarios of 40 s, one per skill. It ends in the **Lakaim Score**, the harmonic mean of the energies from 100 to 1200 on the Voltaic scale, shown as a number and a star (radar).
+2. **Path.** The coach suggests the order, from the weakest skill to the strongest, but the player chooses. Each unit has lessons and a test.
+3. **Habit.** XP, daily goal, a streak with one rest day per week, daily stamina and quests.
+4. **Friends league.** Whoever improved the most during the week wins, not whoever aims best.
+5. **Match maps with stars.** The star measures how close you get to the real head size.
+6. **Ruler.** It is provisional: it comes from the harness's simulated players. Linking a KovaaK's account anchors it to the Voltaic S5 benchmarks.
 
-## Gravador e cenários gerados das suas partidas
+## Recorder and scenarios generated from your matches
 
-`recorder/` é o gravador Rust (evolução do gravador do aimscope): Raw Input a
-1000 Hz e tela por DXGI no mesmo relógio QPC, mais a detecção dos inimigos do
-Valorant pela cor do contorno, sem gravar vídeo. O `lakaim-recorder.exe` roda
-no PC e ouve em `127.0.0.1:47800`; o site (aba **Gravador**) manda gravar,
-parar e enviar. No Sprite, a partida vira duelos (`lakaim.recording`) e os
-duelos viram um cenário (`lakaim.generator`), que aparece em **Gerados para
-você**. O coach também gera pelo chat ("gera um cenário pro meu ponto fraco").
-Desenho e decisões em `docs/design-gerador.md`.
+`recorder/` is the Rust recorder (an evolution of aimscope's recorder): Raw Input
+at 1000 Hz and the screen via DXGI on the same QPC clock, plus detection of
+Valorant enemies by outline color, without recording video.
+`lakaim-recorder.exe` runs on the PC and listens on `127.0.0.1:47800`; the site
+(**Recorder** tab) tells it to record, stop and upload. On the Sprite, the match
+becomes duels (`lakaim.recording`) and the duels become a scenario
+(`lakaim.generator`), which shows up under **Generated for you**. The coach can
+also generate one from the chat ("generate a scenario for my weak spot").
+Design and decisions in `docs/design-generator.md`.
 
 ```powershell
-.\recorder\docker-test.ps1          # testes da detecção (Linux, no Docker)
-.\recorder\docker-test.ps1 -Exe     # o .exe do Windows, em recorder\target-win\
+.\recorder\docker-test.ps1          # detection tests (Linux, in Docker)
+.\recorder\docker-test.ps1 -Exe     # the Windows .exe, in recorder\target-win\
 ```
 
-## Medidas
+## Measures
 
-| Cenário | Medida | O que é |
+| Scenario | Measure | What it is |
 |---|---|---|
-| Flick | Reação | spawn → início do movimento RUMO ao alvo (a componente da velocidade na direção dele, do pé da rampa). A mão ainda escorrega do abate anterior, então o movimento total não serve |
-| Flick | Antecipação | movimento rumo ao alvo que começa antes de 100 ms: aposta, não reação. Fica fora da média da reação e vira uma taxa própria |
-| Flick | Erro de direção | ângulo entre os primeiros 40 ms do movimento e a direção do alvo |
-| Flick | Overshoot | quanto a mira passou do CENTRO do alvo, na linha spawn → alvo |
-| Flick | Correções | submovimentos depois do primeiro, até o abate, que deslocam a mira ≥ 0,2° (deslocamento líquido: o vaivém do tremor não conta) |
-| Flick | Eficiência | distância até o alvo / caminho percorrido |
-| Tracking | Tempo na mira | fração do tempo com a mira dentro do alvo |
-| Tracking | À frente / atrás | erro de yaw com sinal na direção do movimento do alvo |
-| Tracking | Atraso ao realinhar | inversão do alvo → a mira vira junto (acima de 350 ms = perdido) |
+| Flick | Reaction | spawn → start of movement TOWARD the target (the velocity component in its direction, from the foot of the ramp). The hand is still sliding from the previous kill, so total movement doesn't work |
+| Flick | Anticipation | movement toward the target that starts before 100 ms: a guess, not a reaction. It is left out of the reaction average and becomes its own rate |
+| Flick | Direction error | angle between the first 40 ms of movement and the direction of the target |
+| Flick | Overshoot | how far the crosshair went past the target's CENTER, along the spawn → target line |
+| Flick | Corrections | submovements after the first one, up to the kill, that move the crosshair ≥ 0.2° (net displacement: tremor jitter doesn't count) |
+| Flick | Efficiency | distance to the target / path traveled |
+| Tracking | Time on target | fraction of time with the crosshair inside the target |
+| Tracking | Ahead / behind | signed yaw error in the direction of the target's movement |
+| Tracking | Realignment lag | target reversal → the crosshair turns with it (above 350 ms = lost) |

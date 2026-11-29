@@ -3,9 +3,9 @@ name = "agent"
 version.workspace = true
 edition.workspace = true
 
-# O gravador do Lakaim rodando como serviço local: o site (lakaim.fly.dev)
-# conversa com ele em http://127.0.0.1:47800 para gravar, parar, listar e
-# baixar as gravações.
+# The Lakaim recorder running as a local service: the website (lakaim.fly.dev)
+# talks to it at http://127.0.0.1:47800 to record, stop, list and
+# download recordings.
 [[bin]]
 name = "lakaim-recorder"
 path = "src/main.rs"
