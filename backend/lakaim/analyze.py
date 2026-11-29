@@ -1,4 +1,4 @@
-"""Sessão do trainer (schema 1) → análise que o site mostra e o coach lê."""
+"""Trainer session (schema 1) → the analysis the site shows and the coach reads."""
 
 from __future__ import annotations
 
@@ -24,18 +24,18 @@ class InvalidSession(ValueError):
 def _quality(session: dict, mouse: np.ndarray) -> dict:
     client = session.get("client", {})
     dt = np.diff(mouse[:, 0]) if len(mouse) > 1 else np.array([])
-    dt = dt[(dt > 0) & (dt < 50)]  # só intervalos de movimento contínuo
+    dt = dt[(dt > 0) & (dt < 50)]  # only intervals of continuous movement
     rate = float(1000.0 / np.median(dt)) if len(dt) else 0.0
     warnings = []
     if not client.get("unadjusted_movement"):
         warnings.append(
-            "O navegador não deu o mouse cru: a aceleração do Windows pode distorcer as medidas. Use Chrome ou Edge."
+            "The browser did not provide raw mouse input: Windows acceleration may distort the measures. Use Chrome or Edge."
         )
     if client.get("input_event") != "pointerrawupdate":
-        warnings.append("Este navegador não tem pointerrawupdate: a taxa de amostragem fica presa ao monitor.")
+        warnings.append("This browser has no pointerrawupdate: the sample rate is tied to the monitor.")
     if rate < 400:
         warnings.append(
-            f"Taxa de amostragem baixa ({rate:.0f} Hz): suavidade e tremor ficam menos confiáveis."
+            f"Low sample rate ({rate:.0f} Hz): smoothness and tremor are less reliable."
         )
     return {
         "input_event": client.get("input_event", "?"),
@@ -54,24 +54,24 @@ def _clean(v):
 
 def analyze(session: dict) -> dict:
     if session.get("schema") != SUPPORTED_SCHEMA:
-        raise InvalidSession(f"schema desconhecido: {session.get('schema')!r}")
+        raise InvalidSession(f"unknown schema: {session.get('schema')!r}")
     scenario = session.get("scenario")
     spec = session.get("spec")
     if spec is not None:
         if not isinstance(spec, dict) or spec.get("interaction") not in SPEC_INTERACTIONS:
-            raise InvalidSession("especificação de cenário inválida")
+            raise InvalidSession("invalid scenario spec")
         if not (0.05 <= float(spec.get("radiusDeg", 0)) <= 10):
-            raise InvalidSession("raio do alvo fora da faixa")
+            raise InvalidSession("target radius out of range")
     elif scenario not in ("flick", "tracking"):
-        raise InvalidSession(f"cenário desconhecido: {scenario!r}")
+        raise InvalidSession(f"unknown scenario: {scenario!r}")
     settings = session["settings"]
     dpc = float(settings["deg_per_count"])
     if not (0 < dpc < 5):
-        raise InvalidSession("deg_per_count fora da faixa")
+        raise InvalidSession("deg_per_count out of range")
     duration = float(session["duration_ms"])
     mouse = np.asarray(session.get("mouse") or [], dtype=float).reshape(-1, 3)
     if len(mouse) < 10:
-        raise InvalidSession("a sessão quase não tem movimento de mouse")
+        raise InvalidSession("the session has almost no mouse movement")
 
     kin = from_mouse(mouse, dpc, duration)
     bouts = movement_bouts(kin)
@@ -81,7 +81,7 @@ def analyze(session: dict) -> dict:
 
     out: dict = {
         "scenario": scenario,
-        # 1 = flick num retângulo fixo (previsível); 2 = spawn sorteado a partir da mira
+        # 1 = flick in a fixed rectangle (predictable); 2 = spawn drawn relative to the crosshair
         "trainer_version": int(session.get("trainer_version") or 1),
         "settings": settings,
         "quality": _quality(session, mouse),
@@ -100,7 +100,7 @@ def analyze(session: dict) -> dict:
         if spec.get("adaptive"):
             ad = adaptive_summary(spec, session.get("adaptive_trace") or [])
             out["adaptive"] = ad
-            # no adaptativo, o placar é o equilíbrio (o acerto fica perto de 70% de propósito)
+            # in adaptive mode the score is the equilibrium (the hit rate stays near 70% on purpose)
             out["score"] = {
                 "equilibrio": ad["equilibrium"],
                 "sucesso": ad["success_rate"],
@@ -162,7 +162,7 @@ def analyze(session: dict) -> dict:
         target = session["targets"][0]
         path = np.asarray(session.get("target_path") or [], dtype=float).reshape(-1, 4)
         if len(path) < 10:
-            raise InvalidSession("a sessão de tracking não tem a trajetória do alvo")
+            raise InvalidSession("the tracking session has no target path")
         trk = trials.tracking(kin, target, path, duration)
         out.update(
             score={

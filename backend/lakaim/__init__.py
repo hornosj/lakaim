@@ -1,1 +1,1 @@
-"""Lakaim: a análise de mecânica de mira e o coach que lê os números."""
+"""Lakaim: aim mechanics analysis and the coach that reads the numbers."""

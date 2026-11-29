@@ -1,12 +1,12 @@
-"""Gravações sintéticas de Valorant no MESMO formato do gravador Rust (os
-parquets e o manifest), com duelos de propriedades conhecidas, para provar a
-extração. Inclui as armadilhas que a primeira gravação real mostrou: uma faixa
-vermelha larga (como a da área de trabalho) e um elemento de HUD vermelho fixo
-na tela.
+"""Synthetic Valorant recordings in the SAME format as the Rust recorder (the
+parquets and the manifest), with duels of known properties, to prove the
+extraction. Includes the traps the first real recording showed: a wide red
+strip (like the desktop one) and a red HUD element fixed on screen.
 
-Também reproduz as falhas da primeira partida REAL (25/11/2026): a captura de
-tela que para no meio (`screen_until_ms`), o gravador antigo (`app_version`),
-o modo de tela do jogo, a cor escolhida e o censo de cor (`stats_extra`)."""
+It also reproduces the failures of the first REAL match (2026-11-25): the screen
+capture that stops midway (`screen_until_ms`), the old recorder
+(`app_version`), the game's display mode, the chosen color and the color census
+(`stats_extra`)."""
 
 from __future__ import annotations
 
@@ -26,17 +26,17 @@ FOV = 103.0
 @dataclass
 class SynthDuel:
     appear_ms: float
-    world_yaw: float  # centro do corpo, no mundo (graus)
+    world_yaw: float  # body center, in the world (degrees)
     world_pitch: float
-    body_deg: float = 4.0  # altura do corpo na tela, em graus (≈ distância)
-    speed: float = 0.0  # strafe do inimigo, graus/s (sinal = sentido)
-    reversal_ms: float = 0.0  # inverte o strafe a cada N ms (0 = nunca)
+    body_deg: float = 4.0  # body height on screen, in degrees (≈ distance)
+    speed: float = 0.0  # enemy strafe, degrees/s (sign = direction)
+    reversal_ms: float = 0.0  # reverses the strafe every N ms (0 = never)
     visible_ms: float = 900.0
     reaction_ms: float = 200.0
     move_ms: float = 180.0
     overshoot_deg: float = 0.0
     shoot: bool = True
-    early_shot: bool = False  # o primeiro tiro sai no meio do flick, antes de chegar no corpo
+    early_shot: bool = False  # the first shot goes off mid-flick, before reaching the body
 
 
 def _min_jerk(n: int) -> np.ndarray:
@@ -52,10 +52,11 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
           hud: bool = True, desktop_strip: bool = True, enemies: bool = True, screen_until_ms: float | None = None,
           enemy_color: str = "red", app_version: str = "synth", game_window_mode: str | None = None,
           stats_extra: dict | None = None, width: int = W, stats_width: int | None = None) -> Path:
-    """`enemies=False`: os duelos existem (o mouse se mexe), mas nenhuma caixa da
-    cor sai na tela. `screen_until_ms`: a tela para de ser capturada aí (o mouse
-    segue). `width`: a largura da tela dos quadros (coluna `sw`); `stats_width`, a
-    do screen_stats.json (o gravador antigo só tinha essa)."""
+    """`enemies=False`: the duels exist (the mouse moves), but no colored box
+    shows up on screen. `screen_until_ms`: the screen stops being captured there
+    (the mouse goes on). `width`: the frames' screen width (column `sw`);
+    `stats_width`, the one in screen_stats.json (the old recorder only had that
+    one)."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
@@ -74,13 +75,13 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
             period = d.reversal_ms / 1000.0
             k = int(dt // period)
             frac = dt - k * period
-            # vaivém: cada trecho anda `speed * period` para um lado e volta
+            # back and forth: each stretch moves `speed * period` one way and comes back
             pos = (frac if k % 2 == 0 else period - frac) * d.speed
         else:
             pos = d.speed * dt
         return d.world_yaw + pos, d.world_pitch
 
-    # a câmera: parada, reage, faz o flick até a cabeça (com overshoot), segue o inimigo e atira
+    # the camera: still, reacts, flicks to the head (with overshoot), follows the enemy and shoots
     cam_y = cam_p = 0.0
     t_cursor = 0
     for d in sorted(duels, key=lambda x: x.appear_ms):
@@ -89,7 +90,7 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
         pitch[t_cursor:start] = cam_p
         end = start + int(d.move_ms)
         hy, hp = enemy_pos(d, end)
-        hp += d.body_deg * (0.5 - 0.09)  # do centro do corpo à cabeça
+        hp += d.body_deg * (0.5 - 0.09)  # from the body center to the head
         dist = math.hypot(hy - cam_y, hp - cam_p)
         ux, uy = ((hy - cam_y) / dist, (hp - cam_p) / dist) if dist > 1e-9 else (0.0, 0.0)
         aim_y, aim_p = hy + ux * d.overshoot_deg, hp + uy * d.overshoot_deg
@@ -102,7 +103,7 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
             yaw[end:end + 120] = cam_y + (hy - cam_y) * s2
             pitch[end:end + 120] = cam_p + (hp - cam_p) * s2
             cam_y, cam_p, end = hy, hp, end + 120
-        # acompanha o inimigo até ele sumir
+        # follows the enemy until it disappears
         stop = int(d.appear_ms + d.visible_ms)
         for t in range(end, min(stop, n)):
             ey, ep = enemy_pos(d, t)
@@ -116,13 +117,13 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
         t_cursor = min(stop, n)
     yaw[t_cursor:] = cam_y
     pitch[t_cursor:] = cam_p
-    # depois do último duelo a mira segue passeando devagar até o fim (como numa
-    # partida de verdade): o mouse cobre a gravação inteira, mesmo sem inimigos
+    # after the last duel the crosshair keeps wandering slowly until the end (as in
+    # a real match): the mouse covers the whole recording, even without enemies
     if n - t_cursor > 1000:
         tail = np.arange(n - t_cursor)
         yaw[t_cursor:] += 0.6 * np.sin(2 * np.pi * tail / 2000.0)
 
-    # mouse: 1 kHz, counts inteiros; cliques como eventos com button_flags = LEFT_DOWN
+    # mouse: 1 kHz, integer counts; clicks as events with button_flags = LEFT_DOWN
     cx = np.round(yaw / dpc)
     cy = np.round(-pitch / dpc)
     ts, dxs, dys, bfs = [], [], [], []
@@ -146,7 +147,7 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
         folder / "mouse.parquet",
     )
 
-    # tela a 144 Hz e as caixas: inimigos visíveis, HUD fixo e a faixa larga
+    # screen at 144 Hz and the boxes: visible enemies, fixed HUD and the wide strip
     f = _focal(width)
     frames = np.arange(0.0, min(total, screen_until_ms or total), 1000.0 / 144.0)
     e = {k: [] for k in ("ts_qpc", "k", "cx", "cy", "w", "h", "top", "cells")}
@@ -176,10 +177,10 @@ def write(folder: Path, duels: list[SynthDuel], sens: float = 0.4, total_ms: flo
             hpx = f * (math.tan(math.radians(ay + d.body_deg / 2)) - math.tan(math.radians(ay - d.body_deg / 2)))
             push(t, k, px, py, hpx / 3.2, hpx)
             k += 1
-        if hud:  # um ícone vermelho do HUD, sempre no mesmo lugar da tela
+        if hud:  # a red HUD icon, always at the same place on screen
             push(t, k, 300.0, 380.0, 24.0, 40.0)
             k += 1
-        if desktop_strip and t < 600:  # a faixa larga da área de trabalho
+        if desktop_strip and t < 600:  # the wide desktop strip
             push(t, k, -90.0, 280.0, 400.0, 30.0)
     pq.write_table(
         pa.table({

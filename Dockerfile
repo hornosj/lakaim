@@ -1,5 +1,5 @@
-# A Fly Machine pública do Lakaim: serve o site e, em modo repasse, encaminha
-# /api/* ao Sprite do jogador (LAKAIM_UPSTREAM + LAKAIM_UPSTREAM_TOKEN).
+# Lakaim's public Fly Machine: serves the site and, in proxy mode, forwards
+# /api/* to the player's Sprite (LAKAIM_UPSTREAM + LAKAIM_UPSTREAM_TOKEN).
 
 FROM node:22.11.0-bookworm-slim AS web
 WORKDIR /src/web
@@ -8,10 +8,10 @@ RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
-# O gravador do PC do jogador (recorder/), compilado do código para Windows por
-# MinGW (o mesmo do `recorder/docker-test.ps1 -Exe`) e servido em
-# /download/lakaim-recorder.exe. O repositório é privado: um asset de release do
-# GitHub exigiria token, então o download passa pelo site.
+# The recorder for the player's PC (recorder/), built from source for Windows with
+# MinGW (the same as `recorder/docker-test.ps1 -Exe`) and served at
+# /download/lakaim-recorder.exe. The repository is private: a GitHub release
+# asset would need a token, so the download goes through the site.
 FROM rust:1.100.0-slim-bookworm AS recorder
 RUN apt-get update -qq  && apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64  && rm -rf /var/lib/apt/lists/*  && rustup target add x86_64-pc-windows-gnu
 WORKDIR /src

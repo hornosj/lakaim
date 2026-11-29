@@ -24,15 +24,15 @@ def test_post_session_analyzes_and_stores(tmp_path, monkeypatch):
 
 
 def test_access_code_closes_the_api(tmp_path, monkeypatch):
-    # os códigos agora são por jogador (test_players.py); o health segue aberto para o Fly
+    # codes are now per player (test_players.py); health stays open for Fly
     from lakaim import players
 
     c = client(tmp_path, monkeypatch)
-    monkeypatch.setattr(server, "OWNER_CODE_SHA256", players.code_hash("dono"))
+    monkeypatch.setattr(server, "OWNER_CODE_SHA256", players.code_hash("owner"))
     monkeypatch.setattr(server, "DEMO", False)
     assert c.get("/api/health").status_code == 200
     assert c.get("/api/sessions").status_code == 401
-    assert c.get("/api/sessions", headers={"x-lakaim-code": "dono"}).status_code == 200
+    assert c.get("/api/sessions", headers={"x-lakaim-code": "owner"}).status_code == 200
 
 
 def test_invalid_session_is_422(tmp_path, monkeypatch):

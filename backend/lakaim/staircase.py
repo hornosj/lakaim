@@ -1,8 +1,8 @@
-"""Espelho em Python da escada de web/src/trainer/staircase.ts.
+"""Python mirror of the staircase in web/src/trainer/staircase.ts.
 
-A análise usa para reconstruir as inversões a partir do traço gravado e
-estimar o ponto de equilíbrio; o harness usa para simular sessões inteiras.
-As duas implementações têm de concordar (test_staircase.py confere)."""
+The analysis uses it to rebuild the reversals from the recorded trace and
+estimate the equilibrium point; the harness uses it to simulate whole sessions.
+The two implementations must agree (test_staircase.py checks)."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def step(c: Config, s: State, success: bool) -> State:
 
 
 def equilibrium(reversals: list[float], discard: int = 2, min_used: int = 4) -> float | None:
-    """Média geométrica das últimas inversões (até 8), descartando as primeiras."""
+    """Geometric mean of the last reversals (up to 8), discarding the first ones."""
     used = reversals[discard:]
     if len(used) < min_used:
         return None

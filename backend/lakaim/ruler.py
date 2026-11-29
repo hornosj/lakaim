@@ -1,18 +1,19 @@
-"""A régua do Lakaim: o resultado de um cenário → ENERGIA na escala da Voltaic
-(100 a 1200, 12 ranks de 100), por habilidade (as 9 famílias do catálogo).
+"""The Lakaim ruler: a scenario's result → ENERGY on the Voltaic scale
+(100 to 1200, 12 ranks of 100), per skill (the catalog's 9 families).
 
-Régua PROVISÓRIA (v1): não há população real ainda. Os quatro jogadores
-simulados do harness (web/scripts/harness.ts) jogaram as 9 famílias nos 3
-níveis, e cada um foi ancorado num rank da Voltaic:
+PROVISIONAL ruler (v1): there is no real population yet. The harness's four
+simulated players (web/scripts/harness.ts) played the 9 families at the 3
+levels, and each one was anchored to a Voltaic rank (the keys are persona ids):
 
-    iniciante 250 (Bronze) · médio 450 (Gold) · bom 650 (Diamond) · elite 900 (Grandmaster)
+    iniciante (beginner) 250 (Bronze) · medio (average) 450 (Gold) ·
+    bom (good) 650 (Diamond) · elite 900 (Grandmaster)
 
-Para cada família × nível, a medida principal de cada um vira um ponto da curva
-medida → energia, e o resultado do jogador é interpolado nela. Quem liga a
-conta do KovaaK's ganha uma âncora REAL (bench.py): a energia dos benchmarks da
-Voltaic dele, e o Lakaim passa a medir o progresso a partir dali.
+For each family × level, each persona's primary measurement becomes a point on
+the measurement → energy curve, and the player's result is interpolated on it.
+Whoever links their KovaaK's account gets a REAL anchor (bench.py): their Voltaic
+benchmark energy, and Lakaim measures progress from there.
 
-    python -m lakaim.ruler build <pasta com as sessões do harness --ruler>
+    python -m lakaim.ruler build <folder with the harness sessions --ruler>
 """
 
 from __future__ import annotations
@@ -28,11 +29,9 @@ RULER_FILE = Path(__file__).with_name("ruler_v1.json")
 PERSONA_ENERGY = {"iniciante": 250.0, "medio": 450.0, "bom": 650.0, "elite": 900.0}
 RANKS = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Jade", "Master", "Grandmaster", "Nova", "Astra",
          "Celestial"]
-RANKS_PT = ["Ferro", "Bronze", "Prata", "Ouro", "Platina", "Diamante", "Jade", "Mestre", "Grão-mestre", "Nova", "Astra",
-            "Celeste"]
 MIN_ENERGY, MAX_ENERGY = 50.0, 1200.0
 
-# a medida principal de cada interação (maior = melhor)
+# the primary measurement of each interaction (higher = better)
 PRIMARY = {"click": "abates_por_minuto", "track": "tempo_na_mira", "hold-kill": "abates_por_minuto"}
 FAMILIES = ["faisca", "grade", "trilho", "fio", "vespa", "orbita", "relampago", "esquiva", "ricochete"]
 SKILL_NAMES = {
@@ -47,7 +46,7 @@ def rank_of(energy: float | None) -> dict | None:
         return None
     i = int(max(0, min(len(RANKS) - 1, energy // 100 - 1)))
     nxt = (i + 2) * 100 if i < len(RANKS) - 1 else None
-    return {"index": i, "name": RANKS_PT[i], "voltaic": RANKS[i], "next_at": nxt}
+    return {"index": i, "name": RANKS[i], "voltaic": RANKS[i], "next_at": nxt}
 
 
 def primary_metric(analysis: dict) -> float | None:
@@ -69,7 +68,7 @@ def build(sessions_dir: Path) -> dict:
     table = {}
     for key, personas in by.items():
         pts = sorted((float(np.median(vs)), PERSONA_ENERGY[name]) for name, vs in personas.items())
-        # monotonia: energia tem de crescer com a medida (o jogador melhor nunca vale menos)
+        # monotonicity: energy must grow with the measurement (the better player is never worth less)
         metrics, energies = [], []
         for m, e in pts:
             if energies and e <= energies[-1]:
@@ -80,7 +79,7 @@ def build(sessions_dir: Path) -> dict:
     return {"version": 1, "provisional": True, "anchors": PERSONA_ENERGY, "table": table}
 
 
-# medida por família (para documentar na tabela)
+# measurement per family (to document it in the table)
 PRIMARY_KEY_OF = {
     "faisca": "abates_por_minuto", "grade": "abates_por_minuto", "trilho": "abates_por_minuto",
     "fio": "tempo_na_mira", "vespa": "tempo_na_mira", "orbita": "tempo_na_mira",
@@ -98,8 +97,8 @@ def load() -> dict:
 
 
 def energy(family: str, tier: str, metric: float | None) -> float | None:
-    """Interpolação na curva da família × nível; fora dela, extrapola pela
-    inclinação da ponta e limita a 50–1200."""
+    """Interpolation on the family × level curve; outside it, extrapolates with
+    the end slope and clamps to 50–1200."""
     if metric is None:
         return None
     row = load()["table"].get(f"{family}-{tier}")
@@ -122,9 +121,9 @@ def energy(family: str, tier: str, metric: float | None) -> float | None:
 
 
 def score(energies: dict[str, float | None]) -> float | None:
-    """Lakaim Score: média harmônica das 9 energias (como o rank geral da
-    Voltaic): uma habilidade fraca puxa o total, não dá para subir ignorando-a.
-    None enquanto alguma das 9 não foi medida."""
+    """Lakaim Score: harmonic mean of the 9 energies (like Voltaic's overall
+    rank): one weak skill drags the total down, you can't climb by ignoring it.
+    None while any of the 9 hasn't been measured."""
     vals = [energies.get(f) for f in FAMILIES]
     if any(v is None or v <= 0 for v in vals):
         return None

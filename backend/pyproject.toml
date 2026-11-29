@@ -1,7 +1,7 @@
 [project]
 name = "lakaim"
 version = "0.1.0"
-description = "Lakaim: análise de mecânica de mira e o coach (agente) que lê os números"
+description = "Lakaim: aim mechanics analysis and the coach (agent) that reads the numbers"
 requires-python = ">=3.11"
 dependencies = [
     "numpy",

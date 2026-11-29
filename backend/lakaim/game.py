@@ -1,24 +1,24 @@
-"""A gamificação do Lakaim, inspirada no Duolingo (avaliação → trilha → hábito).
+"""Lakaim's gamification, inspired by Duolingo (placement → trail → habit).
 
-Tudo aqui é DERIVADO das sessões salvas (event sourcing): nada de contador que
-desanda. O único estado próprio é o perfil (`progress.json`): meta diária e a
-âncora do KovaaK's.
+Everything here is DERIVED from the saved sessions (event sourcing): no counter
+that drifts. The only state of its own is the profile (`progress.json`): daily
+goal and the KovaaK's anchor.
 
-- Energia por habilidade (9 famílias, escala da Voltaic 100–1200): a régua
-  (ruler.py) aplicada às 3 últimas medidas da família, mais o deslocamento da
-  âncora do bench, se houver.
-- Lakaim Score: média harmônica das 9 energias (uma habilidade fraca puxa).
-- Avaliação: as 9 famílias medidas pelo menos uma vez. Antes disso não há Score.
-- XP: 10 por minuto jogado, +5 por recorde pessoal, bônus por lição, prova e
-  avaliação. Depois de 45 min no dia, o XP cai pela metade (treino longo rende
-  menos; o descanso também treina).
-- Ofensiva: dias seguidos com treino; um dia de folga por semana não quebra.
-- Cansaço: no mesmo dia, a última medida da família muito abaixo da melhor do dia.
-- Missões do dia: 3, sorteadas pela data, com progresso pelas sessões de hoje.
-- Conquistas: marcos de técnica (lidos nas medidas), de ofensiva e de rank.
-- Mapas gerados: estrelas pelo raio de equilíbrio frente à cabeça real.
-- Trilha: as 9 habilidades em unidades; o coach SUGERE a ordem (a mais fraca
-  primeiro), o jogador escolhe livremente.
+- Energy per skill (9 families, Voltaic scale 100–1200): the ruler (ruler.py)
+  applied to the family's last 3 measurements, plus the bench anchor's offset,
+  if any.
+- Lakaim Score: harmonic mean of the 9 energies (one weak skill drags it down).
+- Placement: all 9 families measured at least once. Before that there is no Score.
+- XP: 10 per minute played, +5 per personal best, bonus for lesson, test
+  ("prova") and placement. After 45 min in a day, XP is halved (long sessions
+  pay off less; rest is training too).
+- Streak: consecutive days with training; one day off per week doesn't break it.
+- Fatigue: on the same day, the family's last measurement far below the day's best.
+- Daily quests: 3, drawn by the date, with progress from today's sessions.
+- Achievements: technique milestones (read from the measurements), streak and rank.
+- Generated maps: stars by the equilibrium radius versus the real head.
+- Trail: the 9 skills as units; the coach SUGGESTS the order (weakest first),
+  the player chooses freely.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ SKILL_GROUPS = {
     "switching": ("relampago", "esquiva", "ricochete"),
 }
 GROUP_OF = {f: g for g, fs in SKILL_GROUPS.items() for f in fs}
-# os nomes do KovaaK's (benchmark Voltaic S5); o id interno da família não muda
+# the KovaaK's names (Voltaic S5 benchmark); the family's internal id doesn't change
 FAMILY_LABEL = {"faisca": "VT Pasu", "grade": "VT 1w4ts", "trilho": "VT Frogtagon", "fio": "VT PGT", "vespa": "VT Aether",
                 "orbita": "VT Raw Control", "relampago": "VT DotTS", "esquiva": "VT FlyTS", "ricochete": "VT Penta Bounce"}
 TIER_NAMES = {"novato": "Novice", "intermediario": "Intermediate", "avancado": "Advanced"}
@@ -56,7 +56,7 @@ try:
     from zoneinfo import ZoneInfo
 
     _TZ = ZoneInfo(TZ_NAME)
-except Exception:  # noqa: BLE001 — sem base de fusos: Brasília fixo
+except Exception:  # noqa: BLE001 — no time zone database: fixed Brasília offset
     _TZ = dt.timezone(dt.timedelta(hours=-3))
 
 
@@ -64,7 +64,7 @@ def local_day(ts: float) -> dt.date:
     return dt.datetime.fromtimestamp(ts, _TZ).date()
 
 
-# ------------------------------------------------------------------ registros
+# ------------------------------------------------------------------ records
 
 SID_RE = re.compile(r"^(\d{8})-(\d{6})-")
 
@@ -73,13 +73,13 @@ def _ts_from_sid(sid: str) -> float:
     m = SID_RE.match(sid)
     if not m:
         return 0.0
-    # ids antigos: hora local do servidor (UTC no Sprite)
+    # old ids: the server's local time (UTC on the Sprite)
     d = dt.datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M%S").replace(tzinfo=dt.timezone.utc)
     return d.timestamp()
 
 
 def record(sid: str, analysis: dict) -> dict | None:
-    """Uma sessão analisada -> o registro que o jogo usa."""
+    """An analyzed session -> the record the game uses."""
     spec = analysis.get("spec") or {}
     family = spec.get("family")
     tier = spec.get("tier")
@@ -118,7 +118,7 @@ def records_from_store(store) -> list[dict]:
     return sorted(out, key=lambda r: r["at"])
 
 
-# ------------------------------------------------------------------ perfil
+# ------------------------------------------------------------------ profile
 
 DEFAULT_PROFILE = {"daily_goal_min": 10, "bench": None}
 
@@ -136,10 +136,10 @@ def save_profile(root: Path, prof: dict) -> None:
     (Path(root) / "progress.json").write_text(json.dumps(prof, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-# ------------------------------------------------------------------ energia
+# ------------------------------------------------------------------ energy
 
 def _raw_energies(recs: list[dict], until: float | None = None) -> dict[str, float | None]:
-    """Média das 3 últimas medidas de cada família (até `until`)."""
+    """Mean of each family's last 3 measurements (up to `until`)."""
     by: dict[str, list[float]] = {f: [] for f in ruler.FAMILIES}
     for r in recs:
         if until is not None and r["at"] > until:
@@ -150,9 +150,9 @@ def _raw_energies(recs: list[dict], until: float | None = None) -> dict[str, flo
 
 
 def offsets(recs: list[dict], prof: dict) -> dict[str, float]:
-    """A âncora do bench: deslocamento por família = energia do bench − energia
-    medida no Lakaim perto da hora em que a conta foi ligada (ou, se a família
-    ainda não tinha medida, a primeira medida depois)."""
+    """The bench anchor: offset per family = bench energy − energy measured in
+    Lakaim around the time the account was linked (or, if the family had no
+    measurement yet, the first measurements after)."""
     b = prof.get("bench") or {}
     be = b.get("energies") or {}
     if not be:
@@ -218,12 +218,12 @@ def xp_events(recs: list[dict]) -> list[dict]:
     return out
 
 
-# ------------------------------------------------------------------ ofensiva
+# ------------------------------------------------------------------ streak
 
 def streak(days_played: set[dt.date], today: dt.date) -> dict:
-    """Dias seguidos com treino. Um dia de folga por semana (ISO) é descanso,
-    não quebra; dois dias seguidos sem treino quebram. Hoje sem treino ainda
-    não quebra (o dia não acabou)."""
+    """Consecutive days with training. One day off per (ISO) week is rest and
+    doesn't break it; two days in a row without training break it. No training
+    today doesn't break it yet (the day isn't over)."""
     d = today if today in days_played else today - dt.timedelta(days=1)
     count, rests, gap_run = 0, set(), 0
     rest_used: set[tuple[int, int]] = set()
@@ -240,7 +240,7 @@ def streak(days_played: set[dt.date], today: dt.date) -> dict:
             else:
                 break
         d -= dt.timedelta(days=1)
-    # uma folga na ponta mais antiga (logo depois da quebra) não conta
+    # a rest day at the oldest end (right after the break) doesn't count
     oldest = d + dt.timedelta(days=1)
     if oldest in rests:
         rests.discard(oldest)
@@ -254,10 +254,10 @@ def streak(days_played: set[dt.date], today: dt.date) -> dict:
     }
 
 
-# ------------------------------------------------------------------ cansaço
+# ------------------------------------------------------------------ fatigue
 
 def fatigue(today_recs: list[dict]) -> dict:
-    """0 = descansado, 1 = rendendo bem abaixo do próprio dia."""
+    """0 = rested, 1 = performing well below the player's own level today."""
     by: dict[str, list[float]] = {}
     for r in today_recs:
         if r["raw_energy"] is not None:
@@ -271,31 +271,31 @@ def fatigue(today_recs: list[dict]) -> dict:
     minutes = sum(r["duration_s"] for r in today_recs) / 60.0
     level = min(1.0, max(drop / 0.2, max(0.0, (minutes - DAY_SOFT_CAP_MIN) / 45.0)))
     if level >= 0.75:
-        msg = "Seu rendimento caiu bastante hoje. Pare por agora: o descanso também treina."
+        msg = "Your performance dropped a lot today. Stop for now: rest is training too."
     elif level >= 0.4:
-        msg = "Começou a cair. Mais um ou dois cenários e encerre o dia."
+        msg = "It's starting to drop. One or two more scenarios and call it a day."
     else:
-        msg = "Rendendo bem."
+        msg = "Performing well."
     return {"level": round(level, 2), "energy_bar": round(1.0 - level, 2), "minutes_today": round(minutes, 1),
             "message": msg}
 
 
-# ------------------------------------------------------------------ missões
+# ------------------------------------------------------------------ quests
 
 QUESTS = [
-    {"id": "tracking2", "text": "Jogue 2 cenários de tracking", "need": 2,
+    {"id": "tracking2", "text": "Play 2 tracking scenarios", "need": 2,
      "count": lambda rs, ev: sum(GROUP_OF.get(r["family"]) == "tracking" for r in rs)},
-    {"id": "switching2", "text": "Jogue 2 cenários de switching", "need": 2,
+    {"id": "switching2", "text": "Play 2 switching scenarios", "need": 2,
      "count": lambda rs, ev: sum(GROUP_OF.get(r["family"]) == "switching" for r in rs)},
-    {"id": "clicking2", "text": "Jogue 2 cenários de clicking", "need": 2,
+    {"id": "clicking2", "text": "Play 2 clicking scenarios", "need": 2,
      "count": lambda rs, ev: sum(GROUP_OF.get(r["family"]) == "clicking" for r in rs)},
-    {"id": "pb", "text": "Bata um recorde pessoal", "need": 1, "count": lambda rs, ev: sum(e["pb"] for e in ev)},
-    {"id": "lesson2", "text": "Complete 2 lições da trilha", "need": 2,
+    {"id": "pb", "text": "Beat a personal best", "need": 1, "count": lambda rs, ev: sum(e["pb"] for e in ev)},
+    {"id": "lesson2", "text": "Complete 2 trail lessons", "need": 2,
      "count": lambda rs, ev: sum(r["kind"] in ("lesson", "prova") for r in rs)},
-    {"id": "variety", "text": "Treine 3 habilidades diferentes", "need": 3,
+    {"id": "variety", "text": "Train 3 different skills", "need": 3,
      "count": lambda rs, ev: len({r["family"] for r in rs if r["family"]})},
-    {"id": "xp50", "text": "Ganhe 50 XP", "need": 50, "count": lambda rs, ev: sum(e["xp"] for e in ev)},
-    {"id": "generated", "text": "Jogue um mapa gerado das suas partidas", "need": 1,
+    {"id": "xp50", "text": "Earn 50 XP", "need": 50, "count": lambda rs, ev: sum(e["xp"] for e in ev)},
+    {"id": "generated", "text": "Play a map generated from your matches", "need": 1,
      "count": lambda rs, ev: sum(r["tier"] == "gerado" for r in rs)},
 ]
 
@@ -317,11 +317,11 @@ def quests(today: dt.date, today_recs: list[dict], today_ev: list[dict], has_gen
     return out
 
 
-# ------------------------------------------------------------------ mapas gerados
+# ------------------------------------------------------------------ generated maps
 
 def stars(radius_deg: float | None, equilibrium: float | None) -> int:
-    """Equilíbrio do raio adaptativo frente à cabeça real das suas partidas:
-    ≤2× ★, ≤1,5× ★★, ≤1× ★★★ (acerta na cabeça de verdade)."""
+    """Adaptive radius equilibrium versus the real head from your matches:
+    ≤2× ★, ≤1.5× ★★, ≤1× ★★★ (hits the real-size head)."""
     if not radius_deg or not equilibrium:
         return 0
     ratio = equilibrium / radius_deg
@@ -343,9 +343,9 @@ def collection(recs: list[dict], generated: list[dict]) -> list[dict]:
 
 
 def transferred(recs: list[dict], generated: list[dict], recordings: list[dict]) -> list[dict]:
-    """'Transferiu': depois de jogar um mapa gerado (≥2 vezes), a partida
-    gravada SEGUINTE mostra o duelo melhor que a partida que gerou o mapa
-    (chegada na cabeça ≥5% mais rápida ou overshoot ≥10% menor)."""
+    """'Transferred': after playing a generated map (≥2 times), the NEXT
+    recorded match shows better duels than the match that generated the map
+    (reaching the head ≥5% faster or ≥10% less overshoot)."""
     recs_by_id = {r["id"]: r for r in recordings}
     out = []
     for spec in generated:
@@ -369,22 +369,22 @@ def transferred(recs: list[dict], generated: list[dict], recordings: list[dict])
     return out
 
 
-# ------------------------------------------------------------------ conquistas
+# ------------------------------------------------------------------ achievements
 
 def _median(r: dict, key: str) -> float | None:
     return (r["summary"].get(key) or {}).get("median")
 
 
 ACHIEVEMENTS = [
-    ("primeira", "Primeiro tiro", "Jogou a primeira sessão.", lambda r: True),
-    ("freio", "Freio de mão", "Num clicking estático com 10+ abates, passou da borda do alvo em no máximo 10% dos flicks.",
+    ("primeira", "First shot", "Played your first session.", lambda r: True),
+    ("freio", "Handbrake", "In a static clicking session with 10+ kills, went past the target's edge on at most 10% of flicks.",
      lambda r: r["family"] == "grade" and (r["score"].get("abates") or 0) >= 10
      and r["rates"].get("overshoot_past_edge") is not None and r["rates"]["overshoot_past_edge"] <= 0.10),
-    ("sem_apostas", "Sem apostas", "15+ abates sem nenhum movimento antecipado (antes de 100 ms).",
+    ("sem_apostas", "No guessing", "15+ kills without a single anticipated movement (before 100 ms).",
      lambda r: (r["score"].get("abates") or 0) >= 15 and r["rates"].get("anticipated") == 0),
-    ("reflexo", "Reflexo", "Reação mediana abaixo de 200 ms numa sessão com 10+ abates.",
+    ("reflexo", "Reflex", "Median reaction under 200 ms in a session with 10+ kills.",
      lambda r: (r["score"].get("abates") or 0) >= 10 and (_median(r, "reaction_ms") or 1e9) < 200),
-    ("colado", "Colado", "70% do tempo na mira num tracking intermediário ou acima.",
+    ("colado", "Glued on", "70% time on target in an intermediate or harder tracking scenario.",
      lambda r: r["tier"] in ("intermediario", "avancado") and (r["score"].get("tempo_na_mira") or 0) >= 0.70),
 ]
 
@@ -402,25 +402,25 @@ def achievements(recs: list[dict], ev: list[dict], streak_days: int, best_score:
                     pass
     out = [{"id": aid, "name": n, "desc": d, "unlocked": aid in got, "at": got.get(aid)} for aid, n, d, _ in ACHIEVEMENTS]
     extra = [
-        ("avaliado", "Avaliado", "Completou a avaliação das 9 habilidades.", placement_at is not None),
-        ("recordista", "Recordista", "Bateu 10 recordes pessoais.", sum(e["pb"] for e in ev) >= 10),
-        ("ofensiva3", "Aquecendo", "3 dias de ofensiva.", streak_days >= 3),
-        ("ofensiva7", "Semana cheia", "7 dias de ofensiva.", streak_days >= 7),
-        ("ofensiva30", "Hábito", "30 dias de ofensiva.", streak_days >= 30),
-        ("cabeca_real", "Cabeça real", "3 estrelas num mapa gerado: acertou na cabeça do tamanho real.",
+        ("avaliado", "Placed", "Completed the placement of all 9 skills.", placement_at is not None),
+        ("recordista", "Record breaker", "Beat 10 personal bests.", sum(e["pb"] for e in ev) >= 10),
+        ("ofensiva3", "Warming up", "3-day streak.", streak_days >= 3),
+        ("ofensiva7", "Full week", "7-day streak.", streak_days >= 7),
+        ("ofensiva30", "Habit", "30-day streak.", streak_days >= 30),
+        ("cabeca_real", "Real head", "3 stars on a generated map: hit a real-size head.",
          any(c["stars"] >= 3 for c in coll)),
-        ("transferiu", "Transferiu", "A partida seguinte ao treino de um mapa gerado saiu melhor no duelo.",
+        ("transferiu", "Transferred", "The match after training on a generated map went better in the duels.",
          bool(transfers)),
     ]
     for rank_at in (400, 500, 600, 700, 800):
         nm = ruler.rank_of(rank_at)["name"]
-        extra.append((f"score{rank_at}", f"Score {nm}", f"Lakaim Score chegou a {nm} ({rank_at}).",
+        extra.append((f"score{rank_at}", f"Score {nm}", f"Lakaim Score reached {nm} ({rank_at}).",
                       best_score is not None and best_score >= rank_at))
     out += [{"id": a, "name": n, "desc": d, "unlocked": bool(ok), "at": None} for a, n, d, ok in extra]
     return out
 
 
-# ------------------------------------------------------------------ trilha
+# ------------------------------------------------------------------ trail
 
 def recommended_tier(energy: float | None) -> str:
     if energy is None or energy < 400:
@@ -429,8 +429,8 @@ def recommended_tier(energy: float | None) -> str:
 
 
 def trail(recs: list[dict], en: dict[str, float | None]) -> dict:
-    """Unidades = as 9 habilidades. A ordem SUGERIDA é da mais fraca para a
-    mais forte (é a que mais puxa o Score); o jogador escolhe a que quiser."""
+    """Units = the 9 skills. The SUGGESTED order goes from weakest to strongest
+    (the weakest drags the Score the most); the player picks whichever they want."""
     units = []
     for f in ruler.FAMILIES:
         fam = [r for r in recs if r["family"] == f]
@@ -439,7 +439,7 @@ def trail(recs: list[dict], en: dict[str, float | None]) -> dict:
         lessons_since = sum(1 for r in fam if r["kind"] == "lesson" and r["at"] > last_prova_at)
         crowns = 0
         prev_e = None
-        for p in provas:  # a prova coroa quando mantém ou sobe a energia
+        for p in provas:  # a test ("prova") earns a crown when it keeps or raises the energy
             if p["raw_energy"] is not None and (prev_e is None or p["raw_energy"] >= prev_e - 10):
                 crowns += 1
             prev_e = p["raw_energy"] if p["raw_energy"] is not None else prev_e
@@ -456,15 +456,15 @@ def trail(recs: list[dict], en: dict[str, float | None]) -> dict:
         u["suggested_rank"] = i + 1
     first = order[0]
     label = f"{FAMILY_LABEL[first['family']]} ({first['name']})"
-    note = (f"Sugestão do coach: comece por {label} — é a sua habilidade mais fraca e a que mais puxa o "
-            f"Score para baixo. Seguir essa ordem tende a render mais, mas a escolha é sua: qualquer unidade conta.")
+    note = (f"Coach's suggestion: start with {label}: it's your weakest skill and the one dragging your "
+            f"Score down the most. Following this order tends to pay off more, but the choice is yours: any unit counts.")
     return {"units": units, "suggested": [u["family"] for u in order], "note": note}
 
 
-# ------------------------------------------------------------------ tudo junto
+# ------------------------------------------------------------------ all together
 
 def score_history(recs: list[dict], prof: dict) -> list[dict]:
-    """O Score ao fim de cada dia com treino (desde que as 9 estejam medidas)."""
+    """The Score at the end of each training day (as long as all 9 are measured)."""
     out = []
     days = sorted({local_day(r["at"]) for r in recs})
     for d in days:
@@ -490,9 +490,9 @@ def week_start(day: dt.date) -> dt.date:
 
 
 def weekly_evolution(recs: list[dict], prof: dict, today: dt.date) -> dict:
-    """Evolução do Score nesta semana (segunda a domingo), em %. A base é o
-    Score no fim da semana passada; quem fez a avaliação nesta semana parte
-    da avaliação."""
+    """Score progress this week (Monday to Sunday), in %. The baseline is the
+    Score at the end of last week; whoever did the placement this week starts
+    from the placement."""
     hist = score_history(recs, prof)
     ws = week_start(today)
     before = [h for h in hist if dt.date.fromisoformat(h["day"]) < ws]
@@ -553,9 +553,9 @@ def progress(recs: list[dict], prof: dict, *, now: float | None = None, generate
 
 
 def league(players: list[tuple[str, str, list[dict], dict]], me: str | None, now: float | None = None) -> dict:
-    """Liga dos amigos: ordenada pela EVOLUÇÃO do Score na semana (%), não pelo
-    Score: quem começou agora compete de igual com quem já mira bem. Empate:
-    XP da semana."""
+    """Friends league: sorted by the week's Score PROGRESS (%), not by the
+    Score: someone who just started competes on equal terms with someone who
+    already aims well. Tie-break: the week's XP."""
     now = now or time.time()
     today = local_day(now)
     ws = week_start(today)
@@ -574,7 +574,7 @@ def league(players: list[tuple[str, str, list[dict], dict]], me: str | None, now
 
 
 def rewards(before: dict, after: dict, sid: str) -> dict:
-    """O que a sessão que acabou de entrar rendeu (a tela de fim de sessão)."""
+    """What the session that just came in earned (the end-of-session screen)."""
     was = {a["id"] for a in before["achievements"] if a["unlocked"]}
     new_ach = [a for a in after["achievements"] if a["unlocked"] and a["id"] not in was]
     q_was = {q["id"] for q in before["quests"] if q["done"]}

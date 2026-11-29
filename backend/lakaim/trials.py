@@ -1,9 +1,10 @@
-"""Análise por alvo. O trainer do navegador sabe ONDE está cada alvo, então as
-medidas são contra o alvo real (no aimscope, o alvo do KovaaK's era estimado).
+"""Per-target analysis. The browser trainer knows WHERE each target is, so the
+measures are taken against the real target (in aimscope, the KovaaK's target was
+estimated).
 
-Coordenadas: (yaw, pitch) em graus. Para direções e projeções usamos o plano
-tangente local, com o yaw encolhido pelo cos do pitch do alvo; para distâncias
-escalares, a separação angular de verdade.
+Coordinates: (yaw, pitch) in degrees. For directions and projections we use the
+local tangent plane, with yaw shrunk by the cosine of the target's pitch; for
+scalar distances, the true angular separation.
 """
 
 from __future__ import annotations
@@ -18,12 +19,13 @@ from .kinematics import Kinematics
 from .measures import sparc
 from .segments import HI_DEG_S, LO_DEG_S, Bout
 
-# Do alvo na tela ao músculo leva ~100 ms no mínimo. Movimento rumo ao alvo que
-# começa antes disso não é reação: é aposta (antecipação). Na 1ª sessão real,
-# 55 de 80 flicks saíram antes de 100 ms rumo ao CENTRO da parede, e não ao alvo.
+# From the target on screen to the muscle takes ~100 ms at least. Movement
+# toward the target that starts earlier is not a reaction: it is a guess
+# (anticipation). In the 1st real session, 55 of 80 flicks left before 100 ms
+# toward the CENTER of the wall, not toward the target.
 ANTICIPATION_MS = 100
-ONSET_FRACTION = 0.10  # o início é onde a velocidade rumo ao alvo passa de 10% do pico
-ONSET_FLOOR_DEG_S = 2.0  # ... e dali desce a rampa até o pé, acima do tremor
+ONSET_FRACTION = 0.10  # the onset is where the speed toward the target exceeds 10% of the peak
+ONSET_FLOOR_DEG_S = 2.0  # ... and from there it walks down the ramp to its foot, above tremor
 DIRECTION_WINDOW_MS = 40
 REALIGN_MAX_MS = 600
 REALIGN_MIN_SPEED = 10.0  # deg/s
@@ -40,7 +42,7 @@ def angular_radius(x: float, y: float, z: float, r: float) -> float:
 
 
 def great_circle(yaw1, pitch1, yaw2, pitch2):
-    """Separação angular (graus), aceita arrays."""
+    """Angular separation (degrees); accepts arrays."""
     y1, p1, y2, p2 = map(np.radians, (yaw1, pitch1, yaw2, pitch2))
     c = np.sin(p1) * np.sin(p2) + np.cos(p1) * np.cos(p2) * np.cos(y1 - y2)
     return np.degrees(np.arccos(np.clip(c, -1.0, 1.0)))
@@ -70,13 +72,14 @@ class FlickTrial:
 
 
 def _onset(kin: Kinematics, i_s: int, i_e: int, u: np.ndarray, cosk: float) -> int | None:
-    """Início do movimento RUMO AO ALVO depois do spawn.
+    """Onset of the movement TOWARD THE TARGET after the spawn.
 
-    A mão quase nunca está parada quando o alvo nasce: num flick rápido ela
-    ainda escorrega do abate anterior. Por isso o início é medido na componente
-    da velocidade na direção do alvo (o que afasta ou cruza não conta), a partir
-    do flick principal (50% do pico) andando para trás até 10% do pico. Se a
-    mão já ia rumo ao alvo no spawn, o início é o próprio spawn (antecipação).
+    The hand is almost never still when the target spawns: in a fast flick it
+    is still sliding from the previous kill. So the onset is measured on the
+    velocity component in the target's direction (moving away or across does
+    not count), starting from the main flick (50% of the peak) and walking back
+    to 10% of the peak. If the hand was already heading to the target at the
+    spawn, the onset is the spawn itself (anticipation).
     """
     vu = kin.vyaw[i_s : i_e + 1] * cosk * u[0] + kin.vpitch[i_s : i_e + 1] * u[1]
     peak = float(np.max(vu)) if len(vu) else 0.0
@@ -86,31 +89,31 @@ def _onset(kin: Kinematics, i_s: int, i_e: int, u: np.ndarray, cosk: float) -> i
     k = int(np.nonzero(vu >= 0.5 * peak)[0][0])
     while k > 0 and vu[k - 1] > level:
         k -= 1
-    # 10% de um flick de 230°/s ainda é 23°/s: desce a rampa até o pé dela
+    # 10% of a 230°/s flick is still 23°/s: walk down the ramp to its foot
     while k > 0 and ONSET_FLOOR_DEG_S < vu[k - 1] < vu[k]:
         k -= 1
     return i_s + k
 
 
-# Uma correção é um submovimento que MOVE a mira de verdade. O tremor faz a
-# velocidade oscilar (±4 counts dão picos de 7°/s), mas desloca centésimos de
-# grau; a correção de um flick que passou do alvo desloca graus.
+# A correction is a submovement that really MOVES the crosshair. Tremor makes
+# the speed oscillate (±4 counts give 7°/s peaks), but it moves hundredths of a
+# degree; the correction of a flick that overshot the target moves degrees.
 SUBMOVE_MIN_DEG_S = 3.0
 SUBMOVE_PROMINENCE_DEG_S = 2.0
-# Um submovimento de verdade sobe de perto do zero (proeminência ≈ altura); a
-# ondulação do tremor sobre uma correção de 25°/s tem proeminência de 2–4°/s.
+# A real submovement rises from near zero (prominence ≈ height); the tremor
+# ripple on top of a 25°/s correction has a prominence of 2–4°/s.
 SUBMOVE_RELATIVE_PROMINENCE = 0.3
 SUBMOVE_MIN_GAP_MS = 20
 CORRECTION_MIN_DEG = 0.2
 
 
 def _corrections(kin: Kinematics, onset: int, i_e: int, cosk: float) -> int:
-    """Submovimentos depois do primeiro, do início do movimento até o abate.
+    """Submovements after the first one, from movement onset to the kill.
 
-    O perfil de velocidade é cortado nos mínimos entre picos; cada pedaço é um
-    submovimento. Conta o que desloca a mira (deslocamento LÍQUIDO, do começo
-    ao fim do pedaço) pelo menos CORRECTION_MIN_DEG: o vaivém do tremor soma
-    caminho, mas não sai do lugar.
+    The speed profile is cut at the minima between peaks; each piece is a
+    submovement. It counts the ones that move the crosshair (NET displacement,
+    from the start to the end of the piece) at least CORRECTION_MIN_DEG: the
+    back-and-forth of tremor adds path length but goes nowhere.
     """
     seg = kin.speed[onset : i_e + 1]
     if len(seg) < 3:
@@ -231,23 +234,23 @@ def trial_dict(t: FlickTrial) -> dict:
 @dataclass
 class Tracking:
     on_target_ratio: float
-    error_deg: np.ndarray  # erro por amostra da grade, dentro da sessão
-    lead_deg: np.ndarray  # erro de yaw com sinal: + à frente do alvo, − atrás
+    error_deg: np.ndarray  # error per grid sample, within the session
+    lead_deg: np.ndarray  # signed yaw error: + ahead of the target, − behind
     reversal_lags_ms: list[float]
     reversals: int
-    lost_reversals: int  # realinhou depois de 350 ms ou não realinhou
+    lost_reversals: int  # realigned after 350 ms or never realigned
 
 
 REVERSAL_SIDE_MS = 40
-REVERSAL_MIN_SPEED = 12.0  # deg/s dos dois lados: abaixo disso é curva, não tranco
+REVERSAL_MIN_SPEED = 12.0  # deg/s on both sides: below this it is a curve, not a jolt
 
 
 def _reversals(vt: np.ndarray, fs: float, min_speed: float = REVERSAL_MIN_SPEED) -> np.ndarray:
-    """Inversões BRUSCAS do alvo: rápido para um lado 40 ms antes e rápido para o
-    outro 40 ms depois. Numa curva suave o alvo desacelera até parar (não há
-    tranco para realinhar). E não depende de o pico cair numa amostra: com a
-    velocidade calculada exatamente zero no pico, a regra antiga (troca de sinal
-    sem zeros) perdia metade das inversões."""
+    """SHARP target reversals: fast one way 40 ms before and fast the other way
+    40 ms after. On a smooth curve the target slows down to a stop (there is no
+    jolt to realign to). And it does not depend on the peak landing on a sample:
+    with the speed computed as exactly zero at the peak, the old rule (sign
+    change without zeros) missed half the reversals."""
     k = max(1, int(REVERSAL_SIDE_MS * fs / 1000.0))
     if len(vt) <= 2 * k:
         return np.array([], dtype=int)
@@ -255,11 +258,11 @@ def _reversals(vt: np.ndarray, fs: float, min_speed: float = REVERSAL_MIN_SPEED)
     sharp = (np.abs(before) >= min_speed) & (np.abs(after) >= min_speed) & (
         np.sign(before) != np.sign(after)
     )
-    idx = np.nonzero(sharp)[0] + k  # o centro da janela
+    idx = np.nonzero(sharp)[0] + k  # the center of the window
     out: list[int] = []
     for i in idx:
         if out and i - out[-1] <= 2 * k:
-            # mesma inversão vista por várias janelas: fica o ponto onde a velocidade cruza o zero
+            # the same reversal seen by several windows: keep the point where the speed crosses zero
             continue
         seg = vt[i - k : i + k + 1]
         cross = np.nonzero(np.sign(seg[1:]) != np.sign(seg[:-1]))[0]
@@ -268,7 +271,7 @@ def _reversals(vt: np.ndarray, fs: float, min_speed: float = REVERSAL_MIN_SPEED)
 
 
 def tracking(kin: Kinematics, target: dict, path: np.ndarray, duration_ms: float) -> Tracking:
-    """path: matriz (n, 4) de [t_ms, id, x, y] na parede z = target['z']."""
+    """path: (n, 4) matrix of [t_ms, id, x, y] on the wall z = target['z']."""
     z = float(target["z"])
     ty = np.degrees(np.arctan2(path[:, 2], z))
     tp = np.degrees(np.arctan2(path[:, 3], np.hypot(path[:, 2], z)))
@@ -281,7 +284,7 @@ def tracking(kin: Kinematics, target: dict, path: np.ndarray, duration_ms: float
     err = great_circle(kin.yaw[sel], kin.pitch[sel], yaw_t, pitch_t)
     on = float(np.mean(err <= r_ang)) if len(err) else 0.0
 
-    # velocidade do alvo pela própria trajetória gravada
+    # target speed from its own recorded path
     vt = np.gradient(yaw_t, 1.0 / kin.fs)
     lead = (kin.yaw[sel] - yaw_t) * np.sign(vt)
 
@@ -293,7 +296,7 @@ def tracking(kin: Kinematics, target: dict, path: np.ndarray, duration_ms: float
     max_k = int(REALIGN_MAX_MS * kin.fs / 1000.0)
     side = int(REVERSAL_SIDE_MS * kin.fs / 1000.0)
     for f in flips:
-        # o sentido novo é lido depois da inversão: no cruzamento a velocidade pode ser 0
+        # the new direction is read after the reversal: at the crossing the speed may be 0
         new_dir = sign[min(f + side, len(sign) - 1)]
         seg = vcam[f : f + max_k] * new_dir
         ok = np.nonzero(seg >= REALIGN_MIN_SPEED)[0]

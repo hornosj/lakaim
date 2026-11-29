@@ -1,13 +1,13 @@
-"""Regressão do harness (web/scripts/harness.ts): jogadores simulados jogaram a
-Faísca adaptativa com o motor real do navegador.
+"""Harness regression (web/scripts/harness.ts): simulated players played the
+adaptive Faísca with the browser's real engine.
 
-- A escada do Python refaz a do navegador TESTE A TESTE e chega ao mesmo
-  equilíbrio (se uma das duas mudar sozinha, isto quebra).
-- Jogador melhor estabiliza numa velocidade maior, sem sobreposição.
-- O sucesso depois de convergir fica perto dos 70,7% da regra 2-para-1.
+- The Python staircase replays the browser's TRIAL BY TRIAL and reaches the same
+  equilibrium (if either one changes on its own, this breaks).
+- A better player settles at a higher speed, with no overlap.
+- The success rate after converging stays near the 70.7% of the 2-up-1-down rule.
 
-Para regenerar: `npm run harness` em web/ e copie
-sprite/.build/harness/fixture.json para tests/fixtures/faisca_harness.json.
+To regenerate: run `npm run harness` in web/ and copy
+sprite/.build/harness/fixture.json to tests/fixtures/faisca_harness.json.
 """
 
 import json
@@ -33,7 +33,7 @@ def summaries():
 def test_python_replays_the_browser_staircase_exactly():
     for runs in summaries().values():
         for run, ad in runs:
-            assert ad["replay_ok"], f"{run['player']} semente {run['seed']}"
+            assert ad["replay_ok"], f"{run['player']} seed {run['seed']}"
             if run["ts_equilibrium"] is None:
                 assert ad["equilibrium"] is None
             else:
@@ -45,7 +45,7 @@ def test_better_players_settle_at_higher_speeds_without_overlap():
     ranges = []
     for name in ORDER:
         eqs = [ad["equilibrium"] for _, ad in by[name]]
-        assert all(e is not None for e in eqs), f"{name} não convergiu em todas as sementes"
+        assert all(e is not None for e in eqs), f"{name} did not converge on every seed"
         ranges.append((min(eqs), max(eqs)))
     for (lo_a, hi_a), (lo_b, hi_b) in zip(ranges, ranges[1:]):
         assert hi_a < lo_b

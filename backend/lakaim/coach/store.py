@@ -1,10 +1,10 @@
-"""O que o agente lembra, no disco (no Sprite, o disco persiste e dorme junto).
+"""What the agent remembers, on disk (on the Sprite, the disk persists and sleeps with it).
 
-    <data>/sessions/<id>/session.json   a sessão crua do trainer
-    <data>/sessions/<id>/analysis.json  as medidas
-    <data>/sessions/<id>/coach.json     a leitura do coach (status + texto)
-    <data>/memory.jsonl                 notas duráveis sobre o jogador
-    <data>/chat.jsonl                   a conversa
+    <data>/sessions/<id>/session.json   the raw trainer session
+    <data>/sessions/<id>/analysis.json  the measures
+    <data>/sessions/<id>/coach.json     the coach's reading (status + text)
+    <data>/memory.jsonl                 durable notes about the player
+    <data>/chat.jsonl                   the conversation
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ class Store:
     def __init__(self, root: Path):
         self.root = Path(root)
 
-    # ---------------------------------------------------------- sessões
+    # ---------------------------------------------------------- sessions
 
     @property
     def sessions_dir(self) -> Path:
@@ -50,7 +50,7 @@ class Store:
         return json.loads((d / "analysis.json").read_text(encoding="utf-8"))
 
     def session_ids(self) -> list[str]:
-        """Do mais novo para o mais velho."""
+        """Newest to oldest."""
         return sorted((p.name for p in self.sessions_dir.iterdir() if ID_RE.match(p.name)), reverse=True)
 
     def coach(self, sid: str) -> dict | None:
@@ -64,7 +64,7 @@ class Store:
         payload = {"status": status, "text": text, "error": error, "at": time.time()}
         (d / "coach.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
-    # ------------------------------------------------- gravações de partida
+    # ------------------------------------------------- match recordings
 
     REC_RE = re.compile(r"^rec-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
     REC_FILES = ("manifest.json", "mouse.parquet", "enemies.parquet", "screen.parquet", "screen_stats.json",
@@ -100,7 +100,7 @@ class Store:
             return None
         return json.loads((d / "duels.json").read_text(encoding="utf-8"))
 
-    # -------------------------------------------------- cenários gerados
+    # -------------------------------------------------- generated scenarios
 
     @property
     def generated_dir(self) -> Path:
@@ -116,21 +116,21 @@ class Store:
         return sorted(specs, key=lambda s: s.get("source", {}).get("created_at", ""), reverse=True)
 
     def variants(self) -> list[dict]:
-        """As variações de mapas do KovaaK's que o coach criou (create_map_variant), a mais nova primeiro."""
+        """The KovaaK's map variants the coach created (create_map_variant), newest first."""
         return list(reversed(self._read("kvk_variants.jsonl")))
 
     def add_variant(self, item: dict) -> None:
         self._append("kvk_variants.jsonl", item)
 
     def faisca_equilibrium(self) -> float | None:
-        """O equilíbrio da Faísca adaptativa mais recente (a 'pontuação' que o gerador usa)."""
+        """The equilibrium of the most recent adaptive VT Pasu session (faisca-adaptativo; the 'score' the generator uses)."""
         for sid in self.session_ids():
             a = self.analysis(sid)
             if a and a.get("scenario") == "faisca-adaptativo" and (a.get("adaptive") or {}).get("equilibrium"):
                 return float(a["adaptive"]["equilibrium"])
         return None
 
-    # ---------------------------------------------------------- memória
+    # ---------------------------------------------------------- memory
 
     def _append(self, name: str, item: dict) -> None:
         with _lock:

@@ -1,5 +1,5 @@
-"""O agente do Lakaim: lê as medidas e o histórico do jogador e diz o que treinar.
+"""The Lakaim agent: reads the player's measures and history and says what to train.
 
-O LLM interpreta e prescreve; todo número vem das ferramentas (a medição é do
-sensor, nunca do modelo).
+The LLM interprets and prescribes; every number comes from the tools (the
+measuring is done by the sensor, never by the model).
 """

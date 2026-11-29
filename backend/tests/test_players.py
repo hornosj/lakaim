@@ -1,4 +1,4 @@
-"""Cada jogador com o próprio coach: os dados de um não aparecem para o outro."""
+"""Each player with their own coach: one player's data never shows up for another."""
 
 import json
 
@@ -9,7 +9,7 @@ from lakaim import players, server
 from lakaim.synth import flick_session
 
 YAWS = [15.0, -10.0, 22.0, 5.0, -18.0, 30.0]
-OWNER_CODE = "codigo-do-dono-de-teste"
+OWNER_CODE = "test-owner-code"
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def as_(code):
     return {"x-lakaim-code": code}
 
 
-def new_friend(site, name="Amigo"):
+def new_friend(site, name="Friend"):
     r = site.post("/api/admin/players", json={"name": name}, headers=as_(OWNER_CODE))
     assert r.status_code == 200, r.text
     return r.json()
@@ -46,7 +46,7 @@ def test_each_player_sees_only_their_own_sessions(site):
     friend_list = [s["session_id"] for s in site.get("/api/sessions", headers=as_(friend["code"])).json()]
     assert owner_list == [mine["session_id"]]
     assert friend_list == [theirs["session_id"]]
-    # nem pelo id direto
+    # not even by the direct id
     assert site.get(f"/api/sessions/{mine['session_id']}", headers=as_(friend["code"])).status_code == 404
 
 
@@ -54,16 +54,16 @@ def test_memory_chat_and_generated_are_separate(site, tmp_path):
     friend = new_friend(site)
     owner = players.Registry(tmp_path).resolve(OWNER_CODE)
     owner_dir = players.Registry(tmp_path).folder(owner.id)
-    (owner_dir / "memory.jsonl").write_text(json.dumps({"at": "x", "text": "segredo do dono"}) + "\n", encoding="utf-8")
+    (owner_dir / "memory.jsonl").write_text(json.dumps({"at": "x", "text": "owner's secret"}) + "\n", encoding="utf-8")
     assert site.get("/api/memory", headers=as_(friend["code"])).json() == []
-    assert site.get("/api/memory", headers=as_(OWNER_CODE)).json()[0]["text"] == "segredo do dono"
+    assert site.get("/api/memory", headers=as_(OWNER_CODE)).json()[0]["text"] == "owner's secret"
     assert site.get("/api/scenarios/generated", headers=as_(friend["code"])).json() == []
 
 
 def test_no_code_wrong_code_and_revoked_code_are_refused(site):
     friend = new_friend(site)
     assert site.get("/api/sessions").status_code == 401
-    assert site.get("/api/sessions", headers=as_("chute")).status_code == 401
+    assert site.get("/api/sessions", headers=as_("guess")).status_code == 401
     assert site.post(f"/api/admin/players/{friend['id']}/revoke", headers=as_(OWNER_CODE)).status_code == 200
     assert site.get("/api/sessions", headers=as_(friend["code"])).status_code == 401
 
@@ -73,7 +73,7 @@ def test_only_the_owner_manages_players(site):
     assert site.post("/api/admin/players", json={"name": "x"}, headers=as_(friend["code"])).status_code == 403
     assert site.get("/api/admin/players", headers=as_(friend["code"])).status_code == 403
     listed = site.get("/api/admin/players", headers=as_(OWNER_CODE)).json()
-    assert {p["name"] for p in listed} == {"João", "Amigo"}
+    assert {p["name"] for p in listed} == {"João", "Friend"}
     assert "code" not in json.dumps(listed) or all("code_sha256" not in p for p in listed)
 
 
@@ -85,13 +85,13 @@ def test_access_says_who_you_are(site):
 
 
 def test_owner_inherits_the_old_loose_data(tmp_path, monkeypatch):
-    # dados de antes de existir jogador, soltos na raiz
+    # data from before players existed, loose in the root
     (tmp_path / "sessions" / "20261124-100000-aaaaaa").mkdir(parents=True)
-    (tmp_path / "memory.jsonl").write_text('{"at":"x","text":"antigo"}\n', encoding="utf-8")
+    (tmp_path / "memory.jsonl").write_text('{"at":"x","text":"old"}\n', encoding="utf-8")
     monkeypatch.setattr(server, "DATA", tmp_path)
     monkeypatch.setattr(server, "OWNER_CODE_SHA256", players.code_hash(OWNER_CODE))
     c = TestClient(server.app)
-    assert c.get("/api/memory", headers=as_(OWNER_CODE)).json()[0]["text"] == "antigo"
+    assert c.get("/api/memory", headers=as_(OWNER_CODE)).json()[0]["text"] == "old"
     assert not (tmp_path / "memory.jsonl").exists()
 
 
@@ -102,10 +102,10 @@ def test_guests_have_a_daily_coach_limit(site, monkeypatch):
     from lakaim.coach import agent
 
     monkeypatch.setattr(agent, "chat", lambda store, text, session_id=None: type("R", (), {"text": "ok", "tool_calls": []})())
-    codes = [site.post("/api/chat", json={"message": "oi"}, headers=as_(friend["code"])).status_code for _ in range(3)]
+    codes = [site.post("/api/chat", json={"message": "hi"}, headers=as_(friend["code"])).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
-    # o dono não tem teto
-    assert all(site.post("/api/chat", json={"message": "oi"}, headers=as_(OWNER_CODE)).status_code == 200 for _ in range(3))
+    # the owner has no cap
+    assert all(site.post("/api/chat", json={"message": "hi"}, headers=as_(OWNER_CODE)).status_code == 200 for _ in range(3))
 
 
 def test_local_dev_without_owner_stays_open(tmp_path, monkeypatch):
@@ -134,7 +134,7 @@ def test_no_code_enters_the_empty_demo_account(demo_site):
 
 
 def test_demo_is_a_guest_and_a_wrong_code_is_still_refused(demo_site):
-    assert demo_site.get("/api/sessions", headers=as_("chute")).status_code == 401
+    assert demo_site.get("/api/sessions", headers=as_("guess")).status_code == 401
     assert demo_site.get("/api/admin/players").status_code == 403
     listed = demo_site.get("/api/admin/players", headers=as_(OWNER_CODE)).json()
     demo = [p for p in listed if p["demo"]]

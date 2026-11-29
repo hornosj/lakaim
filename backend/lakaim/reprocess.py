@@ -1,7 +1,7 @@
-"""Refaz os duelos das gravações guardadas com a extração atual (depois de
-corrigir uma medida, os cenários gerados têm de partir dos números certos).
+"""Redoes the duels of the stored recordings with the current extraction (after
+fixing a measure, the generated scenarios have to start from the right numbers).
 
-    python -m lakaim.reprocess [pasta-de-dados]
+    python -m lakaim.reprocess [data-folder]
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ def main(data: Path) -> None:
         rep = recording.extract(recording.load(d)).to_dict()
         (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
         s = rep["summary"]
-        print(rid, s.get("duels"), "duelos · overshoot", s.get("overshoot_deg"))
+        print(rid, s.get("duels"), "duels · overshoot", s.get("overshoot_deg"))
 
 
 if __name__ == "__main__":

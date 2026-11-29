@@ -1,5 +1,5 @@
-"""Gravação de Valorant → duelos: cada medida recupera o que foi plantado, e os
-falsos inimigos (faixa larga, HUD fixo) ficam de fora."""
+"""Valorant recording → duels: each measurement recovers what was planted, and the
+fake enemies (wide strip, fixed HUD) are left out."""
 
 import pytest
 
@@ -21,8 +21,8 @@ def report(tmp_path, duels=DUELS, **kw):
 def test_finds_each_duel_and_drops_the_fakes(tmp_path):
     rep = report(tmp_path)
     assert len(rep.duels) == len(DUELS)
-    assert rep.dropped_hud >= 1  # o ícone fixo do HUD
-    # a faixa larga nem vira candidata (forma errada)
+    assert rep.dropped_hud >= 1  # the fixed HUD icon
+    # the wide strip doesn't even become a candidate (wrong shape)
     assert all(d.body_height_deg > 1 for d in rep.duels)
 
 
@@ -30,7 +30,7 @@ def test_appear_times_and_flick_angles_are_recovered(tmp_path):
     rep = report(tmp_path)
     for d, s in zip(rep.duels, DUELS):
         assert d.t_appear_ms == pytest.approx(s.appear_ms, abs=10)
-    # o primeiro: a câmera está em 0,0; a cabeça a ~14° à direita
+    # the first one: the camera is at 0,0; the head ~14° to the right
     first = rep.duels[0]
     assert first.offset_yaw == pytest.approx(14.0, abs=0.3)
     assert first.flick_deg == pytest.approx(14.0, abs=1.2)
@@ -44,7 +44,7 @@ def test_reaction_is_recovered(tmp_path):
 
 
 def test_crosshair_placement_error_is_the_head_height(tmp_path):
-    # inimigo no centro, 3° abaixo: a cabeça fica abaixo da mira (erro negativo)
+    # enemy in the center, 3° below: the head is below the crosshair (negative error)
     rep = report(tmp_path, [SynthDuel(appear_ms=500, world_yaw=8.0, world_pitch=-3.0, body_deg=4.0)], hud=False)
     head = -3.0 + 4.0 * (0.5 - 0.09)
     assert rep.duels[0].head_offset_pitch == pytest.approx(head, abs=0.3)
@@ -62,13 +62,13 @@ def test_enemy_strafe_speed_is_measured_in_the_world(tmp_path):
     moving = [SynthDuel(appear_ms=500, world_yaw=10.0, world_pitch=0.0, speed=18.0, reversal_ms=400, visible_ms=1500)]
     rep = report(tmp_path, moving, hud=False)
     d = rep.duels[0]
-    # a câmera o segue, mas a velocidade dele no mundo continua sendo ~18°/s
+    # the camera follows them, but their speed in the world is still ~18°/s
     assert d.enemy_speed_deg_s == pytest.approx(18.0, rel=0.25)
     assert d.enemy_reversals >= 2
 
 
 def test_enemy_side_switch_period_is_recovered(tmp_path):
-    # troca de lado a cada 550 ms: o serrilhado de pixel e de count não pode virar troca
+    # switches direction every 550 ms: pixel and count jaggedness must not become a switch
     moving = [SynthDuel(appear_ms=500, world_yaw=10.0, world_pitch=0.0, speed=14.0, reversal_ms=550, visible_ms=2400)]
     d = report(tmp_path, moving, hud=False).duels[0]
     period = d.duration_ms / max(d.enemy_reversals, 1)
@@ -76,19 +76,19 @@ def test_enemy_side_switch_period_is_recovered(tmp_path):
 
 
 def test_big_flicks_do_not_invent_side_switches(tmp_path):
-    # flicks grandes e overshoot: a mira gira rápido enquanto o inimigo está na tela
+    # big flicks and overshoot: the crosshair turns fast while the enemy is on screen
     ds = [
         SynthDuel(appear_ms=500 + 2200 * i, world_yaw=y, world_pitch=p, speed=14.0 * (-1) ** i, reversal_ms=550,
                   visible_ms=1400, reaction_ms=r, overshoot_deg=o)
         for i, (y, p, r, o) in enumerate([(14, -1, 230, 0), (-6, 0.5, 190, 1.5), (20, -2, 260, 0), (3, 0, 200, 2.0)])
     ]
     for d in report(tmp_path, ds).duels:
-        # 1400 ms trocando a cada 550 ms: 2 trocas (aceita 1 a 3 pela borda da janela)
+        # 1400 ms switching every 550 ms: 2 switches (accepts 1 to 3 because of the window edge)
         assert 1 <= d.enemy_reversals <= 3, (d.t_appear_ms, d.enemy_reversals)
 
 
 def test_following_a_strafing_enemy_is_not_overshoot(tmp_path):
-    # acompanhar o inimigo que anda não é passar da cabeça: a referência é a cabeça AGORA
+    # following a moving enemy is not going past the head: the reference is the head NOW
     moving = [SynthDuel(appear_ms=500, world_yaw=12.0, world_pitch=0.0, speed=14.0, reversal_ms=550, visible_ms=1400)]
     assert report(tmp_path, moving, hud=False).duels[0].overshoot_deg < 0.5
     over = [SynthDuel(appear_ms=500, world_yaw=12.0, world_pitch=0.0, speed=14.0, reversal_ms=550, visible_ms=1400,
@@ -105,8 +105,8 @@ def test_summary(tmp_path):
     s = report(tmp_path).to_dict()["summary"]
     assert s["duels"] == len(DUELS)
     assert 180 <= s["reaction_ms"] <= 240
-    # o lado é relativo à MIRA no instante do duelo: depois do 1º (14°), o 2º
-    # (-6°) fica à esquerda, o 3º (20°) à direita e o 4º (2°) à esquerda
+    # the side is relative to the CROSSHAIR at the moment of the duel: after the 1st (14°),
+    # the 2nd (-6°) is on the left, the 3rd (20°) on the right and the 4th (2°) on the left
     assert s["side_right_rate"] == pytest.approx(0.5)
 
 
@@ -116,12 +116,12 @@ def test_report_is_json_serializable(tmp_path):
     json.dumps(report(tmp_path).to_dict())
 
 
-# ------------------------------------------------- diagnóstico (25/11/2026)
-# A primeira partida real deu 0 duelos sem dizer por quê: a captura de tela do
-# gravador 0.2.0 parou aos 4,7 s de 303 s (ACCESS_LOST ao entrar na tela cheia
-# exclusiva) e o mouse gravou sozinho. Estes testes reproduzem essa partida.
+# ------------------------------------------------- diagnosis (2026-11-25)
+# The first real match gave 0 duels without saying why: recorder 0.2.0's screen
+# capture stopped at 4.7 s of 303 s (ACCESS_LOST when entering exclusive
+# fullscreen) and the mouse recorded on its own. These tests reproduce that match.
 
-LONG = 40_000.0  # uma partida "longa": o diagnóstico de cobertura só vale a partir de 30 s
+LONG = 40_000.0  # a "long" match: the coverage diagnosis only applies from 30 s on
 
 
 def codes(rep):
@@ -137,8 +137,8 @@ def test_screen_that_stopped_is_named_with_the_fix(tmp_path):
                  game_window_mode="fullscreen", enemy_color="yellow")
     assert codes(rep)[0] == "screen_stopped"
     msg = rep.problems[0]["message"]
-    assert "parou aos 5 s de 40 s" in msg
-    assert "0.3.0" in msg and "tela cheia exclusiva" in msg
+    assert "stopped at 5 s of 40 s" in msg
+    assert "0.3.0" in msg and "exclusive fullscreen" in msg
     assert rep.quality["screen_coverage"] < 0.2
 
 
@@ -146,13 +146,13 @@ def test_new_recorder_with_gaps_points_to_borderless(tmp_path):
     rep = report(tmp_path, total_ms=LONG, screen_until_ms=4_700, app_version="0.3.0",
                  stats_extra={"reopens": 7, "last_error": "DuplicateOutput: E_ACCESSDENIED"})
     assert codes(rep)[0] == "screen_gaps"
-    assert "E_ACCESSDENIED" in rep.problems[0]["message"] and "janela sem borda" in rep.problems[0]["message"]
+    assert "E_ACCESSDENIED" in rep.problems[0]["message"] and "borderless window" in rep.problems[0]["message"]
 
 
 def _hist(peak_deg: float) -> list[int]:
     h = [0] * 36
     h[int(peak_deg // 10)] = 5000
-    h[0] = 50  # um pouco de vermelho do cenário
+    h[0] = 50  # a bit of red from the map
     return h
 
 
@@ -161,14 +161,14 @@ def test_no_color_seen_near_the_range_blames_the_calibration(tmp_path):
                  stats_extra={"hue_hist": _hist(44), "enemy_hue_range": [48, 66]})
     assert codes(rep) == ["no_color_seen"]
     msg = rep.problems[0]["message"]
-    assert "Nenhum contorno amarelo" in msg and "45°" in msg and "calibração" in msg
+    assert "No yellow outline" in msg and "45°" in msg and "calibration" in msg
 
 
 def test_no_color_seen_far_from_the_range_asks_for_the_game_setting(tmp_path):
     rep = report(tmp_path, enemies=False, hud=False, desktop_strip=False, enemy_color="yellow",
                  stats_extra={"hue_hist": _hist(125), "enemy_hue_range": [48, 66]})
     msg = rep.problems[0]["message"]
-    assert "noutra cor" in msg and "Acessibilidade" in msg
+    assert "different color" in msg and "Accessibility" in msg
 
 
 def test_only_wide_boxes_are_not_people(tmp_path):
@@ -179,10 +179,10 @@ def test_only_wide_boxes_are_not_people(tmp_path):
 
 def test_few_duels_says_how_many_are_needed(tmp_path):
     rep = report(tmp_path, DUELS[:2])
-    assert codes(rep) == ["few_duels"] and "pelo menos 4" in rep.problems[0]["message"]
+    assert codes(rep) == ["few_duels"] and "at least 4" in rep.problems[0]["message"]
 
 
 def test_box_angles_use_the_screen_width_of_each_frame(tmp_path):
-    # monitor de 2560 px; o screen_stats (como no gravador antigo) diz 1920
+    # 2560 px monitor; screen_stats (as in the old recorder) says 1920
     rep = report(tmp_path, [DUELS[0]], hud=False, width=2560, stats_width=1920)
     assert rep.duels[0].offset_yaw == pytest.approx(14.0, abs=0.3)

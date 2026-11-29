@@ -1,11 +1,12 @@
-"""Segmentação do trace em movimentos (bouts) e janelas paradas.
+"""Segmentation of the trace into movements (bouts) and still windows.
 
-- bout: movimento intencional, detectado por histerese de velocidade. É a
-  unidade das métricas de suavidade e correção.
-- quiet: janela quase parada fora dos bouts, usada para o tremor.
+- bout: intentional movement, detected by speed hysteresis. It is the unit of
+  the smoothness and correction metrics.
+- quiet: an almost still window outside the bouts, used for tremor.
 
-Toda métrica cinemática é calculada POR SEGMENTO, nunca na sessão inteira
-(misturar navegação, flick e tremor confunde tudo). Herdado do aimscope.
+Every kinematic metric is computed PER SEGMENT, never over the whole session
+(mixing navigation, flicks and tremor muddles everything). Inherited from
+aimscope.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ MIN_QUIET_MS = 300
 
 @dataclass
 class Bout:
-    i0: int  # índices na grade [i0, i1)
+    i0: int  # grid indices [i0, i1)
     i1: int
 
     def slice(self) -> slice:

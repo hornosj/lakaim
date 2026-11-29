@@ -1,11 +1,12 @@
-"""O caminho do site: cria a gravação, sobe os arquivos do gravador, processa,
-gera o cenário e o cenário aparece na lista."""
+"""The site's path: create the recording, upload the recorder's files, process,
+generate the scenario and the scenario shows up in the list."""
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
-from lakaim import server
+from lakaim import generator, server
 from lakaim.synth_recording import SynthDuel, write
 
 DUELS = [
@@ -19,8 +20,15 @@ def client(tmp_path, monkeypatch):
     return TestClient(server.app)
 
 
+def not_enough_duels(n: int) -> str:
+    """The generator's own message for n duels, so the test doesn't pin its wording."""
+    with pytest.raises(generator.NotEnoughDuels) as e:
+        generator.generate([{"flick_deg": 1.0}] * n)
+    return str(e.value)
+
+
 def upload(c, folder: Path) -> str:
-    rid = c.post("/api/recordings", json={"name": "partida teste", "game": "valorant"}).json()["id"]
+    rid = c.post("/api/recordings", json={"name": "test match", "game": "valorant"}).json()["id"]
     for f in ("manifest.json", "mouse.parquet", "enemies.parquet", "screen.parquet", "screen_stats.json"):
         r = c.put(f"/api/recordings/{rid}/files/{f}", content=(folder / f).read_bytes())
         assert r.status_code == 200, r.text
@@ -43,11 +51,11 @@ def test_upload_process_generate_list(tmp_path, monkeypatch):
 def test_unknown_file_names_and_ids_are_refused(tmp_path, monkeypatch):
     c = client(tmp_path, monkeypatch)
     rid = c.post("/api/recordings", json={}).json()["id"]
-    # caminho com ../ codificado nem casa com a rota: recusado, e nada é escrito fora da pasta
-    assert c.put(f"/api/recordings/{rid}/files/..%2F..%2Fescapou.py", content=b"x").status_code in (404, 405)
-    assert not list(tmp_path.rglob("escapou.py"))
+    # an encoded ../ path doesn't even match the route: refused, and nothing is written outside the folder
+    assert c.put(f"/api/recordings/{rid}/files/..%2F..%2Fescaped.py", content=b"x").status_code in (404, 405)
+    assert not list(tmp_path.rglob("escaped.py"))
     assert c.put(f"/api/recordings/{rid}/files/evil.exe", content=b"x").status_code == 404
-    assert c.put("/api/recordings/rec-nao-existe/files/mouse.parquet", content=b"x").status_code == 404
+    assert c.put("/api/recordings/rec-does-not-exist/files/mouse.parquet", content=b"x").status_code == 404
 
 
 def test_generate_before_process_is_404_and_garbage_is_422(tmp_path, monkeypatch):
@@ -55,7 +63,7 @@ def test_generate_before_process_is_404_and_garbage_is_422(tmp_path, monkeypatch
     rid = c.post("/api/recordings", json={}).json()["id"]
     assert c.post(f"/api/recordings/{rid}/generate", json={}).status_code == 404
     c.put(f"/api/recordings/{rid}/files/manifest.json", content=b"{}")
-    c.put(f"/api/recordings/{rid}/files/mouse.parquet", content=b"isto nao e parquet")
+    c.put(f"/api/recordings/{rid}/files/mouse.parquet", content=b"this is not parquet")
     assert c.post(f"/api/recordings/{rid}/process").status_code == 422
 
 
@@ -64,11 +72,11 @@ def test_too_few_duels_is_a_clear_422(tmp_path, monkeypatch):
     rid = upload(c, write(tmp_path / "rec", DUELS[:2]))
     c.post(f"/api/recordings/{rid}/process")
     r = c.post(f"/api/recordings/{rid}/generate", json={})
-    assert r.status_code == 422 and "poucos duelos" in r.text
+    assert r.status_code == 422 and r.json()["detail"].startswith(not_enough_duels(2))
 
 
 def test_zero_duels_explains_the_cause_instead_of_counting(tmp_path, monkeypatch):
-    # a partida real de 25/11: a tela parou aos 4,7 s e o mouse seguiu até o fim
+    # the real match of 2026-11-25: the screen stopped at 4.7 s and the mouse went on to the end
     c = client(tmp_path, monkeypatch)
     rid = upload(c, write(tmp_path / "rec", DUELS, hud=False, total_ms=40_000, screen_until_ms=4_700,
                           app_version="0.2.0", enemy_color="yellow"))
@@ -77,17 +85,18 @@ def test_zero_duels_explains_the_cause_instead_of_counting(tmp_path, monkeypatch
     r = c.post(f"/api/recordings/{rid}/generate", json={})
     assert r.status_code == 422
     detail = r.json()["detail"]
-    assert detail.startswith("poucos duelos") and "parou aos 5 s" in detail and "0.3.0" in detail
+    assert detail.startswith(not_enough_duels(proc["summary"]["duels"]))
+    assert "stopped at 5 s" in detail and "0.3.0" in detail
 
 
 def test_recorder_download_is_served_without_the_access_code(tmp_path, monkeypatch):
-    # o repositório é privado: o .exe sai do próprio site (o Dockerfile o compila)
+    # the repository is private: the .exe is served by the site itself (the Dockerfile builds it)
     c = client(tmp_path, monkeypatch)
     monkeypatch.setattr(server, "DOWNLOADS", tmp_path / "downloads")
     assert c.get("/download/lakaim-recorder.exe").status_code == 404
     (tmp_path / "downloads").mkdir()
     (tmp_path / "downloads" / "lakaim-recorder.exe").write_bytes(b"MZ" + b"\0" * 64)
-    monkeypatch.setattr(server, "OWNER_CODE_SHA256", "x" * 64)  # site com código: o download não pede
+    monkeypatch.setattr(server, "OWNER_CODE_SHA256", "x" * 64)  # site with a code: the download doesn't ask for it
     r = c.get("/download/lakaim-recorder.exe")
     assert r.status_code == 200 and r.content[:2] == b"MZ"
     assert "attachment" in r.headers["content-disposition"]

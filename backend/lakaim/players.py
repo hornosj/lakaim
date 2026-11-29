@@ -1,13 +1,13 @@
-"""Jogadores do Lakaim: cada um entra com um CÓDIGO PESSOAL e tem a própria
-pasta (sessões, memória do coach, chat, gravações, cenários gerados).
+"""Lakaim players: each one signs in with a PERSONAL CODE and has their own
+folder (sessions, coach memory, chat, recordings, generated scenarios).
 
-    <data>/players.json             o registro: id, nome, sha256 do código, dono?, revogado?
-    <data>/players/<id>/...          tudo do jogador (o mesmo layout do Store)
+    <data>/players.json             the registry: id, name, code sha256, owner?, revoked?
+    <data>/players/<id>/...          everything of the player (the same layout as the Store)
 
-O código nunca é guardado, só o sha256 dele; a comparação é em tempo constante.
-O DONO (quem paga os créditos do Claude) cria e revoga os códigos dos
-convidados. O dono nasce do sha256 em LAKAIM_OWNER_CODE_SHA256 e, ao nascer,
-herda os dados antigos que estavam soltos na raiz (de antes de existir jogador).
+The code is never stored, only its sha256; the comparison is constant-time.
+The OWNER (who pays for the Claude credits) creates and revokes the guests'
+codes. The owner is created from the sha256 in LAKAIM_OWNER_CODE_SHA256 and, when
+created, inherits the old data that was loose in the root (from before players existed).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
-CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # sem 0/o, 1/l/i: fácil de ditar
+CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # no 0/o, 1/l/i: easy to read out loud
 CODE_LEN = 20
 LEGACY = ("sessions", "recordings", "generated", "memory.jsonl", "chat.jsonl")
 _lock = threading.Lock()
@@ -40,7 +40,7 @@ def new_code() -> str:
 
 def _slug(name: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", name.lower().strip())
-    s = s.strip("-")[:24] or "jogador"
+    s = s.strip("-")[:24] or "player"
     return f"{s}-{secrets.token_hex(2)}"
 
 
@@ -71,7 +71,7 @@ class Registry:
 
     def folder(self, pid: str) -> Path:
         if not ID_RE.match(pid):
-            raise ValueError("id de jogador inválido")
+            raise ValueError("invalid player id")
         return self.data / "players" / pid
 
     def any(self) -> bool:
@@ -83,14 +83,14 @@ class Registry:
         h = code_hash(code)
         found = None
         for pid, p in self._load()["players"].items():
-            # compara todos, em tempo constante, para não vazar qual prefixo bateu
+            # compares all of them, in constant time, so it doesn't leak which prefix matched
             if hmac.compare_digest(p["code_sha256"], h) and not p.get("revoked"):
                 found = Player(pid, p["name"], bool(p.get("owner")), p.get("created", ""), bool(p.get("demo")))
         return found
 
     def create(self, name: str, owner: bool = False, code_sha256: str | None = None) -> tuple[Player, str | None]:
-        """Cria o jogador. Devolve o código em claro UMA vez (None se veio só o hash)."""
-        name = (name or "").strip()[:40] or "Jogador"
+        """Creates the player. Returns the plain code ONCE (None if only the hash was given)."""
+        name = (name or "").strip()[:40] or "Player"
         code = None if code_sha256 else new_code()
         with _lock:
             reg = self._load()
@@ -129,19 +129,19 @@ class Registry:
             reg = self._load()
             p = reg["players"].get(pid)
             if p is None or p.get("owner"):
-                return False  # o dono não se revoga por aqui
+                return False  # the owner is not revoked through here
             p["revoked"] = True
             self._save(reg)
         return True
 
-    def ensure_owner(self, code_sha256: str, name: str = "Dono") -> Player:
-        """O dono nasce do hash configurado e herda os dados soltos na raiz."""
+    def ensure_owner(self, code_sha256: str, name: str = "Owner") -> Player:
+        """The owner is created from the configured hash and inherits the loose data in the root."""
         reg = self._load()
         for pid, p in reg["players"].items():
             if p.get("owner"):
                 if p["code_sha256"] != code_sha256:
                     with _lock:
-                        reg["players"][pid]["code_sha256"] = code_sha256  # o dono trocou de código
+                        reg["players"][pid]["code_sha256"] = code_sha256  # the owner changed their code
                         self._save(reg)
                 return Player(pid, p["name"], True, p.get("created", ""))
         owner, _ = self.create(name, owner=True, code_sha256=code_sha256)

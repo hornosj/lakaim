@@ -1,7 +1,7 @@
-"""Reanalisa as sessões guardadas com a análise atual (depois de corrigir uma
-medida, o histórico tem de contar a mesma história).
+"""Re-analyzes the stored sessions with the current analysis (after fixing a
+measure, the history has to tell the same story).
 
-    python -m lakaim.reanalyze [pasta-de-dados]
+    python -m lakaim.reanalyze [data-folder]
 """
 
 from __future__ import annotations

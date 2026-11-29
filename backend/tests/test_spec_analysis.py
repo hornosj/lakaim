@@ -1,4 +1,4 @@
-"""Os cenários do catálogo: cada medida recupera o que a sessão sintética injetou."""
+"""The catalog scenarios: each measure recovers what the synthetic session injected."""
 
 import numpy as np
 import pytest
@@ -13,7 +13,7 @@ def test_static_click_counts_kills_from_the_previous_kill():
     res = analyze(grid_click_session(YAWS, reaction_ms=180))
     assert res["score"]["abates"] == len(YAWS)
     assert res["score"]["acerto"] == 1.0
-    # com 3 alvos na tela, o trial começa no abate anterior, não no nascimento
+    # with 3 targets on screen, the trial starts at the previous kill, not at the spawn
     assert res["summary"]["reaction_ms"]["median"] == pytest.approx(180, abs=15)
     assert res["summary"]["time_to_kill_ms"]["median"] == pytest.approx(180 + 200 + 100, abs=5)
     assert res["category"] == "clicking"
@@ -44,7 +44,7 @@ def test_tracking_lag_is_recovered():
 def test_switching_measures_switch_time_and_efficiency():
     res = analyze(switching_session(YAWS, hp_ms=300, reaction_ms=150, move_ms=200))
     assert res["score"]["abates"] == len(YAWS)
-    # a troca: do abate anterior até começar a tirar vida do próximo (chega antes do fim do movimento)
+    # the switch: from the previous kill until it starts draining the next one (arrives before the movement ends)
     switch = res["summary"]["switch_ms"]["median"]
     assert 150 + 100 < switch < 150 + 200 + 5
     assert res["summary"]["time_to_kill_ms"]["median"] == pytest.approx(150 + 200 + 300, abs=5)
@@ -60,7 +60,7 @@ def test_switching_faster_switches_discriminate():
 
 def test_invalid_spec_is_rejected():
     s = grid_click_session(YAWS)
-    s["spec"]["interaction"] = "explodir"
+    s["spec"]["interaction"] = "explode"
     with pytest.raises(InvalidSession):
         analyze(s)
     s = grid_click_session(YAWS)

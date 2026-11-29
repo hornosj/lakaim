@@ -1,17 +1,20 @@
-"""Análise dos cenários do catálogo (web/src/trainer/catalog.ts).
+"""Analysis of the catalog scenarios (web/src/trainer/catalog.ts).
 
-A sessão traz a especificação inteira (`spec`), então a análise sabe a forma de
-interação, o raio do alvo e o tipo de movimento sem conhecer o catálogo:
+The session carries the whole spec (`spec`), so the analysis knows the
+interaction, the target radius and the kind of motion without knowing the
+catalog:
 
-- click: clicar mata. Por abate: tempo até o abate, reação e direção do primeiro
-  movimento; em alvo parado, também overshoot e correções (o flick inteiro).
-- track: segurar com a mira no alvo. Tempo na mira, erro, à frente/atrás e o
-  atraso ao realinhar quando o alvo muda de direção.
-- hold-kill: segurar tira vida até matar (switching). Abates, tempo até o abate,
-  tempo de troca e aproveitamento do disparo.
+- click: a click kills. Per kill: time to kill, reaction and direction of the
+  first movement; on a static target, also overshoot and corrections (the whole
+  flick).
+- track: hold with the crosshair on the target. Time on target, error,
+  ahead/behind and the lag to realign when the target changes direction.
+- hold-kill: holding drains health until the kill (switching). Kills, time to
+  kill, switch time and firing efficiency.
 
-O trial de um abate começa no abate ANTERIOR (ou no nascimento do alvo, o que
-vier depois): com vários alvos na tela, é quando o jogador passa a ir atrás dele.
+A kill's trial starts at the PREVIOUS kill (or at the target's spawn, whichever
+comes later): with several targets on screen, that is when the player starts
+going after it.
 """
 
 from __future__ import annotations
@@ -27,12 +30,13 @@ from .segments import Bout
 
 
 def adaptive_summary(spec: dict, trace: list) -> dict:
-    """O resultado de um cenário adaptativo é o PONTO DE EQUILÍBRIO da escada,
-    não o placar (que fica perto de 70,7% de propósito).
+    """The result of an adaptive scenario is the staircase's EQUILIBRIUM POINT,
+    not the score (which stays near 70.7% on purpose).
 
-    As inversões são refeitas a partir dos resultados gravados, com a mesma
-    escada do navegador; se os valores refeitos não baterem com os gravados, o
-    traço é tratado como suspeito e as inversões saem dos valores gravados."""
+    The reversals are replayed from the recorded outcomes with the same
+    staircase as the browser; if the replayed values do not match the recorded
+    ones, the trace is treated as suspect and the reversals come from the
+    recorded values."""
     ad = spec["adaptive"]
     cfg = staircase.Config.from_spec(ad)
     rows = [(float(t), float(v), bool(ok)) for t, v, ok in (trace or [])]
@@ -78,7 +82,7 @@ def _reversals_from_values(values: list[float]) -> list[float]:
 
 
 def _holding(kin: Kinematics, clicks: list) -> np.ndarray:
-    """Botão esquerdo pressionado, amostra a amostra na grade."""
+    """Left button held, sample by sample on the grid."""
     held = np.zeros(len(kin.t), dtype=bool)
     events = sorted((float(c[0]), c[1]) for c in clicks if c[1] in ("down", "up"))
     state, last_i = False, 0
@@ -91,7 +95,7 @@ def _holding(kin: Kinematics, clicks: list) -> np.ndarray:
 
 
 def _target_track(kin: Kinematics, target: dict, rows: np.ndarray, end_ms: float):
-    """yaw/pitch do alvo na grade, dentro da vida dele; None fora."""
+    """Target yaw/pitch on the grid, within its lifetime; None outside it."""
     s = float(target["spawn_ms"])
     i0, i1 = kin.index(s), kin.index(end_ms)
     t = kin.t[i0 : i1 + 1]
@@ -114,7 +118,7 @@ def analyze_spec(session: dict, kin: Kinematics, bouts: list[Bout], duration: fl
     held = _holding(kin, clicks)
     n = len(kin.t)
 
-    # mira em cima de algum alvo, e qual, amostra a amostra
+    # crosshair on some target, and which one, sample by sample
     best_sep = np.full(n, np.inf)
     best_id = np.full(n, -1)
     tracks = {}
@@ -135,7 +139,7 @@ def analyze_spec(session: dict, kin: Kinematics, bouts: list[Bout], duration: fl
     out: dict = {"spec": spec, "scenario_name": spec.get("name")}
 
     def windows():
-        """(alvo, início do trial, fim) para cada abate, em ordem."""
+        """(target, trial start, end) for each kill, in order."""
         prev = 0.0
         for tg in killed:
             start = max(float(tg["spawn_ms"]), prev)

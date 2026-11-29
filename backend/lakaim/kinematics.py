@@ -1,8 +1,9 @@
-"""Trace do mouse → ângulo da câmera numa grade uniforme, com derivadas.
+"""Mouse trace → camera angle on a uniform grid, with derivatives.
 
-O evento do navegador chega irregular (até ~1000 Hz com jitter). Reamostramos o
-ÂNGULO acumulado numa grade de 1 kHz por interpolação linear e derivamos com
-Savitzky-Golay, que suaviza sem atrasar. Herdado do sensor do aimscope.
+Browser events arrive irregularly (up to ~1000 Hz with jitter). We resample the
+accumulated ANGLE onto a 1 kHz grid by linear interpolation and differentiate
+with Savitzky-Golay, which smooths without adding lag. Inherited from the
+aimscope sensor.
 """
 
 from __future__ import annotations
@@ -19,12 +20,12 @@ SAVGOL_POLY = 3
 
 @dataclass
 class Kinematics:
-    t: np.ndarray  # grade uniforme, ms desde o início da sessão
-    yaw: np.ndarray  # graus, direita positiva
-    pitch: np.ndarray  # graus, cima positiva
-    vyaw: np.ndarray  # graus/s
+    t: np.ndarray  # uniform grid, ms since the session start
+    yaw: np.ndarray  # degrees, right is positive
+    pitch: np.ndarray  # degrees, up is positive
+    vyaw: np.ndarray  # degrees/s
     vpitch: np.ndarray
-    speed: np.ndarray  # graus/s
+    speed: np.ndarray  # degrees/s
     fs: float
 
     def index(self, t_ms: float) -> int:
@@ -34,14 +35,14 @@ class Kinematics:
 def from_mouse(
     mouse: np.ndarray, deg_per_count: float, duration_ms: float, fs: float = FS
 ) -> Kinematics:
-    """mouse: matriz (n, 3) de [t_ms, dx, dy]. A câmera começa em (0, 0) no t = 0."""
+    """mouse: (n, 3) matrix of [t_ms, dx, dy]. The camera starts at (0, 0) at t = 0."""
     if len(mouse) < 10:
-        raise ValueError(f"trace curto demais para análise ({len(mouse)} eventos)")
+        raise ValueError(f"trace too short to analyze ({len(mouse)} events)")
     order = np.argsort(mouse[:, 0], kind="stable")
     m = mouse[order]
     t_raw = np.concatenate([[0.0], m[:, 0]])
     yaw_raw = np.concatenate([[0.0], np.cumsum(m[:, 1])]) * deg_per_count
-    # o y da tela cresce para baixo; o pitch cresce para cima
+    # screen y grows downward; pitch grows upward
     pitch_raw = np.clip(np.concatenate([[0.0], -np.cumsum(m[:, 2])]) * deg_per_count, -89, 89)
 
     step = 1000.0 / fs
@@ -51,9 +52,9 @@ def from_mouse(
 
     win = max(5, int(SAVGOL_WINDOW_MS * fs / 1000.0) | 1)
     if len(grid) <= win:
-        raise ValueError("trace curto demais para o filtro de derivada")
+        raise ValueError("trace too short for the derivative filter")
     vyaw = savgol_filter(yaw, win, SAVGOL_POLY, deriv=1, delta=1.0 / fs)
     vpitch = savgol_filter(pitch, win, SAVGOL_POLY, deriv=1, delta=1.0 / fs)
-    # velocidade angular real: o yaw pesa menos longe do horizonte
+    # true angular speed: yaw counts less away from the horizon
     speed = np.hypot(vyaw * np.cos(np.radians(pitch)), vpitch)
     return Kinematics(t=grid, yaw=yaw, pitch=pitch, vyaw=vyaw, vpitch=vpitch, speed=speed, fs=fs)

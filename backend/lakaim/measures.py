@@ -1,9 +1,9 @@
-"""Medidas de sinal herdadas do aimscope: suavidade, submovimentos e tremor.
+"""Signal measures inherited from aimscope: smoothness, submovements and tremor.
 
-Referências:
-- SPARC e LDLJ: Balasubramanian et al. 2015, "On the analysis of movement smoothness".
-- Submovimentos corretivos: Meyer et al. 1988.
-- Tremor fisiológico: banda de 8 a 12 Hz (Elble & Koller 1990).
+References:
+- SPARC and LDLJ: Balasubramanian et al. 2015, "On the analysis of movement smoothness".
+- Corrective submovements: Meyer et al. 1988.
+- Physiological tremor: the 8 to 12 Hz band (Elble & Koller 1990).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ TREMOR_TOTAL_BAND = (2.0, 20.0)
 
 
 def sparc(speed: np.ndarray, fs: float, padlevel: int = 4, fc: float = 10.0, amp_th: float = 0.05) -> float:
-    """Spectral Arc Length. Mais perto de 0 = mais suave."""
+    """Spectral Arc Length. Closer to 0 = smoother."""
     n = len(speed)
     if n < 8 or np.max(speed) <= 0:
         return float("nan")
@@ -42,7 +42,7 @@ def sparc(speed: np.ndarray, fs: float, padlevel: int = 4, fc: float = 10.0, amp
 
 
 def submovements(speed: np.ndarray) -> int:
-    """Picos proeminentes no perfil de velocidade; 1 = balístico puro."""
+    """Prominent peaks in the speed profile; 1 = purely ballistic."""
     if len(speed) == 0:
         return 0
     peak = float(np.max(speed))
@@ -54,7 +54,7 @@ def submovements(speed: np.ndarray) -> int:
 
 @dataclass
 class Tremor:
-    band_power_ratio: float  # potência 8–12 Hz / potência 2–20 Hz
+    band_power_ratio: float  # 8–12 Hz power / 2–20 Hz power
     peak_freq_hz: float
     total_quiet_s: float
 

@@ -1,22 +1,22 @@
-"""Âncora REAL da régua: os benchmarks da Voltaic S5 no KovaaK's.
+"""The ruler's REAL anchor: the Voltaic S5 benchmarks on KovaaK's.
 
-A régua do Lakaim (ruler.py) é provisória: nasceu de jogadores simulados. Quem
-liga a conta da Steam traz a energia OFICIAL dele nos benches da Voltaic, e a
-energia de cada habilidade no Lakaim passa a partir dali (ver `calibrate`).
+The Lakaim ruler (ruler.py) is provisional: it was born from simulated players.
+Whoever links their Steam account brings their OFFICIAL energy on the Voltaic
+benches, and each skill's energy in Lakaim starts from there (see `calibrate`).
 
-A API é a do webapp kovaaks.com: aberta, não documentada, a mesma que o
-aimscope já usava (verificada de novo em 24/11/2026):
+The API is the kovaaks.com webapp's: open, undocumented, the same one aimscope
+already used (verified again on 2026-11-24):
 
     GET https://kovaaks.com/webapp-backend/benchmarks/player-progress-rank-benchmark
         ?benchmarkId=<432|431|427>&steamId=<steamID64>
 
     {overall_rank, ranks: [{name: "No Rank"}, {name: "PLATINUM"}, ...],
      categories: {"Dynamic Clicking": {category_rank, scenarios: {
-         "VT Pasu Intermediate S5": {score: ×100, scenario_rank, rank_maxes: [4 limiares]}}}}}
+         "VT Pasu Intermediate S5": {score: ×100, scenario_rank, rank_maxes: [4 thresholds]}}}}}
 
-Energia como a da Voltaic: cada limiar vale a energia do rank (Iron 100 …
-Celestial 1200); entre limiares, interpolação linear; a subcategoria vale o
-melhor dos seus cenários, e a habilidade vale o melhor entre os três benches.
+Energy like Voltaic's: each threshold is worth the rank's energy (Iron 100 …
+Celestial 1200); between thresholds, linear interpolation; the subcategory is
+worth its best scenario, and the skill is worth the best of the three benches.
 """
 
 from __future__ import annotations
@@ -32,11 +32,11 @@ from .ruler import FAMILIES, RANKS
 
 BASE = "https://kovaaks.com/webapp-backend"
 BENCHMARKS = {"novato": 432, "intermediario": 431, "avancado": 427}  # Voltaic S5 Novice / Intermediate / Advanced
-UA = "lakaim/0.1 (treino pessoal de mira)"
+UA = "lakaim/0.1 (personal aim training)"
 TTL_S = 3600
-MAX_OFFSET = 300.0  # a âncora nunca desloca a régua em mais de 3 ranks
+MAX_OFFSET = 300.0  # the anchor never shifts the ruler by more than 3 ranks
 
-# subcategoria da Voltaic -> família do catálogo (a mesma ordem de catalog.ts)
+# Voltaic subcategory -> catalog family (the same order as catalog.ts)
 CATEGORY_FAMILY = {
     "Dynamic Clicking": "faisca", "Static Clicking": "grade", "Linear Clicking": "trilho",
     "Precise Tracking": "fio", "Reactive Tracking": "vespa", "Control Tracking": "orbita",
@@ -57,14 +57,14 @@ def _http_json(url: str, params: dict) -> dict | None:
         req = urllib.request.Request(q, headers={"user-agent": UA})
         with urllib.request.urlopen(req, timeout=15) as r:
             body = json.load(r)
-    except Exception:  # noqa: BLE001 — offline ou API fora: segue sem âncora
+    except Exception:  # noqa: BLE001 — offline or API down: carry on without an anchor
         return hit[1] if hit else None
     _cache[q] = (time.time(), body)
     return body
 
 
 def resolve_steam_id(text: str, fetch_text: Callable[[str], str | None] | None = None) -> str | None:
-    """steamID64 cru, URL /profiles/<id>, URL /id/<vanity> ou o vanity puro."""
+    """Raw steamID64, /profiles/<id> URL, /id/<vanity> URL or the bare vanity name."""
     s = (text or "").strip()
     if re.fullmatch(r"\d{17}", s):
         return s
@@ -91,7 +91,7 @@ def _steam_xml(vanity: str) -> str | None:
 
 
 def scenario_energy(score: float | None, thresholds: list[float], rank_energies: list[float]) -> float | None:
-    """Pontuação (já em unidades do jogo) -> energia, como a planilha da Voltaic."""
+    """Score (already in game units) -> energy, like the Voltaic spreadsheet."""
     if not score or score <= 0 or len(thresholds) < 2:
         return None
     t, e = thresholds, rank_energies
@@ -106,7 +106,7 @@ def scenario_energy(score: float | None, thresholds: list[float], rank_energies:
 
 
 def shape(body: dict) -> dict[str, dict]:
-    """Resposta de um benchmark -> {família: {energy, scenarios: [...]}}."""
+    """A benchmark response -> {family: {energy, scenarios: [...]}}."""
     names = [r.get("name", "").upper() for r in (body.get("ranks") or [])[1:]]
     rank_energies = [100.0 * (_RANK_INDEX[n] + 1) for n in names if n in _RANK_INDEX]
     out: dict[str, dict] = {}
@@ -125,7 +125,7 @@ def shape(body: dict) -> dict[str, dict]:
 
 
 def fetch_bench(steam_id: str, fetch: Fetch | None = None) -> dict:
-    """Os três benches da Voltaic S5 -> energia por família (a melhor entre eles)."""
+    """The three Voltaic S5 benches -> energy per family (the best among them)."""
     get = fetch or _http_json
     benches, energies = {}, {f: None for f in FAMILIES}
     for tier, bid in BENCHMARKS.items():
@@ -142,9 +142,9 @@ def fetch_bench(steam_id: str, fetch: Fetch | None = None) -> dict:
 
 
 def calibrate(lakaim: dict[str, float | None], bench: dict[str, float | None]) -> dict[str, float]:
-    """Deslocamento por habilidade: energia do bench − energia medida no Lakaim
-    na mesma época (limitado a ±300). Somado às medidas seguintes, faz o
-    progresso no Lakaim partir da régua oficial do jogador."""
+    """Offset per skill: bench energy − energy measured in Lakaim at the same
+    time (clamped to ±300). Added to the following measurements, it makes the
+    progress in Lakaim start from the player's official ruler."""
     out = {}
     for f in FAMILIES:
         a, b = lakaim.get(f), bench.get(f)

@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Roda DENTRO do Sprite: troca o código, instala as dependências e (re)cria o
-# serviço do Lakaim na porta 8080. Os dados do jogador (LAKAIM_DATA) ficam.
-#   bash setup.sh <tarball> <id do connector anthropic> [sha256 do código do dono] [nome do dono] [demo 1|0]
-# O dono é quem gerencia os códigos dos jogadores; o Sprite recebe só o HASH do código dele.
+# Runs INSIDE the Sprite: swaps the code, installs the dependencies and (re)creates
+# the Lakaim service on port 8080. The player data (LAKAIM_DATA) stays.
+#   bash setup.sh <tarball> <anthropic connector id> [owner code sha256] [owner name] [demo 1|0]
+# The owner manages the players' codes; the Sprite only receives the HASH of their code.
 set -euo pipefail
 TARBALL="${1:?tarball}"
-CONN="${2:?id do connector}"
+CONN="${2:?connector id}"
 OWNER_SHA="${3:-}"
-OWNER_NAME="${4:-Dono}"
+OWNER_NAME="${4:-Owner}"
 DEMO="${5:-1}"  # 1 = visitors without a code enter the shared demo account
 APP=/home/sprite/lakaim
 DATA=/home/sprite/lakaim-data
 
 rm -rf "$APP.new" && mkdir -p "$APP.new" "$DATA"
 tar -xzf "$TARBALL" -C "$APP.new"
-# o venv sobrevive à troca de código: só o pacote é reinstalado
+# the venv survives the code swap: only the package is reinstalled
 if [ -d "$APP/backend/.venv" ]; then mv "$APP/backend/.venv" "$APP.new/backend/.venv"; fi
 rm -rf "$APP" && mv "$APP.new" "$APP"
 
 cd "$APP/backend"
 [ -d .venv ] || uv venv -q .venv
 uv pip install -q --python .venv/bin/python -e .
-.venv/bin/python -c "import lakaim.server" # falha cedo se faltar algo
+.venv/bin/python -c "import lakaim.server" # fail early if something is missing
 
 sprite-env services delete lakaim >/dev/null 2>&1 || true
 sprite-env services create lakaim \
@@ -36,6 +36,6 @@ for i in $(seq 1 30); do
   if curl -fsS localhost:8080/api/health; then echo; exit 0; fi
   sleep 1
 done
-echo "o serviço não respondeu; log:" >&2
+echo "the service did not respond; log:" >&2
 tail -n 40 /.sprite/logs/services/lakaim.log >&2 || true
 exit 1

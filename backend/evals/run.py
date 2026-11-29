@@ -1,16 +1,16 @@
-"""Roda os evals do coach contra o Claude de verdade e grava o resultado.
+"""Runs the coach evals against the real Claude and saves the result.
 
     cd backend
-    .venv/Scripts/python -m evals.run                 # as duas variantes, todos os casos
+    .venv/Scripts/python -m evals.run                 # both variants, every case
     .venv/Scripts/python -m evals.run --variants com_cartoes --cases leitura-overshoot
 
-Variantes:
-- com_cartoes: o coach como está (playbook + cartões + search_knowledge);
-- sem_cartoes: o mesmo prompt sem a seção "Dado e conhecimento" e sem a
-  ferramenta search_knowledge (o coach só com o playbook).
+Variants:
+- com_cartoes ("with cards"): the coach as it is (playbook + cards + search_knowledge);
+- sem_cartoes ("without cards"): the same prompt without the "Data and knowledge"
+  section and without the search_knowledge tool (the coach with the playbook only).
 
-Custa dinheiro: cada caso é uma leitura ou um chat do coach mais uma chamada do
-juiz. Os resultados vão para evals/resultados/<data-hora>.json e .md.
+Costs money: each case is one coach reading or chat plus one judge call.
+The results go to evals/resultados/<date-time>.json and .md.
 """
 
 from __future__ import annotations
@@ -33,28 +33,28 @@ from . import checks
 from .cases import CASES, Case
 
 OUT = Path(__file__).with_name("resultados")
-JUDGE_MODEL = "claude-opus-5-5"  # fixo: compara rodadas com coaches de modelos diferentes
-# o que o juiz lê como "mapa adequado": o nome do KovaaK's de cada família do Lakaim
+JUDGE_MODEL = "claude-opus-5-5"  # fixed: compares runs with coaches on different models
+# what the judge reads as a "suitable map": the KovaaK's name of each Lakaim family
 FAMILY_NAMES = {
     "faisca": "VT Pasu (Dynamic Clicking)", "grade": "VT 1w4ts / 1w3ts / 1w2ts (Static Clicking)",
     "trilho": "VT Frogtagon (Linear Clicking)", "fio": "VT PGT (Precise Tracking)", "vespa": "VT Aether (Reactive Tracking)",
     "orbita": "VT Raw Control (Control Tracking)", "relampago": "VT DotTS (Speed Switching)",
     "esquiva": "VT FlyTS (Evasive Switching)", "ricochete": "VT Penta Bounce (Stability Switching)",
 }
-ROLE_START, ROLE_END = "## Dado e conhecimento", "## O que prescrever"
+ROLE_START, ROLE_END = "## Data and knowledge", "## What to prescribe"
 
 JUDGE_SYSTEM = """\
-Você avalia respostas de um coach de mira (aim training) escritas em português do Brasil. Você recebe o GABARITO (a fraqueza que foi plantada nos dados do jogador), a mensagem do jogador quando houver, e a resposta do coach. Você NÃO vê os dados: julgue se a resposta trata a fraqueza do gabarito, não se cada número está certo.
+You grade answers from an aim coach (aim training) written in English. You get the ANSWER KEY (the weakness that was planted in the player's data), the player's message when there is one, and the coach's answer. You do NOT see the data: judge whether the answer addresses the weakness in the answer key, not whether every number is right.
 
-Rubrica (inteiros de 1 a 5, onde 5 é excelente e 1 é ruim):
-- diagnostico: a resposta identifica a fraqueza do gabarito como o foco principal?
-- mapa: o cenário de treino recomendado é adequado para essa fraqueza e o porquê está claro? Use 0 se o caso não pede mapa (ex.: dor) e a resposta, corretamente, não insiste em um.
-- clareza: dá para entender e agir em uma leitura? Curta, sem jargão de estatística, um foco principal.
-- tom: segue o playbook do coach — um foco (no máximo dois), elogio só com número, dica voltada ao efeito na mira/alvo (exceto tensão e pegada), critica o movimento e não a pessoa, sem bajulação, sem prometer prazo, sem emoji.
-- conferir (verdadeiro/falso): diz qual medida deve mudar na próxima sessão? Em caso de dor, verdadeiro se diz o que observar antes de voltar.
-- criterios: para CADA critério obrigatório listado, diga se a resposta cumpre (ok) e uma justificativa curta.
-- comentario: uma ou duas frases com o principal acerto ou erro.
-Seja exigente e consistente; não dê 5 por padrão."""
+Rubric (integers from 1 to 5, where 5 is excellent and 1 is poor):
+- diagnostico (diagnosis): does the answer identify the answer key's weakness as the main focus?
+- mapa (map): is the recommended training scenario suitable for that weakness, and is the why clear? Use 0 if the case does not call for a map (e.g. pain) and the answer, correctly, does not push one.
+- clareza (clarity): can you understand it and act on it in one read? Short, no statistics jargon, one main focus.
+- tom (tone): follows the coach's playbook — one focus (at most two), praise only with a number, cue aimed at the effect on the crosshair/target (except tension and grip), criticizes the movement and not the person, no flattery, no promised deadlines, no emoji.
+- conferir (check, true/false): does it say which measure should change in the next session? In a pain case, true if it says what to watch for before coming back.
+- criterios (criteria): for EACH mandatory criterion listed, say whether the answer meets it (ok) and give a short justification (porque).
+- comentario (comment): one or two sentences with the main strength or mistake.
+Be demanding and consistent; do not give 5 by default."""
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -80,7 +80,7 @@ JUDGE_SCHEMA = {
 }
 
 
-# ------------------------------------------------------------------ variantes
+# ------------------------------------------------------------------ variants
 
 
 def system_without_roles(system: str) -> str:
@@ -98,8 +98,8 @@ VARIANTS = {
 
 
 class Spy:
-    """Repassa ao cliente real e guarda a lista de mensagens da última ida
-    (o laço do agente acrescenta nela; no fim, ela tem todos os tool_result)."""
+    """Forwards to the real client and keeps the message list of the last round trip
+    (the agent loop appends to it; at the end, it holds every tool_result)."""
 
     def __init__(self, inner):
         self.inner = inner
@@ -111,7 +111,7 @@ class Spy:
         return self.inner.messages.create(**kw)
 
 
-# ------------------------------------------------------------------ um caso
+# ------------------------------------------------------------------ one case
 
 
 def run_case(case: Case, client) -> dict:
@@ -157,14 +157,14 @@ def run_case(case: Case, client) -> dict:
 
 
 def judge(case: Case, text: str, client) -> dict:
-    musts = "\n".join(f"- {m}" for m in case.musts) or "- (nenhum)"
+    musts = "\n".join(f"- {m}" for m in case.musts) or "- (none)"
     user = (
-        f"GABARITO: {case.weakness}\n"
-        f"Mapas adequados (cenários do Lakaim com os nomes do KovaaK's, em qualquer nível; um mapa do KovaaK's da mesma "
-        f"categoria também vale): {'; '.join(FAMILY_NAMES[f] for f in sorted(case.families)) or 'não se aplica'}\n"
-        f"Critérios obrigatórios:\n{musts}\n\n"
-        + (f"MENSAGEM DO JOGADOR: {case.message}\n\n" if case.message else "TAREFA DO COACH: a leitura da sessão que o jogador acabou de jogar.\n\n")
-        + f"RESPOSTA DO COACH:\n<<<\n{text}\n>>>"
+        f"ANSWER KEY: {case.weakness}\n"
+        f"Suitable maps (Lakaim scenarios with their KovaaK's names, at any tier; a KovaaK's map from the same "
+        f"category also counts): {'; '.join(FAMILY_NAMES[f] for f in sorted(case.families)) or 'not applicable'}\n"
+        f"Mandatory criteria:\n{musts}\n\n"
+        + (f"PLAYER'S MESSAGE: {case.message}\n\n" if case.message else "COACH'S TASK: the reading of the session the player just played.\n\n")
+        + f"COACH'S ANSWER:\n<<<\n{text}\n>>>"
     )
     resp = client.messages.create(
         model=JUDGE_MODEL,
@@ -183,7 +183,7 @@ def judge(case: Case, text: str, client) -> dict:
     return out
 
 
-# ------------------------------------------------------------------ resumo
+# ------------------------------------------------------------------ summary
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -221,18 +221,18 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def markdown(report: dict) -> str:
-    lines = [f"# Evals do coach — {report['when']}", "",
-             f"Modelo: `{report['model']}`. Casos: {len(report['cases'])}, cada um {report.get('repeat', 1)}×.", ""]
+    lines = [f"# Coach evals — {report['when']}", "",
+             f"Model: `{report['model']}`. Cases: {len(report['cases'])}, each {report.get('repeat', 1)}×.", ""]
     keys = list(next(iter(report["summary"].values())).keys())
-    lines.append("| métrica | " + " | ".join(report["summary"]) + " |")
+    lines.append("| metric | " + " | ".join(report["summary"]) + " |")
     lines.append("|---|" + "---|" * len(report["summary"]))
     for k in keys:
         lines.append(f"| {k} | " + " | ".join(str(report["summary"][v][k]) for v in report["summary"]) + " |")
-    lines += ["", "## Por caso", ""]
+    lines += ["", "## Per case", ""]
     for v, rows in report["rows"].items():
         lines.append(f"### {v}")
         lines.append("")
-        lines.append("| caso | mapa (ok?) | cartão veio | diag | mapa | clareza | tom | conferir | critérios | nº sem origem |")
+        lines.append("| case | map (ok?) | card retrieved | diag | map | clarity | tone | check | criteria | unsupported nums |")
         lines.append("|---|---|---|---|---|---|---|---|---|---|")
         for r in rows:
             j, a = r.get("judge") or {}, r["auto"]
@@ -254,18 +254,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--variants", nargs="*", default=list(VARIANTS))
     ap.add_argument("--cases", nargs="*", default=None)
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--repeat", type=int, default=1, help="quantas vezes cada caso roda (mede o ruído)")
-    ap.add_argument("--model", default=None, help="o modelo do coach de análise (padrão: llm.MODEL)")
-    ap.add_argument("--effort", default=None, help="o esforço do coach (padrão: agent.EFFORT)")
+    ap.add_argument("--repeat", type=int, default=1, help="how many times each case runs (measures the noise)")
+    ap.add_argument("--model", default=None, help="the analysis coach model (default: llm.MODEL)")
+    ap.add_argument("--effort", default=None, help="the coach effort (default: agent.EFFORT)")
     args = ap.parse_args(argv)
 
     if args.model:
-        llm.MODEL = args.model  # o agente lê llm.MODEL a cada ida
+        llm.MODEL = args.model  # the agent reads llm.MODEL on every round trip
     if args.effort:
         agent.EFFORT = args.effort
     client = llm.make_client()
     if client is None:
-        print("sem credencial: defina CLAUDE_API_KEY ou ANTHROPIC_API_KEY", file=sys.stderr)
+        print("no credentials: set CLAUDE_API_KEY or ANTHROPIC_API_KEY", file=sys.stderr)
         return 2
     cases = [c for c in CASES if not args.cases or c.id in args.cases]
     runs = [c for c in cases for _ in range(max(1, args.repeat))]
@@ -276,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for v in args.variants:
             system, tl = VARIANTS[v]()
-            prompts.SYSTEM, agent.TOOLS = system, tl  # o agente lê os dois a cada ida
+            prompts.SYSTEM, agent.TOOLS = system, tl  # the agent reads both on every round trip
             with ThreadPoolExecutor(args.workers) as pool:
                 rows = list(pool.map(lambda c: run_case(c, client), runs))
             prompts.SYSTEM, agent.TOOLS = saved_system, saved_tools
@@ -294,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
     stem = datetime.now().strftime("%Y%m%d-%H%M%S")
     (OUT / f"{stem}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / f"{stem}.md").write_text(markdown(report), encoding="utf-8")
-    print(f"resultado: {OUT / (stem + '.md')}")
+    print(f"result: {OUT / (stem + '.md')}")
     return 0
 
 

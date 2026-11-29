@@ -1,17 +1,18 @@
-"""Gerador de cenários: os duelos da partida (recording.py) + a pontuação no
-Lakaim → uma ScenarioSpec nova, no mesmo formato do catálogo
-(web/src/trainer/catalog.ts), que o motor do navegador roda direto.
+"""Scenario generator: the match's duels (recording.py) + the Lakaim scores →
+a new ScenarioSpec, in the same format as the catalog
+(web/src/trainer/catalog.ts), which the browser engine runs directly.
 
-As regras são determinísticas e explicadas no próprio cenário (`source.rules`):
-o agente escolhe o FOCO e o nome, mas os números vêm dos duelos medidos.
+The rules are deterministic and explained in the scenario itself
+(`source.rules`): the agent picks the FOCUS and the name, but the numbers come
+from the measured duels.
 
-- De onde nasce: os ângulos dos duelos em relação à mira (até a CABEÇA, então o
-  erro de altura do posicionamento entra junto), espelhados na horizontal para
-  o lado não ficar previsível.
-- Tamanho: o raio de cabeça mediano nas distâncias em que ele lutou.
-- Movimento: strafe com a velocidade e as trocas de lado medidas nos inimigos,
-  limitado a 85% do equilíbrio do VT Pasu Adaptive (se houver).
-- Foco: os duelos do foco pesam em dobro na amostragem.
+- Where targets spawn: the duel angles relative to the crosshair (to the HEAD,
+  so the crosshair-placement height error comes along), mirrored horizontally
+  so the side is not predictable.
+- Size: the median head radius at the distances the player fought at.
+- Motion: strafe with the speed and side switches measured on the enemies,
+  capped at 85% of the VT Pasu Adaptive equilibrium (if there is one).
+- Focus: the focused duels count double in the sampling.
 """
 
 from __future__ import annotations
@@ -23,16 +24,16 @@ import time
 import numpy as np
 
 FOCUSES = {
-    "todos": "todos os duelos",
-    "lentos": "os duelos em que a mira demorou mais a chegar na cabeça",
-    "primeiro_tiro": "os duelos em que o primeiro tiro saiu fora do corpo",
-    "overshoot": "os duelos em que a mira passou da cabeça",
+    "todos": "all duels",
+    "lentos": "the duels where the crosshair took the longest to reach the head",
+    "primeiro_tiro": "the duels where the first shot landed off the body",
+    "overshoot": "the duels where the crosshair went past the head",
 }
-SHORT = {"todos": "todos", "lentos": "os lentos", "primeiro_tiro": "primeiro tiro", "overshoot": "passou da cabeça"}
+SHORT = {"todos": "all", "lentos": "the slow ones", "primeiro_tiro": "first shot", "overshoot": "past the head"}
 MIN_DUELS = 4
 RADIUS_RANGE = (0.35, 2.2)
-SPEED_STATIC = 4.0  # abaixo disto (°/s), os inimigos estavam praticamente parados
-SPEED_CAP = 0.85  # fração do equilíbrio do VT Pasu Adaptive
+SPEED_STATIC = 4.0  # below this (°/s), the enemies were practically standing still
+SPEED_CAP = 0.85  # fraction of the VT Pasu Adaptive equilibrium
 
 
 class NotEnoughDuels(ValueError):
@@ -58,10 +59,10 @@ def _focus_mask(duels: list[dict], focus: str) -> list[bool]:
 def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None,
              name: str | None = None, recording_ids: list[str] | None = None) -> dict:
     if focus not in FOCUSES:
-        raise ValueError(f"foco desconhecido: {focus} (use {', '.join(FOCUSES)})")
+        raise ValueError(f"unknown focus: {focus} (use {', '.join(FOCUSES)})")
     duels = [d for d in duels if d.get("flick_deg") is not None]
     if len(duels) < MIN_DUELS:
-        raise NotEnoughDuels(f"poucos duelos ({len(duels)}); grave uma partida mais longa (mínimo {MIN_DUELS})")
+        raise NotEnoughDuels(f"too few duels ({len(duels)}); record a longer match (minimum {MIN_DUELS})")
     scores = scores or {}
     rules: list[str] = []
 
@@ -69,36 +70,36 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
     weighted = [d for d, m in zip(duels, mask) for _ in range(2 if m else 1)]
     n_focus = sum(mask)
     if focus != "todos":
-        rules.append(f"foco em {FOCUSES[focus]}: {n_focus} de {len(duels)} duelos pesam em dobro")
+        rules.append(f"focus on {FOCUSES[focus]}: {n_focus} of {len(duels)} duels count double")
 
-    # de onde nascem: a cabeça em relação à mira, espelhada para o lado não ser previsível
+    # where they spawn: the head relative to the crosshair, mirrored so the side is not predictable
     offsets = []
     for d in weighted:
         offsets.append([round(d["offset_yaw"], 2), round(d["head_offset_pitch"], 2)])
         offsets.append([round(-d["offset_yaw"], 2), round(d["head_offset_pitch"], 2)])
-    rules.append("os ângulos dos duelos, espelhados na horizontal (o lado do alvo não dá para adivinhar)")
+    rules.append("the duel angles, mirrored horizontally (the target's side cannot be guessed)")
 
     radius = float(np.median([d["head_radius_deg"] for d in duels]))
     radius = float(np.clip(radius, *RADIUS_RANGE))
-    rules.append(f"raio de cabeça mediano nas suas distâncias: {radius:.2f}°")
+    rules.append(f"median head radius at your distances: {radius:.2f}°")
 
     speeds = [d["enemy_speed_deg_s"] for d in duels]
     speed = float(np.median(speeds))
     eq = scores.get("faisca_equilibrium")
     if speed < SPEED_STATIC:
         motion = {"kind": "static"}
-        rules.append(f"inimigos quase parados (mediana {speed:.1f}°/s): alvo parado")
+        rules.append(f"enemies almost standing still (median {speed:.1f}°/s): static target")
         family_hint = ["1w4ts", "ww5t"]
     else:
         if eq:
             capped = min(speed, SPEED_CAP * float(eq))
             if capped < speed:
                 rules.append(
-                    f"strafe de {speed:.0f}°/s limitado a {capped:.0f}°/s (85% do seu equilíbrio no VT Pasu Adaptive)"
+                    f"{speed:.0f}°/s strafe capped at {capped:.0f}°/s (85% of your VT Pasu Adaptive equilibrium)"
                 )
             speed = capped
-        # tempo entre trocas: a janela do duelo não termina numa troca, então
-        # duração / (trocas + ½) desconta a borda (1400 ms trocando a cada 550 → 2 trocas → 560 ms)
+        # time between switches: the duel window does not end on a switch, so
+        # duration / (switches + ½) discounts the edge (1400 ms switching every 550 → 2 switches → 560 ms)
         seg = [d["duration_ms"] / (d["enemy_reversals"] + 0.5) for d in duels if d["enemy_reversals"] > 0]
         mean_ms = float(np.median(seg)) if seg else 1400.0
         motion = {
@@ -108,7 +109,7 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
             "maxMs": int(min(2500, mean_ms * 1.4)),
             "bob": 0,
         }
-        rules.append(f"strafe a {speed:.0f}°/s, trocando de lado a cada ~{mean_ms:.0f} ms, como os inimigos medidos")
+        rules.append(f"strafe at {speed:.0f}°/s, switching sides every ~{mean_ms:.0f} ms, like the measured enemies")
         family_hint = ["Pasu", "Popcorn"]
 
     max_yaw = max(abs(o[0]) for o in offsets)
@@ -118,12 +119,12 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
     accuracy = scores.get("first_shot_on_body_rate")
     if accuracy is not None and accuracy >= 0.8:
         radius = max(RADIUS_RANGE[0], radius * 0.9)
-        rules.append("primeiro tiro no corpo em 80% ou mais dos duelos: cabeça 10% menor")
+        rules.append("first shot on the body in 80% or more of the duels: head 10% smaller")
 
-    # A cabeça real é pequena demais para começar (o harness mostrou: com 0,35° e strafe,
-    # até o jogador "bom" acerta 8%). O alvo começa em 3× a cabeça e a escada encolhe a
-    # cada dois acertos: o resultado é o tamanho de cabeça que ele acerta NESSES duelos,
-    # e a meta é chegar na cabeça real (radiusDeg).
+    # The real head is too small to start with (the harness showed it: at 0.35° with strafe,
+    # even the "good" player hits 8%). The target starts at 3× the head and the staircase
+    # shrinks it every two hits: the result is the head size they hit in THESE duels, and
+    # the goal is to reach the real head (radiusDeg).
     adaptive = {
         "param": "radius",
         "start": round(float(np.clip(radius * 3.0, 0.8, 2.4)), 3),
@@ -137,19 +138,19 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
         "trialTimeoutMs": 2500,
     }
     rules.append(
-        f"o alvo começa em {adaptive['start']:.2f}° e encolhe a cada dois acertos até você estabilizar; "
-        f"a meta é a cabeça real ({radius:.2f}°)"
+        f"the target starts at {adaptive['start']:.2f}° and shrinks every two hits until you stabilize; "
+        f"the goal is the real head ({radius:.2f}°)"
     )
 
     digest = hashlib.sha1(json.dumps([offsets, radius, motion, focus], sort_keys=True).encode()).hexdigest()[:8]
     sid = f"gerado-{digest}"
-    pretty = name or f"Seus duelos · {SHORT[focus]}"
+    pretty = name or f"Your duels · {SHORT[focus]}"
     return {
         "id": sid,
         "family": "gerado",
         "name": pretty,
         "category": "clicking",
-        "subcategory": "Gerado dos seus duelos",
+        "subcategory": "Generated from your duels",
         "tier": "gerado",
         "adaptive": adaptive,
         "durationMs": 60000,
@@ -162,8 +163,8 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
         "motion": motion,
         "spawn": {"kind": "offsets", "offsets": offsets, "jitterDeg": 1.5},
         "voltaic": family_hint,
-        "blurb": f"Alvos nascendo onde os inimigos apareceram nas suas partidas ({len(duels)} duelos). "
-        + ("Foco: " + FOCUSES[focus] + "." if focus != "todos" else ""),
+        "blurb": f"Targets spawning where the enemies appeared in your matches ({len(duels)} duels). "
+        + ("Focus: " + FOCUSES[focus] + "." if focus != "todos" else ""),
         "source": {
             "recordings": recording_ids or [],
             "duels": len(duels),
@@ -176,18 +177,18 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
 
 
 def validate(spec: dict) -> list[str]:
-    """Checagens que o harness exige antes de publicar um cenário gerado."""
+    """Checks the harness requires before publishing a generated scenario."""
     problems = []
     r = spec.get("radiusDeg", 0)
     if not (RADIUS_RANGE[0] <= r <= RADIUS_RANGE[1]):
-        problems.append(f"raio fora da faixa: {r}")
+        problems.append(f"radius out of range: {r}")
     offs = spec.get("spawn", {}).get("offsets") or []
     if len(offs) < 2 * MIN_DUELS:
-        problems.append("poucos pontos de nascimento")
+        problems.append("too few spawn points")
     box = spec.get("box", {})
     if any(abs(o[0]) > box.get("yaw", 0) or abs(o[1]) > box.get("pitch", 0) for o in offs):
-        problems.append("ponto de nascimento fora da área")
+        problems.append("spawn point outside the area")
     m = spec.get("motion", {})
     if m.get("kind") == "strafe" and not (1 <= m.get("speed", 0) <= 140):
-        problems.append(f"velocidade fora da faixa: {m.get('speed')}")
+        problems.append(f"speed out of range: {m.get('speed')}")
     return problems

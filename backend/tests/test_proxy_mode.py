@@ -1,5 +1,5 @@
-"""No modo repasse (a Machine pública), quem decide quem é o jogador é o
-SPRITE: a Machine não pode responder /api/access nem /api/admin/* sozinha."""
+"""In proxy mode (the public Machine), the SPRITE decides who the player is:
+the Machine cannot answer /api/access or /api/admin/* on its own."""
 
 import importlib
 

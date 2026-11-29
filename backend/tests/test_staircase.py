@@ -1,5 +1,5 @@
-"""A escada converge para o ponto de 70,7% de um observador conhecido, e a
-análise lê o equilíbrio do traço gravado pelo navegador."""
+"""The staircase converges to the 70.7% point of a known observer, and the
+analysis reads the equilibrium from the trace recorded by the browser."""
 
 import math
 import random
@@ -10,7 +10,7 @@ from lakaim import staircase
 from lakaim.analyze import analyze
 from lakaim.synth import grid_click_session
 
-# a mesma configuração da Faísca em catalog.ts
+# the same Faísca configuration as in catalog.ts
 FAISCA = {
     "param": "speed",
     "start": 36,
@@ -27,12 +27,12 @@ CFG = staircase.Config.from_spec(FAISCA)
 
 
 def observer(threshold: float, slope: float):
-    """Chance de sucesso cai com a velocidade (logística, no log da velocidade)."""
+    """The chance of success falls with speed (logistic, on the log of the speed)."""
 
     def p(v: float) -> float:
         return 1.0 / (1.0 + math.exp((math.log(v) - math.log(threshold)) / slope))
 
-    # o ponto de 70,7%: p(v) = 0,707
+    # the 70.7% point: p(v) = 0.707
     v707 = math.exp(math.log(threshold) + slope * math.log(1 / 0.7071 - 1))
     return p, v707
 
@@ -57,7 +57,7 @@ def test_converges_to_the_70_percent_point(threshold):
         eq = staircase.equilibrium(s.reversals)
         assert eq is not None
         errors.append(abs(math.log(eq / v707)))
-    # mediana do erro abaixo de 12% em 20 sementes
+    # median error below 12% over 20 seeds
     assert sorted(errors)[len(errors) // 2] < math.log(1.12)
 
 
@@ -73,7 +73,7 @@ def test_too_few_trials_has_no_equilibrium():
 
 
 def test_never_leaves_the_bounds():
-    s, trace, _ = run(500.0, trials=120, seed=3)  # jogador fora da escala
+    s, trace, _ = run(500.0, trials=120, seed=3)  # a player off the scale
     assert max(v for _, v, _ in trace) <= FAISCA["max"]
     s, trace, _ = run(2.0, trials=120, seed=3)
     assert min(v for _, v, _ in trace) >= FAISCA["min"]

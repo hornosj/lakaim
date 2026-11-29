@@ -1,5 +1,6 @@
-"""O coach só vê os nomes do KovaaK's, mesmo lendo sessões, notas e conversas de
-antes do ADR 0010 (quando o catálogo tinha Faísca, Grade, Órbita…)."""
+"""The coach only sees the KovaaK's names, even when reading sessions, notes and chats
+from before ADR 0010 (when the catalog had Faísca, Grade, Órbita…). The inputs below
+are legacy Portuguese text on purpose: that is what old data looks like."""
 
 import json
 import re
@@ -26,7 +27,7 @@ def test_modernize_translates_ids_and_old_names_but_not_common_words():
     assert names.modernize("Jogue a Grade Intermediário e depois o Fio.") == \
         "Jogue a VT 1w3ts Intermediate S5 e depois o VT PGT."
     assert names.modernize("faisca-adaptativo subiu; a Órbita parou") == "VT Pasu Adaptive subiu; a VT Raw Control parou"
-    assert names.modernize("a grade da parede") == "a grade da parede"  # minúscula é a palavra comum
+    assert names.modernize("a grade da parede") == "a grade da parede"  # lowercase is the common word
     assert names.scenario_name("flick") is None
 
 

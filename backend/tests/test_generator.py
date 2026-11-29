@@ -1,4 +1,4 @@
-"""Duelos medidos → cenário gerado: os números do cenário saem dos duelos."""
+"""Measured duels → generated scenario: the scenario's numbers come from the duels."""
 
 import pytest
 
@@ -31,7 +31,7 @@ def test_spawns_come_from_the_duels_mirrored(tmp_path):
 def test_static_enemies_make_a_static_scenario(tmp_path):
     spec = generator.generate(duels(tmp_path))
     assert spec["motion"]["kind"] == "static"
-    # a cabeça real a 4° de corpo tem 0,26° de raio: menor que o piso jogável no navegador
+    # the real head at a 4° body has a 0.26° radius: smaller than the playable floor in the browser
     assert 0.065 * 4.0 < generator.RADIUS_RANGE[0]
     assert spec["radiusDeg"] == generator.RADIUS_RANGE[0]
 
@@ -39,7 +39,7 @@ def test_static_enemies_make_a_static_scenario(tmp_path):
 def test_big_heads_keep_their_measured_size(tmp_path):
     ds = duels(tmp_path)
     for d in ds:
-        d["head_radius_deg"] = 0.9  # duelos de perto
+        d["head_radius_deg"] = 0.9  # close-range duels
     assert generator.generate(ds)["radiusDeg"] == pytest.approx(0.9)
 
 
@@ -53,21 +53,21 @@ def test_generated_scenario_adapts_the_target_size_toward_the_real_head(tmp_path
     spec = generator.generate(duels(tmp_path))
     ad = spec["adaptive"]
     assert ad["param"] == "radius" and ad["harderIs"] == "down"
-    # começa maior que a cabeça real e pode chegar a ela
+    # starts bigger than the real head and can reach it
     assert ad["start"] > spec["radiusDeg"] >= ad["min"]
 
 
 def test_side_switch_period_and_name(tmp_path):
     spec = generator.generate(duels(tmp_path, moving=True), focus="overshoot")
-    # os inimigos trocam de lado a cada 500 ms: a faixa do strafe gerado tem de conter isso
+    # the enemies switch sides every 500 ms: the generated strafe range must contain that
     assert spec["motion"]["minMs"] <= 500 <= spec["motion"]["maxMs"]
-    assert spec["name"] == "Seus duelos · passou da cabeça"
+    assert spec["name"] == "Your duels · past the head"
 
 
 def test_speed_is_capped_by_the_adaptive_equilibrium(tmp_path):
     spec = generator.generate(duels(tmp_path, moving=True), scores={"faisca_equilibrium": 12.0})
     assert spec["motion"]["speed"] == pytest.approx(0.85 * 12.0, abs=0.1)
-    assert any("equilíbrio" in r for r in spec["source"]["rules"])
+    assert any("equilibrium" in r for r in spec["source"]["rules"])
 
 
 def test_focus_doubles_the_focused_duels(tmp_path):
@@ -84,7 +84,7 @@ def test_too_few_duels_is_refused(tmp_path):
 
 def test_unknown_focus_is_refused(tmp_path):
     with pytest.raises(ValueError):
-        generator.generate(duels(tmp_path), focus="tudo-ao-mesmo-tempo")
+        generator.generate(duels(tmp_path), focus="everything-at-once")
 
 
 def test_validate_catches_broken_specs(tmp_path):
@@ -92,4 +92,4 @@ def test_validate_catches_broken_specs(tmp_path):
     spec["radiusDeg"] = 9
     spec["spawn"]["offsets"].append([500, 0])
     problems = generator.validate(spec)
-    assert any("raio" in p for p in problems) and any("fora da área" in p for p in problems)
+    assert any("radius" in p for p in problems) and any("outside the area" in p for p in problems)

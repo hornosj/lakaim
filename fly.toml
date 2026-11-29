@@ -1,4 +1,4 @@
-# A Machine pública: só o site e o repasse ao Sprite. Dorme sem tráfego.
+# The public Machine: just the site and the proxy to the Sprite. Sleeps with no traffic.
 app = "lakaim"
 primary_region = "gru"
 

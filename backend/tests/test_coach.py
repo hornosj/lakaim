@@ -1,4 +1,4 @@
-"""O agente com um cliente roteirizado: nenhum teste chama o Claude de verdade."""
+"""The agent with a scripted client: no test calls the real Claude."""
 
 import json
 from types import SimpleNamespace as NS
@@ -28,7 +28,7 @@ def reply(stop, *blocks):
 
 
 class FakeClient:
-    """Devolve as respostas do roteiro, na ordem, e guarda cada pedido."""
+    """Returns the scripted replies, in order, and keeps every request."""
 
     def __init__(self, script):
         self.script = list(script)
@@ -82,7 +82,7 @@ def test_adaptive_sessions_compare_by_equilibrium(store):
         s = grid_click_session(YAWS)
         s["spec"]["adaptive"] = spec
         s["scenario"] = "faisca-adaptativo"
-        # escada sintética que oscila em volta de 30 * eq_trace
+        # synthetic staircase oscillating around 30 * eq_trace
         base = 30 * eq_trace
         s["adaptive_trace"] = [[i * 500.0, base * (1.06 if i % 4 < 2 else 1.0), 1 if i % 3 else 0] for i in range(60)]
         a = analyze(s)
@@ -101,7 +101,7 @@ def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
 
     ds = [SynthDuel(appear_ms=500 + 2000 * i, world_yaw=y, world_pitch=-1.0, overshoot_deg=2.0 if i % 2 else 0.0)
           for i, y in enumerate([14, -6, 20, 3, -12, 9])]
-    rid = store.new_recording({"name": "partida"})
+    rid = store.new_recording({"name": "match"})
     folder = store.recording_dir(rid)
     write(folder, ds)
     rep = recording.extract(recording.load(folder)).to_dict()
@@ -114,23 +114,23 @@ def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
     assert not is_error and out["scenario_id"].startswith("gerado-")
     assert out["created"]["focus"] == "overshoot"
     assert store.generated()[0]["source"]["focus"] == "overshoot"
-    # gravação inexistente e foco inventado viram erro de ferramenta, não exceção
+    # a missing recording and a made-up focus become tool errors, not exceptions
     assert "error" in tools.create_scenario(store, "rec-20990101-000000-abcdef")
     assert "error" in tools.generate_scenario(store, "rec-20990101-000000-abcdef")
     assert tools.run_tool(store, "create_scenario", {"recording_id": rid, "focus": "chute"})[1]
 
-    # o coach de análise delega ao agente gerador (outro modelo, outras ferramentas)
+    # the analysis coach delegates to the generator agent (another model, other tools)
     fake = FakeClient(
         [
             reply("tool_use", tool_use("c1", "generate_scenario", {"recording_id": rid})),  # coach
-            reply("tool_use", tool_use("g1", "get_duels", {"recording_id": rid})),  # gerador
+            reply("tool_use", tool_use("g1", "get_duels", {"recording_id": rid})),  # generator
             reply("tool_use", tool_use("g2", "create_scenario", {"recording_id": rid, "focus": "overshoot"})),
-            reply("end_turn", text("Foco em overshoot: 3 de 6 duelos passaram da cabeça.")),  # gerador explica
-            reply("end_turn", text("Gerei o seu mapa de overshoot.")),  # coach repassa
+            reply("end_turn", text("Focus on overshoot: 3 of 6 duels went past the head.")),  # generator explains
+            reply("end_turn", text("I generated your overshoot map.")),  # coach relays
         ]
     )
-    res = agent.chat(store, "gera um mapa da minha partida", client=fake)
-    assert res.text == "Gerei o seu mapa de overshoot."
+    res = agent.chat(store, "make a map from my match", client=fake)
+    assert res.text == "I generated your overshoot map."
     models = [c["model"] for c in fake.calls]
     assert models == [llm.MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.MODEL]
     gen_tools = {t["name"] for t in fake.calls[1]["tools"]}
@@ -140,37 +140,37 @@ def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
 
 
 def test_trials_filter_by_distance(store):
-    out = tools.get_trials(store, "20261124-100000-aaaaaa", distance_bin="longe (> 25°)")
+    out = tools.get_trials(store, "20261124-100000-aaaaaa", distance_bin=tools.DISTANCE_BINS[2])  # far (> 25°)
     assert out["total"] >= 1
     assert all(t["distance_deg"] > 25 for t in out["trials"])
 
 
 def test_unknown_session_and_tool_are_errors_not_crashes(store):
-    assert "error" in tools.get_session(store, "nao-existe")
-    content, is_error = tools.run_tool(store, "apaga_tudo", {})
+    assert "error" in tools.get_session(store, "does-not-exist")
+    content, is_error = tools.run_tool(store, "delete_everything", {})
     assert is_error
 
 
 def test_remember_persists_and_caps_length(store):
-    tools.remember(store, "Antecipa muito quando está na borda.")
-    assert store.notes()[0]["text"] == "Antecipa muito quando está na borda."
+    tools.remember(store, "Anticipates a lot when at the edge.")
+    assert store.notes()[0]["text"] == "Anticipates a lot when at the edge."
     assert "error" in tools.remember(store, "x" * 700)
 
 
-# ------------------------------------------------------------------ laço
+# ------------------------------------------------------------------ loop
 
 
 def test_loop_runs_the_tool_and_returns_the_text(store):
     fake = FakeClient(
         [
             reply("tool_use", tool_use("t1", "get_session", {"session_id": "20261124-110000-bbbbbb"})),
-            reply("end_turn", text("Overshoot caiu. Treine flick.")),
+            reply("end_turn", text("Overshoot dropped. Train flick.")),
         ]
     )
     res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
-    assert res.text == "Overshoot caiu. Treine flick."
+    assert res.text == "Overshoot dropped. Train flick."
     assert res.tool_calls == ["get_session"]
-    # a segunda ida leva o resultado da ferramenta, casado pelo id
+    # the second round trip carries the tool result, matched by id
     result = fake.calls[1]["messages"][-1]["content"][0]
     assert result["tool_use_id"] == "t1" and result["is_error"] is False
     assert json.loads(result["content"])["scenario"] == "flick"
@@ -184,18 +184,18 @@ def test_loop_stops_at_the_turn_cap(store, monkeypatch):
     monkeypatch.setattr(agent, "MAX_TURNS", 3)
     fake = FakeClient([reply("tool_use", tool_use(f"t{i}", "read_memory", {})) for i in range(3)])
     res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
-    assert res.turns == 3 and "limite" in res.text
+    assert res.turns == 3 and "limit" in res.text
 
 
 def test_refusal_is_handled(store):
     res = agent.coach_session(store, "x", client=FakeClient([reply("refusal")]))
-    assert "não conseguiu" in res.text
+    assert "couldn't" in res.text
 
 
 def test_chat_keeps_history_and_alternates_roles(store):
-    agent.chat(store, "oi", client=FakeClient([reply("end_turn", text("Olá!"))]))
-    fake = FakeClient([reply("end_turn", text("Treine tracking."))])
-    agent.chat(store, "e agora?", session_id="20261124-120000-cccccc", client=fake)
+    agent.chat(store, "hi", client=FakeClient([reply("end_turn", text("Hey!"))]))
+    fake = FakeClient([reply("end_turn", text("Train tracking."))])
+    agent.chat(store, "what now?", session_id="20261124-120000-cccccc", client=fake)
     msgs = fake.calls[0]["messages"]
     assert [m["role"] for m in msgs] == ["user", "assistant", "user"]
     assert "20261124-120000-cccccc" in msgs[-1]["content"][-1]["text"]
@@ -215,22 +215,22 @@ def test_without_connector_or_key_the_coach_is_off():
     assert llm.mode() == "off" and llm.make_client() is None
 
 
-# ------------------------------------------------------------------ servidor
+# ------------------------------------------------------------------ server
 
 
 def test_server_writes_the_coach_reading(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "DATA", tmp_path)
     monkeypatch.setattr(server, "RUN_COACH_INLINE", True)
     monkeypatch.setenv("LAKAIM_ANTHROPIC_CONNECTION", "conn123")
-    fake = FakeClient([reply("end_turn", text("Boa sessão."))])
+    fake = FakeClient([reply("end_turn", text("Good session."))])
     monkeypatch.setattr(llm, "make_client", lambda: fake)
     c = TestClient(server.app)
     body = c.post("/api/sessions", content=json.dumps(flick_session(YAWS))).json()
     coach = c.get(f"/api/sessions/{body['session_id']}/coach").json()
-    assert coach["status"] == "done" and coach["text"] == "Boa sessão."
-    # pedir de novo uma leitura pronta devolve a gravada, sem chamar o modelo (o roteiro acabou)
+    assert coach["status"] == "done" and coach["text"] == "Good session."
+    # asking again for a finished reading returns the saved one, without calling the model (the script is over)
     again = c.post(f"/api/sessions/{body['session_id']}/coach").json()
-    assert again["status"] == "done" and again["text"] == "Boa sessão." and fake.script == []
+    assert again["status"] == "done" and again["text"] == "Good session." and fake.script == []
 
 
 def test_server_marks_coach_off_without_credentials(tmp_path, monkeypatch):
@@ -238,7 +238,7 @@ def test_server_marks_coach_off_without_credentials(tmp_path, monkeypatch):
     c = TestClient(server.app)
     body = c.post("/api/sessions", content=json.dumps(flick_session(YAWS))).json()
     assert body["coach"]["status"] == "off"
-    assert c.post("/api/chat", json={"message": "oi"}).status_code == 503
+    assert c.post("/api/chat", json={"message": "hi"}).status_code == 503
 
 
 def test_get_progress_tool_without_sessions(tmp_path):
@@ -255,42 +255,44 @@ def test_get_progress_tool_without_sessions(tmp_path):
 def test_system_prompt_carries_the_playbook_and_stays_static():
     from lakaim.coach import playbook, prompts
 
-    # o playbook vai inteiro no prompt de sistema, depois das medidas
+    # the whole playbook goes into the system prompt, after the measures
     assert prompts.SYSTEM.endswith(playbook.PLAYBOOK)
-    assert prompts.SYSTEM.index("## As medidas") < prompts.SYSTEM.index("## Como um bom coach")
-    # o prompt de sistema é estável (o cache depende disso): nada para formatar
+    assert prompts.SYSTEM.index("## The measures") < prompts.SYSTEM.index("## How a good aim coach talks")
+    # the system prompt is static (the cache depends on it): nothing to format
     assert "{session_id}" not in prompts.SYSTEM
-    # os números dos exemplos estão marcados como fictícios
-    assert "FICTÍCIOS" in playbook.PLAYBOOK
-    # e a tarefa da sessão pede um foco principal, não uma lista
-    assert "foco principal" in prompts.SESSION_TASK
+    # the numbers in the examples are marked as fictional
+    assert "FICTIONAL" in playbook.PLAYBOOK
+    # and the session task asks for a main focus, not a list
+    assert "main focus" in prompts.SESSION_TASK
+    # the coach answers in English, even when old notes and chats on disk are in Portuguese
+    assert "Always answer in English" in prompts.SYSTEM and "português" not in prompts.SYSTEM
 
 
 def test_answer_written_with_the_last_tool_is_not_lost(store):
-    # o modelo escreve a resposta junto do `remember` e a última ida volta só com thinking
+    # the model writes the answer alongside `remember` and the last round trip comes back with thinking only
     fake = FakeClient(
         [
-            reply("tool_use", text("Não é a sens: pouse a mira."), tool_use("t1", "remember", {"note": "falou de sens"})),
+            reply("tool_use", text("It's not your sens: land the crosshair."), tool_use("t1", "remember", {"note": "asked about sens"})),
             reply("end_turn"),
         ]
     )
-    res = agent.chat(store, "é minha sens?", client=fake)
-    assert res.text == "Não é a sens: pouse a mira."
-    assert store.chat_history()[-1]["text"] == "Não é a sens: pouse a mira."
+    res = agent.chat(store, "is it my sens?", client=fake)
+    assert res.text == "It's not your sens: land the crosshair."
+    assert store.chat_history()[-1]["text"] == "It's not your sens: land the crosshair."
 
 
 def test_empty_final_turn_gets_one_more_ask(store):
-    # Opus 5.5: a resposta escrita antes do `remember` volta como thinking vazio
+    # Opus 5.5: the answer written before `remember` comes back as empty thinking
     fake = FakeClient(
         [
             reply("tool_use", tool_use("t1", "remember", {"note": "overshoot"})),
             reply("end_turn"),
-            reply("end_turn", text("Pouse a mira: Grade, intermediário.")),
+            reply("end_turn", text("Land the crosshair: VT 1w3ts Intermediate S5.")),
         ]
     )
     res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
-    assert res.text == "Pouse a mira: Grade, intermediário." and res.turns == 3
-    # só acrescenta ao histórico: a ida vazia volta como assistant e o pedido vem depois
+    assert res.text == "Land the crosshair: VT 1w3ts Intermediate S5." and res.turns == 3
+    # it only appends to the history: the empty round trip goes back as assistant and the ask comes after
     last = fake.calls[2]["messages"]
     assert last[-2]["role"] == "assistant" and last[-1]["role"] == "user"
     assert [b["text"] for b in last[-1]["content"]] == [agent.ASK_FINAL]
@@ -298,14 +300,14 @@ def test_empty_final_turn_gets_one_more_ask(store):
 
 def test_empty_answer_never_reaches_the_player(store):
     res = agent.coach_session(store, "x", client=FakeClient([reply("end_turn"), reply("end_turn")]))
-    assert res.text and "não conseguiu" in res.text and res.turns == 2
+    assert res.text and "couldn't" in res.text and res.turns == 2
 
 
-# ------------------------------------------------------------------ custo (ADR 0012)
+# ------------------------------------------------------------------ cost (ADR 0012)
 
 
 def _breakpoints(call: dict) -> list[str]:
-    """Onde estão os cache_control de um pedido (system e mensagens)."""
+    """Where a request's cache_control markers are (system and messages)."""
     out = [f"system[{i}]" for i, b in enumerate(call["system"]) if "cache_control" in b]
     for i, m in enumerate(call["messages"]):
         if isinstance(m["content"], list):
@@ -319,16 +321,16 @@ def test_the_loop_moves_one_cache_breakpoint_to_the_last_message(store):
         [
             reply("tool_use", tool_use("t1", "read_memory", {})),
             reply("tool_use", tool_use("t2", "get_session", {"session_id": "20261124-110000-bbbbbb"})),
-            reply("end_turn", text("Treine flick.")),
+            reply("end_turn", text("Train flick.")),
         ]
     )
     res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
-    assert res.text == "Treine flick."
-    # system (com as ferramentas antes dele) + o último bloco da última mensagem, a cada ida
+    assert res.text == "Train flick."
+    # system (with the tools before it) + the last block of the last message, on every round trip
     assert _breakpoints(fake.calls[0]) == ["system[0]", "messages[0][0]"]
     assert _breakpoints(fake.calls[1]) == ["system[0]", "messages[2][0]"]
     assert _breakpoints(fake.calls[2]) == ["system[0]", "messages[4][0]"]
-    # o marcador não fica no histórico: a ida 3 tem a primeira mensagem sem ele
+    # the marker does not stay in the history: round trip 3 has the first message without it
     assert isinstance(fake.calls[2]["messages"][0]["content"], str)
 
 
@@ -337,7 +339,7 @@ def test_usage_counts_cache_and_cost(store):
     fake = FakeClient([NS(stop_reason="end_turn", content=[text("ok")], usage=usage)])
     res = agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
     assert (res.input_tokens, res.cache_write_tokens, res.cache_read_tokens, res.output_tokens) == (1000, 4000, 10000, 200)
-    # Sonnet 5.5: 1000×2 + 4000×2,5 + 10000×0,1 + 200×10, por milhão
+    # Sonnet 5.5: 1000×2 + 4000×2.5 + 10000×0.1 + 200×10, per million
     assert res.usd == pytest.approx((2000 + 10000 + 1000 + 2000) / 1e6)
     assert res.per_turn == [{"input_tokens": 1000, "cache_creation_input_tokens": 4000,
                              "cache_read_input_tokens": 10000, "output_tokens": 200}]
@@ -351,11 +353,11 @@ def test_chat_history_window_moves_in_steps_and_marks_its_end(store):
         fake = FakeClient([reply("end_turn", text("ok " + msg))])
         agent.chat(store, msg, client=fake)
         seen.append(fake.calls[0])
-    # 14 mensagens -> começa na 4; 16 -> continua na 4 (a janela anda de 4 em 4)
+    # 14 messages -> starts at 4; 16 -> still at 4 (the window moves 4 at a time)
     first, second = ([b["text"] for m in c["messages"] for b in m["content"]] for c in seen)
     assert first[0] == "m4" and second[0] == "m4"
-    assert first[:-1] == second[: len(first) - 1]  # o começo é o mesmo: o cache reaproveita
-    # breakpoints: system, fim do histórico, fim da mensagem nova
+    assert first[:-1] == second[: len(first) - 1]  # the start is the same: the cache reuses it
+    # breakpoints: system, end of the history, end of the new message
     assert len(_breakpoints(seen[0])) == 3
     assert agent._history_start(12) == 0 and agent._history_start(13) == 4 and agent._history_start(16) == 4
     assert agent._history_start(17) == 8
@@ -377,15 +379,15 @@ def test_cache_ttl_of_the_prefix_is_configurable(store, monkeypatch):
     fake = FakeClient([reply("end_turn", text("ok"))])
     agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
     assert fake.calls[0]["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
-    # só o prefixo fixo fica 1 hora; o breakpoint móvel continua com 5 min (o mais longo vem antes)
+    # only the fixed prefix gets 1 hour; the moving breakpoint stays at 5 min (the longer one comes first)
     assert fake.calls[0]["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
     assert llm.cost_usd("claude-sonnet-5-5", 0, 0, cache_write=1000, cache_write_1h=1000) == pytest.approx(0.004)
 
 
 def test_chat_effort_can_differ_from_the_reading(store, monkeypatch):
     monkeypatch.setenv("LAKAIM_CHAT_EFFORT", "low")
-    chat = FakeClient([reply("end_turn", text("oi"))])
-    agent.chat(store, "oi", client=chat)
+    chat = FakeClient([reply("end_turn", text("hi"))])
+    agent.chat(store, "hi", client=chat)
     reading = FakeClient([reply("end_turn", text("ok"))])
     agent.coach_session(store, "20261124-110000-bbbbbb", client=reading)
     assert chat.calls[0]["output_config"] == {"effort": "low"}

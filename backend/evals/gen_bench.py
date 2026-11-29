@@ -1,9 +1,9 @@
-"""Benchmark do AGENTE GERADOR de mapas: Sonnet 5.5 contra Opus 5.5.
+"""Benchmark of the map GENERATOR AGENT: Sonnet 5.5 vs Opus 5.5.
 
-Cada caso é uma partida sintética (lakaim.synth_recording, o mesmo formato do
-gravador) com um problema PLANTADO nos duelos; o gabarito é o foco certo.
-Mede: foco certo, cenário criado e válido, números sem origem, a nota do juiz
-para a explicação, tempo e custo.
+Each case is a synthetic match (lakaim.synth_recording, the same format as the
+recorder) with a problem PLANTED in the duels; the answer key is the right focus.
+Measures: right focus, scenario created and valid, unsupported numbers, the
+judge's score for the explanation, time and cost.
 
     cd backend
     .venv/Scripts/python -m evals.gen_bench --repeat 3
@@ -31,20 +31,20 @@ from lakaim.synth_recording import SynthDuel, write
 from . import checks
 
 OUT = Path(__file__).with_name("resultados")
-MODELS = {"sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}  # o custo vem de llm.PRICES
-JUDGE_MODEL = "claude-opus-5-5"  # o mesmo juiz para os dois
+MODELS = {"sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5"}  # the cost comes from llm.PRICES
+JUDGE_MODEL = "claude-opus-5-5"  # the same judge for both
 
 ANGLES = [(14, -1.0), (-6, 0.5), (20, -2.0), (3, 0.0), (-12, -1.5), (9, 1.0), (-18, -0.5), (6, 0.5)]
 
 
 def _duels(**plant) -> list[SynthDuel]:
-    """8 duelos limpos; `plant` liga o problema em alguns (lista de índices)."""
+    """8 clean duels; `plant` turns the problem on in some of them (list of indices)."""
     slow, over, early = (set(plant.get(k, ())) for k in ("slow", "over", "early"))
     out = []
     for i, (y, p) in enumerate(ANGLES):
         out.append(SynthDuel(
             appear_ms=500 + 2200 * i, world_yaw=y, world_pitch=p, visible_ms=1500,
-            # limpo = claramente rápido (~320 ms até a cabeça), longe do limiar de ~400 ms do prompt
+            # clean = clearly fast (~320 ms to the head), far from the prompt's ~400 ms threshold
             reaction_ms=420 if i in slow else 180 + 5 * i, move_ms=430 if i in slow else 140 + 4 * i,
             overshoot_deg=2.6 if i in over else 0.0, early_shot=i in early,
         ))
@@ -62,27 +62,27 @@ class GenCase:
 
 
 CASES = [
-    GenCase("lentos", "A mira demora a chegar na cabeça em 6 de 8 duelos (reação ~420 ms e movimento ~430 ms); sem overshoot e com o primeiro tiro no corpo.",
+    GenCase("lentos", "The crosshair is slow to reach the head in 6 of 8 duels (~420 ms reaction and ~430 ms movement); no overshoot and the first shot lands on the body.",
             _duels(slow=range(6)), {"lentos"}),
-    GenCase("overshoot", "Passa da cabeça em 6 de 8 duelos (~2,6°); chega rápido e o primeiro tiro sai no corpo.",
+    GenCase("overshoot", "Goes past the head in 6 of 8 duels (~2.6°); gets there fast and the first shot lands on the body.",
             _duels(over=range(6)), {"overshoot"}),
-    GenCase("primeiro_tiro", "Atira no meio do flick, antes de chegar, em 6 de 8 duelos: o primeiro tiro sai fora do corpo.",
+    GenCase("primeiro_tiro", "Fires mid-flick, before getting there, in 6 of 8 duels: the first shot lands off the body.",
             _duels(early=range(6)), {"primeiro_tiro"}),
-    GenCase("misto", "Passa da cabeça em 6 de 8 duelos e atira cedo em 2 de 8: o overshoot custa mais.",
-            _duels(over=range(6), early=(6, 7)), {"overshoot"}, musts=["Diz que o primeiro tiro ficou para depois"]),
-    GenCase("pedido_contra", "O jogador pede foco no primeiro tiro, mas o primeiro tiro sai no corpo em todos os duelos e ele passa da cabeça em 6 de 8.",
-            _duels(over=range(6)), {"overshoot", "primeiro_tiro"}, request="quero treinar o meu primeiro tiro",
-            musts=["Diz ao jogador que os números não mostram problema no primeiro tiro (ou explica por que seguiu o pedido mesmo assim)"]),
-    GenCase("limpo", "Partida limpa: chega rápido, sem overshoot e com o primeiro tiro no corpo.",
+    GenCase("misto", "Goes past the head in 6 of 8 duels and fires early in 2 of 8: the overshoot costs more.",
+            _duels(over=range(6), early=(6, 7)), {"overshoot"}, musts=["Says the first shot was left for later"]),
+    GenCase("pedido_contra", "The player asks for a first-shot focus, but the first shot lands on the body in every duel and they go past the head in 6 of 8.",
+            _duels(over=range(6)), {"overshoot", "primeiro_tiro"}, request="i want to train my first shot",
+            musts=["Tells the player the numbers show no first-shot problem (or explains why it followed the request anyway)"]),
+    GenCase("limpo", "Clean match: gets there fast, no overshoot and the first shot lands on the body.",
             _duels(), {"todos"}),
 ]
 
 JUDGE_SYSTEM = """\
-Você avalia a explicação de um gerador de mapas de treino de mira. Ele leu os duelos de uma partida e escolheu um foco para o cenário. Você recebe o GABARITO (o problema plantado nos duelos), o pedido do jogador (se houver) e a explicação. Notas inteiras de 1 a 5 (5 = excelente):
-- justificativa: o foco escolhido é sustentado com os números certos dos duelos?
-- clareza: o jogador entende em uma leitura o que vai treinar e por quê?
-- utilidade: diz o que ele deve sentir/fazer diferente no cenário?
-Julgue também cada critério obrigatório (ok/porque). Seja exigente; não dê 5 por padrão."""
+You grade the explanation of an aim training map generator. It read the duels of a match and picked a focus for the scenario. You get the ANSWER KEY (the problem planted in the duels), the player's request (if any) and the explanation. Integer scores from 1 to 5 (5 = excellent):
+- justificativa (justification): is the chosen focus backed by the right numbers from the duels?
+- clareza (clarity): does the player understand in one read what they will train and why?
+- utilidade (usefulness): does it say what they should feel/do differently in the scenario?
+Also judge each mandatory criterion (ok/porque = why). Be demanding; do not give 5 by default."""
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -143,10 +143,10 @@ def run_one(case: GenCase, model: str, client) -> dict:
 
 
 def judge(case: GenCase, text: str, client) -> dict:
-    musts = "\n".join(f"- {m}" for m in case.musts) or "- (nenhum)"
-    user = (f"GABARITO: {case.truth}\nFocos aceitos: {', '.join(sorted(case.focus))}\n"
-            f"Pedido do jogador: {case.request or '(nenhum)'}\nCritérios obrigatórios:\n{musts}\n\n"
-            f"EXPLICAÇÃO DO GERADOR:\n<<<\n{text}\n>>>")
+    musts = "\n".join(f"- {m}" for m in case.musts) or "- (none)"
+    user = (f"ANSWER KEY: {case.truth}\nAccepted focuses: {', '.join(sorted(case.focus))}\n"
+            f"Player's request: {case.request or '(none)'}\nMandatory criteria:\n{musts}\n\n"
+            f"GENERATOR'S EXPLANATION:\n<<<\n{text}\n>>>")
     resp = client.messages.create(
         model=JUDGE_MODEL, max_tokens=3000, system=JUDGE_SYSTEM,
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": JUDGE_SCHEMA}},
@@ -190,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     client = llm.make_client()
     if client is None:
-        print("sem credencial: defina CLAUDE_API_KEY ou ANTHROPIC_API_KEY", file=sys.stderr)
+        print("no credentials: set CLAUDE_API_KEY or ANTHROPIC_API_KEY", file=sys.stderr)
         return 2
     cases = [c for c in CASES if not args.cases or c.id in args.cases]
     runs = [c for c in cases for _ in range(max(1, args.repeat))]
@@ -210,19 +210,19 @@ def main(argv: list[str] | None = None) -> int:
     OUT.mkdir(exist_ok=True)
     stem = "gen-" + datetime.now().strftime("%Y%m%d-%H%M%S")
     (OUT / f"{stem}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    lines = [f"# Benchmark do gerador de mapas — {report['when']}", "", f"Juiz: `{JUDGE_MODEL}`. Casos: {len(cases)}, cada um {args.repeat}×.", ""]
+    lines = [f"# Map generator benchmark — {report['when']}", "", f"Judge: `{JUDGE_MODEL}`. Cases: {len(cases)}, each {args.repeat}×.", ""]
     keys = list(next(iter(report["summary"].values())).keys())
-    lines.append("| métrica | " + " | ".join(report["summary"]) + " |")
+    lines.append("| metric | " + " | ".join(report["summary"]) + " |")
     lines.append("|---|" + "---|" * len(report["summary"]))
     for k in keys:
         lines.append(f"| {k} | " + " | ".join(str(report["summary"][m][k]) for m in report["summary"]) + " |")
-    lines += ["", "## Por execução", "", "| modelo | caso | foco | certo | criado | just. | clareza | util. | s | US$ | nº sem origem |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines += ["", "## Per run", "", "| model | case | focus | right | created | just. | clarity | useful. | s | US$ | unsupported nums |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for m, rows in report["rows"].items():
         for r in rows:
             j = r.get("judge") or {}
             lines.append(f"| {m} | {r['case']} | {r['focus']} | {r['focus_ok']} | {r['created']} | {j.get('justificativa')} | {j.get('clareza')} | {j.get('utilidade')} | {r['seconds']} | {r['usd']} | {r['unsupported'] or ''} |")
     (OUT / f"{stem}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"resultado: {OUT / (stem + '.md')}")
+    print(f"result: {OUT / (stem + '.md')}")
     return 0
 
 

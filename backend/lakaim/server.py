@@ -1,11 +1,11 @@
-"""O backend web do Lakaim. Roda em dois modos:
+"""The Lakaim web backend. Runs in two modes:
 
-- motor (padrão): analisa a sessão, guarda no disco e o coach escreve a leitura
-  em segundo plano. É o modo do SPRITE (e do desenvolvimento local): o disco do
-  Sprite é a memória do jogador e o Claude chega pelo connector do gateway.
-- repasse (LAKAIM_UPSTREAM definido): o processo só serve o site e encaminha
-  /api/* para o Sprite do jogador, com o token em LAKAIM_UPSTREAM_TOKEN. É o
-  modo da Fly Machine pública.
+- engine (default): analyzes the session, stores it on disk and the coach writes
+  its read in the background. This is the SPRITE's mode (and local development's):
+  the Sprite's disk is the player's memory and Claude arrives via the gateway connector.
+- proxy (LAKAIM_UPSTREAM set): the process only serves the site and forwards
+  /api/* to the player's Sprite, with the token in LAKAIM_UPSTREAM_TOKEN. This is
+  the public Fly Machine's mode.
 """
 
 from __future__ import annotations
@@ -33,34 +33,34 @@ from .coach.store import Store
 logging.basicConfig(level=logging.INFO)
 
 MAX_BODY = 8 * 1024 * 1024
-MAX_FILE = 96 * 1024 * 1024  # um parquet de gravação (mouse a 1 kHz numa partida inteira)
+MAX_FILE = 96 * 1024 * 1024  # a recording parquet (1 kHz mouse over a whole match)
 MAX_CHAT = 2000
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("LAKAIM_DATA", ROOT / "backend" / "data"))
 WEB = Path(os.environ.get("LAKAIM_WEB", ROOT / "web" / "dist"))
 UPSTREAM = os.environ.get("LAKAIM_UPSTREAM", "").rstrip("/")
 UPSTREAM_TOKEN = os.environ.get("LAKAIM_UPSTREAM_TOKEN", "")
-# Jogadores (players.py): cada um entra com um código PESSOAL e tem a própria
-# pasta. O dono nasce do sha256 do código dele; sem dono configurado (o
-# desenvolvimento local), o site fica aberto e tudo vai para a raiz de DATA.
+# Players (players.py): each one signs in with a PERSONAL code and has their own
+# folder. The owner is created from the sha256 of their code; with no owner set
+# (local development), the site stays open and everything goes to the DATA root.
 OWNER_CODE_SHA256 = os.environ.get("LAKAIM_OWNER_CODE_SHA256", "")
-OWNER_NAME = os.environ.get("LAKAIM_OWNER_NAME", "Dono")
+OWNER_NAME = os.environ.get("LAKAIM_OWNER_NAME", "Owner")
 # Demo account (players.ensure_demo): a request WITHOUT a code enters a shared,
 # initially empty guest account, so a judge can try the site with no credentials.
 # A wrong code still gets 401. Off with LAKAIM_DEMO=0.
 DEMO = os.environ.get("LAKAIM_DEMO", "1") not in ("", "0", "false", "no")
 DEMO_NAME = os.environ.get("LAKAIM_DEMO_NAME", "Demo")
-# convidados gastam os créditos do Claude do dono: teto de idas ao coach por dia
+# guests spend the owner's Claude credits: cap on coach calls per day
 GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
 
-# nos testes o coach roda na mesma thread, para o resultado ser determinístico
+# in tests the coach runs on the same thread, so the result is deterministic
 RUN_COACH_INLINE = False
 
 app = FastAPI(title="Lakaim")
-# a biblioteca de mapas do KovaaK's tem ~500 KB de JSON; comprimida, ~60 KB
+# the KovaaK's map library is ~500 KB of JSON; ~60 KB compressed
 app.add_middleware(GZipMiddleware, minimum_size=4096)
 
-# o jogador deste pedido (o middleware define; store() e o teto leem)
+# the player of this request (set by the middleware; read by store() and the cap)
 _player: contextvars.ContextVar[players.Player | None] = contextvars.ContextVar("player", default=None)
 
 
@@ -78,7 +78,7 @@ def store() -> Store:
 
 
 def llm_budget_ok() -> bool:
-    """Convidado: conta uma ida ao coach e diz se ainda cabe no teto do dia."""
+    """Guest: counts one coach call and says whether it still fits today's cap."""
     p = _player.get()
     if p is None or p.owner:
         return True
@@ -95,7 +95,7 @@ def start_coach(sid: str) -> str:
     if llm.mode() == "off":
         return "off"
     if not llm_budget_ok():
-        store().set_coach(sid, "limit", error="o coach atingiu o limite de leituras de hoje para convidados")
+        store().set_coach(sid, "limit", error="the coach has hit today's read limit for guests")
         return "limit"
     if RUN_COACH_INLINE:
         agent.safe_coach_session(store(), sid)
@@ -122,24 +122,24 @@ def _progress(s: Store) -> dict:
 
 async def _json_body(request: Request, limit: int) -> object:
     if int(request.headers.get("content-length") or 0) > limit:
-        raise HTTPException(413, "corpo grande demais")
+        raise HTTPException(413, "body too large")
     body = await request.body()
     if len(body) > limit:
-        raise HTTPException(413, "corpo grande demais")
+        raise HTTPException(413, "body too large")
     try:
         return json.loads(body)
     except json.JSONDecodeError as e:
-        raise HTTPException(400, f"JSON inválido: {e}") from e
+        raise HTTPException(400, f"invalid JSON: {e}") from e
 
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "mode": "repasse" if UPSTREAM else "motor", "coach": None if UPSTREAM else llm.mode()}
+    return {"ok": True, "mode": "proxy" if UPSTREAM else "engine", "coach": None if UPSTREAM else llm.mode()}
 
 
 def _resolve(request: Request) -> players.Player | None:
     reg = registry()
-    reg.ensure_owner(OWNER_CODE_SHA256, OWNER_NAME)  # idempotente; na 1ª vez herda os dados soltos
+    reg.ensure_owner(OWNER_CODE_SHA256, OWNER_NAME)  # idempotent; the first time it inherits the loose data
     code = (request.headers.get("x-lakaim-code") or "").strip()
     if not code and DEMO:
         return reg.ensure_demo(DEMO_NAME)
@@ -149,7 +149,7 @@ def _resolve(request: Request) -> players.Player | None:
 @app.middleware("http")
 async def who_is_playing(request: Request, call_next):
     path = request.url.path
-    # na Machine (repasse) quem decide é o Sprite: o código só é encaminhado
+    # on the Machine (proxy) the Sprite decides: the code is just forwarded
     if UPSTREAM or not path.startswith("/api/") or path == "/api/health" or not auth_on():
         return await call_next(request)
     player = _resolve(request)
@@ -161,9 +161,9 @@ async def who_is_playing(request: Request, call_next):
             if player else None,
         })
     if player is None:
-        return JSONResponse({"detail": "código de acesso"}, status_code=401)
+        return JSONResponse({"detail": "access code required"}, status_code=401)
     if path.startswith("/api/admin/") and not player.owner:
-        return JSONResponse({"detail": "só o dono gerencia os jogadores"}, status_code=403)
+        return JSONResponse({"detail": "only the owner manages players"}, status_code=403)
     token = _player.set(player)
     try:
         return await call_next(request)
@@ -171,13 +171,13 @@ async def who_is_playing(request: Request, call_next):
         _player.reset(token)
 
 
-# Só no motor (o Sprite): na Machine, /api/access e /api/admin/* são REPASSADOS,
-# porque o registro de jogadores mora no Sprite (test_proxy_mode.py).
+# Engine only (the Sprite): on the Machine, /api/access and /api/admin/* are FORWARDED,
+# because the player registry lives on the Sprite (test_proxy_mode.py).
 if not UPSTREAM:
 
     @app.get("/api/access")
     def access(request: Request) -> dict:
-        # sem dono configurado (desenvolvimento local): aberto
+        # no owner set (local development): open
         return {"required": False, "ok": True, "player": None}
 
     @app.get("/api/admin/players")
@@ -189,7 +189,7 @@ if not UPSTREAM:
         body = await _json_body(request, 4 * 1024)
         name = body.get("name") if isinstance(body, dict) and isinstance(body.get("name"), str) else ""
         player, code = registry().create(name)
-        # o código em claro sai UMA vez, aqui; o registro guarda só o hash
+        # the plain code goes out ONCE, here; the registry keeps only the hash
         return JSONResponse({"id": player.id, "name": player.name, "code": code})
 
     @app.post("/api/admin/players/{pid}/revoke")
@@ -199,7 +199,7 @@ if not UPSTREAM:
         except ValueError:
             ok = False
         if not ok:
-            raise HTTPException(404, "jogador não existe (ou é o dono)")
+            raise HTTPException(404, "player does not exist (or is the owner)")
         return JSONResponse({"ok": True})
 
 
@@ -219,7 +219,7 @@ if UPSTREAM:
         body = await request.body()
         limit = MAX_FILE if request.method == "PUT" else MAX_BODY
         if len(body) > limit:
-            raise HTTPException(413, "corpo grande demais")
+            raise HTTPException(413, "body too large")
         try:
             r = _client.request(
                 request.method,
@@ -228,12 +228,12 @@ if UPSTREAM:
                 content=body or None,
                 headers={
                     "content-type": request.headers.get("content-type", "application/json"),
-                    # o código PESSOAL vai junto: é o Sprite que sabe de quem ele é
+                    # the PERSONAL code goes along: the Sprite is the one that knows whose it is
                     "x-lakaim-code": request.headers.get("x-lakaim-code", ""),
                 },
             )
         except httpx.HTTPError as e:
-            raise HTTPException(502, f"o coach não respondeu: {type(e).__name__}") from e
+            raise HTTPException(502, f"the coach did not respond: {type(e).__name__}") from e
         return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))
 
 else:
@@ -242,11 +242,11 @@ else:
     async def create_session(request: Request) -> JSONResponse:
         session = await _json_body(request, MAX_BODY)
         if not isinstance(session, dict):
-            raise HTTPException(400, "a sessão precisa ser um objeto")
+            raise HTTPException(400, "the session must be an object")
         try:
             result = analyze(session)
         except (InvalidSession, KeyError, TypeError, ValueError) as e:
-            raise HTTPException(422, f"sessão inválida: {e}") from e
+            raise HTTPException(422, f"invalid session: {e}") from e
         sid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
         result["session_id"] = sid
         result["played_at"] = time.time()
@@ -256,7 +256,7 @@ else:
         before = _progress(s)
         s.save_session(sid, session, result)
         result["rewards"] = game.rewards(before, _progress(s), sid)
-        # guarda junto, para a tela de resultado reaberta (?s=) mostrar o mesmo
+        # stored alongside, so the reopened results screen (?s=) shows the same thing
         (s.session_dir(sid) / "analysis.json").write_text(json.dumps(result, ensure_ascii=False, indent=1),
                                                           encoding="utf-8")
         result["coach"] = {"status": start_coach(sid)}
@@ -293,20 +293,20 @@ else:
             raise HTTPException(404)
         done = store().coach(sid)
         if done and done.get("status") == "done":
-            return JSONResponse(done)  # a leitura já está gravada: não paga o modelo de novo
+            return JSONResponse(done)  # the read is already saved: don't pay for the model again
         return JSONResponse({"status": start_coach(sid)})
 
     @app.post("/api/chat")
     async def chat(request: Request) -> JSONResponse:
         body = await _json_body(request, 16 * 1024)
         if not isinstance(body, dict) or not isinstance(body.get("message"), str):
-            raise HTTPException(400, "mande {message}")
+            raise HTTPException(400, "send {message}")
         text = body["message"].strip()
         if not text or len(text) > MAX_CHAT:
-            raise HTTPException(400, f"mensagem vazia ou maior que {MAX_CHAT} caracteres")
+            raise HTTPException(400, f"message empty or longer than {MAX_CHAT} characters")
         sid = body.get("session_id") if isinstance(body.get("session_id"), str) else None
         if llm.mode() != "off" and not llm_budget_ok():
-            raise HTTPException(429, "o coach atingiu o limite de conversas de hoje para convidados; volte amanhã")
+            raise HTTPException(429, "the coach has hit today's chat limit for guests; come back tomorrow")
         try:
             res = agent.chat(store(), text, session_id=sid)
         except agent.CoachUnavailable as e:
@@ -317,7 +317,7 @@ else:
     def chat_history() -> list[dict]:
         return store().chat_history()[-50:]
 
-    # ---------------------------------------- gravações de partida (gravador Rust)
+    # ---------------------------------------- match recordings (Rust recorder)
 
     @app.post("/api/recordings")
     async def create_recording(request: Request) -> JSONResponse:
@@ -333,10 +333,10 @@ else:
         if d is None or name not in s.REC_FILES:
             raise HTTPException(404)
         if int(request.headers.get("content-length") or 0) > MAX_FILE:
-            raise HTTPException(413, "arquivo grande demais")
+            raise HTTPException(413, "file too large")
         data = await request.body()
         if len(data) > MAX_FILE:
-            raise HTTPException(413, "arquivo grande demais")
+            raise HTTPException(413, "file too large")
         (d / name).write_bytes(data)
         return JSONResponse({"ok": True, "bytes": len(data)})
 
@@ -348,11 +348,11 @@ else:
             raise HTTPException(404)
         missing = [f for f in ("manifest.json", "mouse.parquet") if not (d / f).exists()]
         if missing:
-            raise HTTPException(422, f"faltam arquivos: {', '.join(missing)}")
+            raise HTTPException(422, f"missing files: {', '.join(missing)}")
         try:
             rep = recording.extract(recording.load(d)).to_dict()
-        except Exception as e:  # noqa: BLE001 — parquet corrompido, manifest torto: vira 422
-            raise HTTPException(422, f"gravação ilegível: {type(e).__name__}: {e}") from e
+        except Exception as e:  # noqa: BLE001 — corrupt parquet, malformed manifest: becomes a 422
+            raise HTTPException(422, f"unreadable recording: {type(e).__name__}: {e}") from e
         (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
         return JSONResponse({"id": rid, "summary": rep["summary"], "dropped_hud": rep["dropped_hud"],
                              "dropped_short": rep["dropped_short"], "candidates": rep["candidates"],
@@ -377,7 +377,7 @@ else:
         s = store()
         duels = s.duels(rid)
         if duels is None:
-            raise HTTPException(404, "processe a gravação antes")
+            raise HTTPException(404, "process the recording first")
         try:
             spec = generator.generate(
                 duels["duels"],
@@ -390,14 +390,14 @@ else:
                 recording_ids=[rid],
             )
         except generator.NotEnoughDuels as e:
-            # a causa ("a tela parou aos 5 s", "nenhum contorno amarelo visto") vale mais que a contagem
+            # the cause ("the screen stopped at 5 s", "no yellow outline seen") is worth more than the count
             why = [p["message"] for p in duels.get("problems") or [] if p.get("code") != "few_duels"]
             raise HTTPException(422, " ".join([str(e) + "."] + why)) from e
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
         problems = generator.validate(spec)
         if problems:
-            raise HTTPException(422, "cenário reprovado na validação: " + "; ".join(problems))
+            raise HTTPException(422, "scenario failed validation: " + "; ".join(problems))
         s.save_generated(spec)
         return JSONResponse(spec)
 
@@ -407,19 +407,19 @@ else:
 
     @app.get("/api/kovaaks/maps")
     def kovaaks_maps() -> dict:
-        """Os mapas das playlists do dono, classificados (a aba Mapas os roda no motor)."""
+        """The maps from the owner's playlists, classified (the Maps tab runs them in the engine)."""
         return knowledge.maps_payload()
 
     @app.get("/api/kovaaks/variants")
     def kovaaks_variants() -> list[dict]:
-        """As variações de mapas que o coach criou para este jogador."""
+        """The map variants the coach created for this player."""
         return store().variants()
 
     @app.get("/api/memory")
     def memory() -> list[dict]:
         return store().notes()
 
-    # ---------------------------------------------------------- progresso (game.py)
+    # ---------------------------------------------------------- progress (game.py)
 
     @app.get("/api/progress")
     def get_progress() -> dict:
@@ -436,7 +436,7 @@ else:
         body = await _json_body(request, 1024)
         minutes = body.get("minutes") if isinstance(body, dict) else None
         if minutes not in game.GOALS:
-            raise HTTPException(400, f"meta diária: {list(game.GOALS)} minutos")
+            raise HTTPException(400, f"daily goal: {list(game.GOALS)} minutes")
         s = store()
         prof = game.load_profile(s.root)
         prof["daily_goal_min"] = minutes
@@ -445,19 +445,19 @@ else:
 
     @app.post("/api/bench")
     async def link_bench(request: Request) -> JSONResponse:
-        """Liga a conta da Steam: a energia dos benches da Voltaic vira a âncora."""
+        """Links the Steam account: the Voltaic bench energy becomes the anchor."""
         body = await _json_body(request, 1024)
         account = body.get("account") if isinstance(body, dict) else None
         if not isinstance(account, str) or not account.strip():
-            raise HTTPException(400, "mande o link do perfil da Steam, o SteamID64 ou o nome personalizado")
+            raise HTTPException(400, "send the Steam profile link, the SteamID64 or the custom URL name")
         sid64 = bench.resolve_steam_id(account)
         if not sid64:
-            raise HTTPException(404, "não achei essa conta da Steam")
+            raise HTTPException(404, "could not find that Steam account")
         got = bench.fetch_bench(sid64)
         if not got["benches"]:
-            raise HTTPException(502, "o KovaaK's não respondeu; tente de novo daqui a pouco")
+            raise HTTPException(502, "KovaaK's did not respond; try again in a little while")
         if got["played"] == 0:
-            raise HTTPException(404, "essa conta ainda não tem pontuação nos benchmarks da Voltaic S5")
+            raise HTTPException(404, "this account has no scores on the Voltaic S5 benchmarks yet")
         s = store()
         prof = game.load_profile(s.root)
         prof["bench"] = {"steam_id": sid64, "energies": got["energies"], "played": got["played"],
@@ -475,27 +475,27 @@ else:
 
     @app.get("/api/league")
     def get_league(request: Request) -> dict:
-        """Liga dos amigos: todos os jogadores ativos deste Sprite, pela evolução
-        da semana. Só nome, %, Score e XP da semana saem daqui."""
+        """Friends league: every active player on this Sprite, by their progress
+        this week. Only name, %, Score and the week's XP leave here."""
         me = _player.get()
         reg = registry()
         rows = []
         if me is None:
             s = store()
-            rows.append(("voce", "Você", game.records_from_store(s), game.load_profile(s.root)))
+            rows.append(("you", "You", game.records_from_store(s), game.load_profile(s.root)))
         else:
             for p in reg.list():
                 if p["revoked"]:
                     continue
                 s = Store(reg.folder(p["id"]))
                 rows.append((p["id"], p["name"], game.records_from_store(s), game.load_profile(s.root)))
-        return game.league(rows, me.id if me else "voce")
+        return game.league(rows, me.id if me else "you")
 
 
-# O gravador (lakaim-recorder.exe) para baixar na aba Gravador. Na Machine, o
-# Dockerfile compila o .exe a partir do código (estágio `recorder`) e o põe em
-# LAKAIM_DOWNLOADS; em dev, vale o recorder/target-win desta máquina. Fora de /api,
-# então não pede código de acesso e não é repassado ao Sprite.
+# The recorder (lakaim-recorder.exe) to download from the Recorder tab. On the Machine,
+# the Dockerfile builds the .exe from source (the `recorder` stage) and puts it in
+# LAKAIM_DOWNLOADS; in dev, this machine's recorder/target-win is used. Outside /api,
+# so it does not ask for an access code and is not forwarded to the Sprite.
 DOWNLOADS = Path(os.environ.get("LAKAIM_DOWNLOADS", ROOT / "recorder" / "target-win"))
 RECORDER_EXE = "lakaim-recorder.exe"
 
@@ -504,13 +504,13 @@ RECORDER_EXE = "lakaim-recorder.exe"
 def download_recorder() -> FileResponse:
     f = DOWNLOADS / RECORDER_EXE
     if not f.is_file():
-        raise HTTPException(404, "o gravador não está disponível neste servidor")
+        raise HTTPException(404, "the recorder is not available on this server")
     return FileResponse(f, media_type="application/vnd.microsoft.portable-executable", filename=RECORDER_EXE)
 
 
 if WEB.exists():
     app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
-    if (WEB / "kvk").exists():  # o pacote do KovaaK's (temas, miras e sons), de web/public/kvk
+    if (WEB / "kvk").exists():  # the KovaaK's pack (themes, crosshairs and sounds), from web/public/kvk
         app.mount("/kvk", StaticFiles(directory=WEB / "kvk"), name="kvk")
 
     @app.get("/{path:path}")

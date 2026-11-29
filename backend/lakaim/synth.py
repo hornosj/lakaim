@@ -1,5 +1,5 @@
-"""Sessões sintéticas com propriedades CONHECIDAS, para provar que cada medida
-recupera o que foi injetado (a mesma disciplina do sensor do aimscope)."""
+"""Synthetic sessions with KNOWN properties, to prove that each measure
+recovers what was injected (the same discipline as the aimscope sensor)."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ def _min_jerk(n: int) -> np.ndarray:
 
 
 def _hand_noise(n: int, amplitude_counts: float, rng: np.random.Generator) -> np.ndarray:
-    """Tremor de mão em counts: ruído lento que faz o count virar para lá e
-    para cá, como uma mão parada sobre um sensor de 800 DPI."""
+    """Hand tremor in counts: slow noise that flips the count back and forth,
+    like a still hand on an 800 DPI sensor."""
     if amplitude_counts <= 0:
         return np.zeros(n)
     raw = rng.uniform(-1.0, 1.0, n + 40)
@@ -33,7 +33,7 @@ def _to_mouse(
     seed: int = 0,
     hand_noise_counts: float = 0.0,
 ) -> list:
-    """Trace de câmera a 1 kHz → eventos [t, dx, dy] em counts inteiros."""
+    """1 kHz camera trace → [t, dx, dy] events in integer counts."""
     rng = np.random.default_rng(seed)
     cx = np.round(yaw / dpc + _hand_noise(len(yaw), hand_noise_counts, rng))
     cy = np.round(-pitch / dpc + _hand_noise(len(pitch), hand_noise_counts, rng))
@@ -80,7 +80,7 @@ def _client() -> dict:
 
 
 def _at(v, i: int):
-    """Um parâmetro por alvo: escalar vale para todos; sequência, um por alvo."""
+    """One parameter per target: a scalar applies to all; a sequence, one per target."""
     return v[i % len(v)] if isinstance(v, (list, tuple)) else v
 
 
@@ -96,12 +96,13 @@ def flick_session(
     hand_noise_counts: float = 0.0,
     wrong_start: list[bool] | None = None,
 ) -> dict:
-    """residual_deg_s: a mão ainda escorrega no spawn, AFASTANDO-SE do alvo
-    novo, e freia em ~80 ms (o pior caso para achar o início da reação).
-    hand_noise_counts: tremor de mão em counts, sempre ligado.
-    reaction_ms, move_ms e overshoot_deg aceitam um valor por alvo (variação
-    humana). wrong_start[i]: o flick i sai ~3° para o lado ERRADO por 70 ms
-    antes de virar (o chute que erra a direção)."""
+    """residual_deg_s: the hand is still sliding at the spawn, MOVING AWAY from
+    the new target, and brakes within ~80 ms (the worst case for finding the
+    reaction onset).
+    hand_noise_counts: hand tremor in counts, always on.
+    reaction_ms, move_ms and overshoot_deg accept one value per target (human
+    variation). wrong_start[i]: flick i goes ~3° the WRONG way for 70 ms before
+    turning (the guess that gets the direction wrong)."""
     yaw_trace: list[float] = []
     cur = 0.0
     t = 0
@@ -158,13 +159,13 @@ def flick_session(
     }
 
 
-def _spec(interaction: str, kind: str, radius: float, hp: float = 0.0, name: str = "teste") -> dict:
+def _spec(interaction: str, kind: str, radius: float, hp: float = 0.0, name: str = "test") -> dict:
     return {
         "id": f"{name}-novato",
         "family": name,
         "name": name,
         "category": {"click": "clicking", "track": "tracking", "hold-kill": "switching"}[interaction],
-        "subcategory": "teste",
+        "subcategory": "test",
         "tier": "novato",
         "durationMs": 0,
         "interaction": interaction,
@@ -187,8 +188,8 @@ def grid_click_session(
     on_screen: int = 3,
     dpc: float = 0.01,
 ) -> dict:
-    """Clicking estático com vários alvos na tela: o k-ésimo alvo nasce no abate
-    do (k - on_screen)-ésimo, e o jogador mata em ordem."""
+    """Static clicking with several targets on screen: the k-th target spawns at
+    the kill of the (k - on_screen)-th, and the player kills them in order."""
     cam, trace, kills, targets, clicks = 0.0, [], [], [], []
     for i, ty in enumerate(yaws):
         trace.extend([cam] * int(reaction_ms))
@@ -223,7 +224,7 @@ def grid_click_session(
 
 
 def track_spec_session(lag_ms: float = 120.0, hold: bool = True) -> dict:
-    """O vaivém do tracking_session como cenário do catálogo, segurando o clique."""
+    """The tracking_session back-and-forth as a catalog scenario, holding the click."""
     s = tracking_session(lag_ms=lag_ms)
     s["scenario"] = "vespa-novato"
     s["trainer_version"] = 3
@@ -239,8 +240,8 @@ def switching_session(
     move_ms: float = 200.0,
     dpc: float = 0.01,
 ) -> dict:
-    """Switching com alvos parados: segura o clique a sessão inteira, vai a cada
-    alvo e fica em cima dele até a vida acabar."""
+    """Switching with static targets: holds the click for the whole session, goes
+    to each target and stays on it until its health runs out."""
     cam, trace, targets, kills = 0.0, [], [], []
     for i, ty in enumerate(yaws):
         trace.extend([cam] * int(reaction_ms))
@@ -275,15 +276,15 @@ def tracking_session(
     segment_ms: int = 800,
     segments: int = 12,
     dpc: float = 0.01,
-    shape: str = "vaivem",
+    shape: str = "zigzag",
 ) -> dict:
-    """Alvo em vaivém de velocidade constante (inversões bruscas) ou em senoide
-    suave ("seno": o alvo desacelera até parar, sem tranco); a câmera segue com
-    atraso fixo."""
+    """Target going back and forth at constant speed (sharp reversals) or on a
+    smooth sine ("sine": the target slows down to a stop, no jolt); the camera
+    follows with a fixed lag."""
     n = segment_ms * segments
-    if shape == "seno":
+    if shape == "sine":
         t = np.arange(n) / 1000.0
-        w = math.pi / (segment_ms / 1000.0)  # meio ciclo por segmento
+        w = math.pi / (segment_ms / 1000.0)  # half a cycle per segment
         target_yaw = (speed_deg_s / w) * np.sin(w * t)
     else:
         v = np.empty(n)
@@ -293,7 +294,7 @@ def tracking_session(
     lag = int(lag_ms)
     cam_yaw = np.concatenate([np.zeros(lag), target_yaw[: n - lag]])
     path = []
-    for i in range(0, n, 8):  # ~120 Hz, como um monitor rápido
+    for i in range(0, n, 8):  # ~120 Hz, like a fast monitor
         x = WALL_Z * math.tan(math.radians(target_yaw[i]))
         path.append([float(i), 1, x, 0.0])
     target = _target(1, 0.0, 0.0, 2.2, 0.0, float(n))

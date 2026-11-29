@@ -1,14 +1,14 @@
-"""Os nomes que o JOGADOR vê: os do KovaaK's (ADR 0010). Os ids internos
-(faisca-novato…) e os nomes antigos do catálogo (Faísca, Grade, Órbita…) ainda
-existem nas sessões, nas notas de memória e no histórico do chat de antes da
-troca. Tudo o que chega ao coach passa por aqui, para ele não repetir o nome
-velho. Nada é reescrito no disco: a tradução é na leitura."""
+"""The names the PLAYER sees: the KovaaK's ones (ADR 0010). The internal ids
+(faisca-novato…) and the catalog's old Portuguese names (Faísca, Grade, Órbita…)
+still exist in sessions, memory notes and chat history from before the switch.
+Everything that reaches the coach goes through here, so it doesn't repeat the
+old name. Nothing is rewritten on disk: the translation happens on read."""
 
 from __future__ import annotations
 
 import re
 
-# a mesma tabela de web/src/trainer/catalog.ts (test_names.py confere)
+# the same table as web/src/trainer/catalog.ts (test_names.py checks it)
 FAMILY = {
     "faisca": "VT Pasu", "grade": "VT 1w4ts", "trilho": "VT Frogtagon", "fio": "VT PGT", "vespa": "VT Aether",
     "orbita": "VT Raw Control", "relampago": "VT DotTS", "esquiva": "VT FlyTS", "ricochete": "VT Penta Bounce",
@@ -20,7 +20,7 @@ KVK = {
 KVK["grade"] = {"novato": "VT 1w4ts Novice S5", "intermediario": "VT 1w3ts Intermediate S5",
                 "avancado": "VT 1w2ts Advanced S5"}
 
-# os nomes do catálogo antes do ADR 0010 (com e sem acento)
+# the catalog names before ADR 0010 (with and without accents); legacy data, keep as is
 OLD = {
     "Faísca": "faisca", "Faisca": "faisca", "Grade": "grade", "Trilho": "trilho", "Fio": "fio", "Vespa": "vespa",
     "Órbita": "orbita", "Orbita": "orbita", "Relâmpago": "relampago", "Relampago": "relampago",
@@ -35,7 +35,7 @@ _OLD = re.compile(r"(?<![\w-])(" + "|".join(OLD) + r")(?![\w-])")
 
 
 def scenario_name(scenario_id: str | None) -> str | None:
-    """'grade-intermediario' -> 'VT 1w3ts Intermediate S5'; None se não for do catálogo."""
+    """'grade-intermediario' -> 'VT 1w3ts Intermediate S5'; None if it is not from the catalog."""
     m = _ID.fullmatch(scenario_id or "")
     if not m:
         return None
@@ -44,7 +44,7 @@ def scenario_name(scenario_id: str | None) -> str | None:
 
 
 def modernize(text: str) -> str:
-    """Troca os ids e os nomes antigos pelos do KovaaK's num texto livre (memória, chat)."""
+    """Replaces ids and old names with the KovaaK's ones in free text (memory, chat)."""
     if not text:
         return text
     text = _ID.sub(lambda m: scenario_name(m.group(0)) or m.group(0), text)

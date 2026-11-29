@@ -1,57 +1,57 @@
 {
   "version": "2026-11-24b",
-  "about": "Cartões de conhecimento do coach: o que cada cenário treina, que cenário cura cada fraqueza e como conduzir o treino. Conteúdo destilado e reescrito das fontes (nunca copiado). Os números do jogador NUNCA vêm daqui: vêm das ferramentas de medida.",
+  "about": "The coach's knowledge cards: what each scenario trains, which scenario fixes each weakness and how to run the training. Content distilled and rewritten from the sources (never copied). The player's numbers NEVER come from here: they come from the measurement tools.",
   "sources": {
     "lakaim-catalogo": {
-      "title": "Catálogo de cenários do Lakaim (web/src/trainer/catalog.ts)",
+      "title": "Lakaim scenario catalog (web/src/trainer/catalog.ts)",
       "url": null
     },
     "lakaim-medidas": {
-      "title": "Medidas do Lakaim (backend/lakaim/trials.py, spec_analysis.py)",
+      "title": "Lakaim measures (backend/lakaim/trials.py, spec_analysis.py)",
       "url": null
     },
     "lakaim-trilha": {
-      "title": "Regras da trilha e da régua do Lakaim (backend/lakaim/game.py)",
+      "title": "Lakaim path and ruler rules (backend/lakaim/game.py)",
       "url": null
     },
     "lakaim-gerador": {
-      "title": "Gerador de cenários das partidas (docs/design-gerador.md)",
+      "title": "Scenario generator from matches (docs/design-generator.md)",
       "url": null
     },
     "voltaic-bench": {
-      "title": "Voltaic: benchmarks do KovaaK's",
+      "title": "Voltaic: KovaaK's benchmarks",
       "url": "https://docs.google.com/document/d/1vHiQRZMBJlmI69-SgHm3i0eS5ALfq2hEu-ZPyvC6ycE/mobilebasic"
     },
     "voltaic-rotinas": {
-      "title": "Voltaic: rotinas fundamentais",
+      "title": "Voltaic: fundamental routines",
       "url": "https://docs.google.com/document/d/1BPiDxbaqQVxInKwFfdr_AJdJDYVGKbUBGHJDKOeUy-Q/mobilebasic"
     },
     "vdim": {
-      "title": "Voltaic Daily Improvement Method (feito pela comunidade, não oficial)",
+      "title": "Voltaic Daily Improvement Method (community-made, unofficial)",
       "url": "https://docs.google.com/document/u/0/d/1vtimJhaK-SEPdThND85qAfotWKp66RyJa9MJ8XiPEyw/mobilebasic"
     },
     "aimlabs-plato": {
-      "title": "Aimlabs: quando o treino de mira chega num platô",
+      "title": "Aimlabs: when your aim training hits a plateau",
       "url": "https://aimlabs.com/articles/aimlabs/when-your-aim-training-hits-a-plateau/"
     },
     "aimlabs-descanso": {
-      "title": "Aimlabs: descanso é parte da rotina",
+      "title": "Aimlabs: rest is part of the aim training routine",
       "url": "https://aimlabs.com/articles/aimlabs/rest-is-part-of-the-aim-training-routine/"
     },
     "1hp-pratica": {
-      "title": "1HP: prática distribuída e massiva no treino de mira",
+      "title": "1HP: distributed vs. massed practice in aim training",
       "url": "https://1-hp.org/blog/hpforgamers/aim-training-for-gamers-how-to-optimize-your-training-part-2/"
     },
     "wulf-2010": {
-      "title": "Wulf et al. (2010): foco externo e frequência do feedback",
+      "title": "Wulf et al. (2010): external focus and feedback frequency",
       "url": "https://www.frontiersin.org/articles/10.3389/fpsyg.2010.00190/full"
     },
     "wulf-revisao": {
-      "title": "Wulf: revisão sobre foco de atenção e aprendizagem motora",
+      "title": "Wulf: review on attentional focus and motor learning",
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3153799"
     },
     "challenge-point": {
-      "title": "Guadagnoli e Lee (2004): Challenge Point, J. Motor Behavior 36(2)",
+      "title": "Guadagnoli and Lee (2004): Challenge Point, J. Motor Behavior 36(2)",
       "url": "https://en.wikipedia.org/wiki/Challenge_point_framework"
     }
   },
@@ -59,7 +59,7 @@
     {
       "id": "cenario:faisca",
       "kind": "cenario",
-      "title": "VT Pasu: Dynamic Clicking — alvo em strafe",
+      "title": "VT Pasu: Dynamic Clicking — strafing target",
       "families": [
         "faisca"
       ],
@@ -70,10 +70,10 @@
         "anticipated"
       ],
       "tags": [
-        "alvo que muda de lado",
+        "target that switches sides",
         "click timing",
         "clicking",
-        "dinamico",
+        "dynamic",
         "domiclick",
         "dynamic clicking",
         "pasu",
@@ -81,8 +81,8 @@
         "strafe",
         "vt pasu"
       ],
-      "body": "Um alvo só, fazendo strafe e invertendo de lado. Treina chegar num alvo em movimento e clicar no instante em que a mira está em cima, inclusive logo depois da inversão. É o clicking mais parecido com um inimigo trocando de lado no jogo. Erros comuns: clicar atrasado depois da inversão (a mira fica para trás), e clicar em rajada torcendo para acertar.",
-      "progress": "Os níveis encolhem o alvo e aceleram o strafe. Tem modo adaptativo: a escada acha a velocidade em que o jogador acerta ~70%.",
+      "body": "A single target, strafing and reversing sides. It trains getting to a moving target and clicking the moment the crosshair is on it, including right after the reversal. It is the clicking drill closest to an enemy switching sides in game. Common mistakes: clicking late after the reversal (the crosshair trails behind), and spamming clicks hoping one lands.",
+      "progress": "The tiers shrink the target and speed up the strafe. There is an adaptive mode: the staircase finds the speed at which the player hits ~70%.",
       "kovaaks": [
         "VT Pasu",
         "VT Popcorn"
@@ -97,7 +97,7 @@
     {
       "id": "cenario:grade",
       "kind": "cenario",
-      "title": "VT 1w4ts: Static Clicking — 3 alvos parados",
+      "title": "VT 1w4ts: Static Clicking — 3 still targets",
       "families": [
         "grade"
       ],
@@ -114,18 +114,17 @@
         "1w2ts",
         "1w3ts",
         "1w4ts",
-        "alvos parados",
+        "still targets",
         "clicking",
-        "estatico",
-        "flick",
-        "precisao",
         "static",
+        "flick",
+        "precision",
         "static clicking",
         "vt 1w4ts",
         "ww5t"
       ],
-      "body": "Três alvos parados na parede; cada abate faz nascer outro. É o flick puro: sem movimento do alvo, tudo o que sobra é o movimento da mão. É o ÚNICO cenário do catálogo que mede overshoot, correções e eficiência alvo a alvo, por isso é o laboratório para quem passa do alvo ou serpenteia até ele. Erros comuns: sair rápido demais e passar do alvo, corrigir três vezes, clicar antes de a mira parar.",
-      "progress": "Os níveis só encolhem o alvo. Para curar overshoot, o nível certo é aquele em que dá para PARAR em cima; velocidade vem depois.",
+      "body": "Three still targets on the wall; every kill spawns another one. It is pure flicking: with no target movement, all that is left is the movement of the hand. It is the ONLY scenario in the catalog that measures overshoot, corrections and efficiency target by target, which makes it the lab for players who go past the target or snake their way into it. Common mistakes: leaving too fast and going past the target, correcting three times, clicking before the crosshair stops.",
+      "progress": "The tiers only shrink the target. To fix overshoot, the right tier is the one where you can STOP on top of the target; speed comes later.",
       "kovaaks": [
         "VT 1w4ts",
         "VT 1w3ts",
@@ -143,7 +142,7 @@
     {
       "id": "cenario:trilho",
       "kind": "cenario",
-      "title": "VT Frogtagon: Linear Clicking — alvos em linha reta",
+      "title": "VT Frogtagon: Linear Clicking — targets in straight lines",
       "families": [
         "trilho"
       ],
@@ -153,18 +152,18 @@
         "direction_error_deg"
       ],
       "tags": [
-        "clicar na frente",
+        "click ahead",
         "clicking",
         "floating heads",
         "frogtagon",
-        "ler a trajetoria",
+        "read the path",
         "linear",
         "linear clicking",
-        "trajetoria previsivel",
+        "predictable path",
         "vt frogtagon"
       ],
-      "body": "Dois alvos andando em linha reta e quicando nas bordas. A trajetória é previsível, então treina LER o movimento e clicar onde o alvo vai estar, em vez de perseguir. Erro comum: correr atrás do alvo e chegar sempre um pouco atrasado, quando dava para esperar na trajetória.",
-      "progress": "Os níveis encolhem o alvo e aceleram a linha.",
+      "body": "Two targets moving in straight lines and bouncing off the edges. The path is predictable, so it trains READING the movement and clicking where the target will be, instead of chasing it. Common mistake: running after the target and always arriving a bit late, when you could have waited on its path.",
+      "progress": "The tiers shrink the target and speed up the line.",
       "kovaaks": [
         "VT Frogtagon",
         "VT Floating Heads"
@@ -179,7 +178,7 @@
     {
       "id": "cenario:fio",
       "kind": "cenario",
-      "title": "VT PGT: Precise Tracking — alvo pequeno em curvas suaves",
+      "title": "VT PGT: Precise Tracking — small target on smooth curves",
       "families": [
         "fio"
       ],
@@ -189,19 +188,19 @@
         "tempo_na_mira"
       ],
       "tags": [
-        "alvo pequeno",
-        "curvas suaves",
+        "small target",
+        "smooth curves",
         "pgt",
         "precise tracking",
-        "preciso",
+        "precise",
         "smoothness",
         "snake track",
-        "suavidade",
+        "smooth",
         "tracking",
         "vt pgt"
       ],
-      "body": "Um alvo pequeno em curvas suaves; segure o clique e não saia de cima. Treina suavidade e precisão de tracking: o movimento tem que ser contínuo, sem trancos. Erros comuns: ficar atrás do alvo nas curvas, dar trancos para alcançá-lo, soltar o clique sem querer.",
-      "progress": "Os níveis encolhem o alvo, aceleram e fecham as curvas. Para quem tem tracking tremido ou com trancos, comece no novato mesmo que pareça fácil.",
+      "body": "A small target on smooth curves; hold the click and stay on it. It trains tracking smoothness and precision: the movement has to be continuous, with no jerks. Common mistakes: falling behind the target on the curves, jerking to catch up with it, letting go of the click by accident.",
+      "progress": "The tiers shrink the target, speed it up and tighten the curves. If your tracking is shaky or jerky, start at Novice even if it looks easy.",
       "kovaaks": [
         "VT PGT",
         "VT Snake Track"
@@ -216,7 +215,7 @@
     {
       "id": "cenario:vespa",
       "kind": "cenario",
-      "title": "VT Aether: Reactive Tracking — muda de direção de repente",
+      "title": "VT Aether: Reactive Tracking — changes direction suddenly",
       "families": [
         "vespa"
       ],
@@ -229,18 +228,18 @@
       "tags": [
         "aether",
         "air angelic",
-        "erratico",
+        "erratic",
         "ground",
-        "mudanca de direcao",
+        "direction change",
         "reactive tracking",
-        "realinhar",
-        "reatividade",
-        "reativo",
+        "realign",
+        "reactivity",
+        "reactive",
         "tracking",
         "vt aether"
       ],
-      "body": "Um alvo que muda de direção sem aviso. Treina reagir à virada e realinhar rápido, que é o tracking de um inimigo que dá ADAD. Erros comuns: tentar prever a próxima direção (e errar o lado), mão tensa que demora a mudar de sentido.",
-      "progress": "Os níveis encolhem o alvo, aceleram e encurtam o tempo entre as viradas.",
+      "body": "A target that changes direction without warning. It trains reacting to the turn and realigning fast, which is tracking an enemy who ADAD strafes. Common mistakes: trying to predict the next direction (and guessing the wrong side), a tense hand that is slow to change direction.",
+      "progress": "The tiers shrink the target, speed it up and shorten the time between turns.",
       "kovaaks": [
         "VT Aether",
         "VT Ground"
@@ -255,7 +254,7 @@
     {
       "id": "cenario:orbita",
       "kind": "cenario",
-      "title": "VT Raw Control: Control Tracking — alvo grande, parede inteira",
+      "title": "VT Raw Control: Control Tracking — large target, whole wall",
       "families": [
         "orbita"
       ],
@@ -265,18 +264,18 @@
         "tempo_na_mira"
       ],
       "tags": [
-        "braco",
+        "arm",
         "control tracking",
-        "controle",
+        "control",
         "controlsphere",
-        "movimento grande",
+        "large movement",
         "raw control",
-        "ritmo",
+        "rhythm",
         "tracking",
         "vt raw control"
       ],
-      "body": "Um alvo grande que percorre a parede inteira em curvas. Treina controle de movimentos grandes, de braço, mantendo o ritmo. Erros comuns: fazer o movimento grande só com o pulso e perder o alvo na curva, ficar atrás porque a mão parou para 'ajustar'.",
-      "progress": "Os níveis encolhem o alvo e aceleram.",
+      "body": "A large target that travels across the whole wall in curves. It trains control of large arm movements while keeping the rhythm. Common mistakes: doing the large movement with the wrist only and losing the target on the curve, falling behind because the hand stopped to 'adjust'.",
+      "progress": "The tiers shrink the target and speed it up.",
       "kovaaks": [
         "VT Raw Control",
         "VT Controlsphere"
@@ -291,7 +290,7 @@
     {
       "id": "cenario:relampago",
       "kind": "cenario",
-      "title": "VT DotTS: Speed Switching — 3 alvos parados",
+      "title": "VT DotTS: Speed Switching — 3 still targets",
       "families": [
         "relampago"
       ],
@@ -301,19 +300,19 @@
         "aproveitamento"
       ],
       "tags": [
-        "alvos parados",
+        "still targets",
         "dotts",
         "eddiets",
         "speed switching",
         "switching",
         "target switching",
-        "trocar de alvo",
-        "velocidade",
+        "switch targets",
+        "speed",
         "voxts",
         "vt dotts"
       ],
-      "body": "Três alvos parados que morrem com a mira em cima segurando o clique. Treina trocar de alvo rápido e chegar estável no próximo. Erros comuns: parar e procurar o próximo alvo só depois do abate, chegar no próximo passando do ponto.",
-      "progress": "Os níveis encolhem o alvo (e a vida sobe um pouco).",
+      "body": "Three still targets that die while you hold the click with the crosshair on them. It trains switching targets fast and arriving stable on the next one. Common mistakes: stopping and looking for the next target only after the kill, overshooting the next one.",
+      "progress": "The tiers shrink the target (and health goes up a little).",
       "kovaaks": [
         "VT DotTS",
         "VT EddieTS"
@@ -328,7 +327,7 @@
     {
       "id": "cenario:esquiva",
       "kind": "cenario",
-      "title": "VT FlyTS: Evasive Switching — alvos em zigue-zague",
+      "title": "VT FlyTS: Evasive Switching — zigzagging targets",
       "families": [
         "esquiva"
       ],
@@ -340,17 +339,17 @@
       "tags": [
         "avasivets",
         "driftts",
-        "erratico",
+        "erratic",
         "evasive switching",
-        "evasivo",
+        "evasive",
         "flyts",
         "switching",
-        "trocar de alvo em movimento",
+        "switch between moving targets",
         "vt flyts",
-        "zigue-zague"
+        "zigzag"
       ],
-      "body": "Três alvos fugindo em zigue-zague; segure até morrer e passe ao próximo. Junta tracking reativo com troca de alvo. Erros comuns: largar o alvo quando ele vira, segurar o clique com a mira fora dele.",
-      "progress": "Os níveis encolhem o alvo, aceleram e deixam as viradas mais curtas.",
+      "body": "Three targets fleeing in a zigzag; hold until it dies and move on to the next one. It combines reactive tracking with target switching. Common mistakes: losing the target when it turns, holding the click with the crosshair off it.",
+      "progress": "The tiers shrink the target, speed it up and make the turns shorter.",
       "kovaaks": [
         "VT FlyTS",
         "VT DriftTS"
@@ -365,7 +364,7 @@
     {
       "id": "cenario:ricochete",
       "kind": "cenario",
-      "title": "VT Penta Bounce: Stability Switching — alvos quicando em linha reta",
+      "title": "VT Penta Bounce: Stability Switching — targets bouncing in straight lines",
       "families": [
         "ricochete"
       ],
@@ -376,17 +375,17 @@
       ],
       "tags": [
         "controlts",
-        "estabilidade",
+        "stability",
         "linear",
         "penta bounce",
-        "segurar estavel",
+        "steady hold",
         "stability switching",
         "switching",
-        "trajetoria previsivel",
+        "predictable path",
         "vt penta bounce"
       ],
-      "body": "Três alvos quicando em linha reta. A trajetória é previsível, então o desafio é ficar ESTÁVEL em cima enquanto segura e trocar sem tremer. Erros comuns: segurar com a mira oscilando na borda do alvo, trocar cedo demais e deixar o alvo vivo.",
-      "progress": "Os níveis encolhem o alvo e aceleram.",
+      "body": "Three targets bouncing in straight lines. The path is predictable, so the challenge is staying STEADY on the target while holding and switching without shaking. Common mistakes: holding with the crosshair wobbling on the edge of the target, switching too early and leaving the target alive.",
+      "progress": "The tiers shrink the target and speed it up.",
       "kovaaks": [
         "VT Penta Bounce",
         "VT ControlTS"
@@ -401,7 +400,7 @@
     {
       "id": "cenario:flick",
       "kind": "cenario",
-      "title": "Flick de diagnóstico do Lakaim",
+      "title": "Lakaim diagnostic Flick",
       "families": [
         "flick"
       ],
@@ -416,14 +415,14 @@
         "time_to_kill_ms"
       ],
       "tags": [
-        "diagnostico",
+        "diagnostic",
         "flick",
-        "raio-x",
-        "por distancia",
-        "perto medio longe"
+        "x-ray",
+        "by distance",
+        "distance bins"
       ],
-      "body": "Um alvo por vez nascendo numa direção sorteada a partir da mira (versão 2 em diante). Mede o mecanismo inteiro do flick, separado por distância (perto, médio, longe). Serve para DIAGNOSTICAR e para conferir se um foco funcionou, não para o treino diário. Sessões da versão 1 nasciam num retângulo fixo e premiavam o chute: não compare antecipação entre as versões.",
-      "progress": "Repita de tempos em tempos (por exemplo, uma vez por semana) para ver a tendência das medidas.",
+      "body": "One target at a time, spawning in a random direction from the crosshair (version 2 onward). It measures the whole flick mechanism, split by distance (near, medium, far). It is for DIAGNOSING and for checking whether a focus worked, not for daily training. Version 1 sessions spawned inside a fixed rectangle and rewarded guessing: do not compare anticipation across versions.",
+      "progress": "Repeat it from time to time (for example, once a week) to see the trend of the measures.",
       "kovaaks": [],
       "sources": [
         "lakaim-medidas"
@@ -434,7 +433,7 @@
     {
       "id": "cenario:tracking",
       "kind": "cenario",
-      "title": "Tracking de diagnóstico do Lakaim",
+      "title": "Lakaim diagnostic Tracking",
       "families": [
         "tracking"
       ],
@@ -445,13 +444,13 @@
         "tempo_na_mira"
       ],
       "tags": [
-        "diagnostico",
+        "diagnostic",
         "tracking",
-        "raio-x",
-        "inversao"
+        "x-ray",
+        "reversal"
       ],
-      "body": "Um alvo que vai e volta mudando de direção. Mede erro médio, se a mira anda à frente ou atrás do alvo e o atraso ao realinhar depois de cada inversão. Serve para diagnosticar o tipo de problema de tracking antes de escolher entre VT PGT, VT Aether e VT Raw Control.",
-      "progress": "Repita de tempos em tempos para ver a tendência.",
+      "body": "A target that goes back and forth, changing direction. It measures mean error, whether the crosshair runs ahead of or behind the target, and the realign delay after each reversal. It is for diagnosing the kind of tracking problem before choosing between VT PGT, VT Aether and VT Raw Control.",
+      "progress": "Repeat it from time to time to see the trend.",
       "kovaaks": [],
       "sources": [
         "lakaim-medidas"
@@ -462,7 +461,7 @@
     {
       "id": "cenario:faisca-adaptativo",
       "kind": "cenario",
-      "title": "VT Pasu Adaptive (escada de dificuldade)",
+      "title": "VT Pasu Adaptive (difficulty staircase)",
       "families": [
         "faisca"
       ],
@@ -470,14 +469,14 @@
         "equilibrium"
       ],
       "tags": [
-        "adaptativo",
-        "escada",
-        "equilibrio",
-        "dificuldade automatica",
-        "ponto certo"
+        "adaptive",
+        "staircase",
+        "equilibrium",
+        "automatic difficulty",
+        "sweet spot"
       ],
-      "body": "A escada ajusta a velocidade do strafe alvo a alvo: duas vitórias seguidas deixam mais difícil, uma derrota deixa mais fácil. O jogador acaba acertando ~70% POR CONSTRUÇÃO; o resultado é o equilíbrio (velocidade em que estabiliza). É treino sempre no ponto certo de dificuldade, bom para quem não sabe que nível escolher ou para quem estagnou no nível fixo. Não compare o equilíbrio com o placar da VT Pasu fixa.",
-      "progress": "Equilíbrio maior entre sessões adaptativas = evolução. Se a escada não convergiu, falta sessão, não há número.",
+      "body": "The staircase adjusts the strafe speed target by target: two wins in a row make it harder, one loss makes it easier. The player ends up hitting ~70% BY DESIGN; the result is the equilibrium (the speed where it settles). It is training always at the right difficulty, good for players who don't know which tier to pick or who are stuck on a fixed tier. Do not compare the equilibrium with the fixed VT Pasu score.",
+      "progress": "A higher equilibrium across adaptive sessions = progress. If the staircase did not converge, it needs another session; there is no number.",
       "kovaaks": [],
       "sources": [
         "lakaim-catalogo",
@@ -489,7 +488,7 @@
     {
       "id": "cenario:gerado",
       "kind": "cenario",
-      "title": "Cenários gerados das partidas de Valorant",
+      "title": "Scenarios generated from Valorant matches",
       "families": [
         "gerado"
       ],
@@ -501,17 +500,17 @@
         "equilibrium"
       ],
       "tags": [
-        "gerado",
-        "partida",
+        "generated",
+        "match",
         "valorant",
-        "duelos",
-        "transferencia",
-        "jogo real",
-        "cabeca",
-        "mapa gerado"
+        "duels",
+        "transfer",
+        "real game",
+        "head",
+        "generated map"
       ],
-      "body": "Criado pelo coach a partir dos duelos de uma partida gravada: os alvos nascem nos ângulos em que os inimigos apareceram, com o movimento deles, e o tamanho do alvo encolhe até a cabeça real (raio de equilíbrio). É o cenário mais próximo do jogo do jogador e o que mais transfere. O foco é escolhido pelos duelos: 'lentos', 'primeiro_tiro', 'overshoot' ou 'todos'.",
-      "progress": "As estrelas do mapa sobem conforme o raio de equilíbrio se aproxima da cabeça real.",
+      "body": "Created by the coach from the duels of a recorded match: targets spawn at the angles where the enemies appeared, with their movement, and the target size shrinks down to the real head (equilibrium radius). It is the scenario closest to the player's own game and the one that transfers the most. The focus is picked from the duels: 'lentos' (slow), 'primeiro_tiro' (first shot), 'overshoot' or 'todos' (all).",
+      "progress": "The map's stars go up as the equilibrium radius gets closer to the real head.",
       "kovaaks": [],
       "sources": [
         "lakaim-gerador"
@@ -522,7 +521,7 @@
     {
       "id": "fraqueza:overshoot",
       "kind": "fraqueza",
-      "title": "Passa do alvo (overshoot, overflick)",
+      "title": "Goes past the target (overshoot, overflick)",
       "families": [
         "grade",
         "flick",
@@ -535,23 +534,23 @@
       "tags": [
         "overshoot",
         "overflick",
-        "passar do alvo",
-        "passou da borda",
-        "frear",
-        "parar no alvo"
+        "going past the target",
+        "past the edge",
+        "braking",
+        "stopping on the target"
       ],
-      "body": "Sinal: overshoot alto e taxa 'passou da borda' alta, principalmente se cresce muito nos alvos longos. A mão acelera bem mas não freia: a velocidade continua no fim do movimento. Dica de mão (foco no efeito): 'pouse a mira no alvo como se ele fosse frágil'; a velocidade sai no começo e morre no fim.",
+      "body": "Sign: high overshoot and a high 'past the edge' rate, especially if it grows a lot on far targets. The hand accelerates well but does not brake: the speed carries on to the end of the movement. Hand cue (focus on the effect): 'land the crosshair on the target as if it were fragile'; the speed comes out at the start and dies at the end.",
       "recommend": [
         {
           "scenario": "grade",
-          "why": "alvos parados isolam a frenagem e é o único cenário que mede overshoot alvo a alvo"
+          "why": "still targets isolate the braking, and it is the only scenario that measures overshoot target by target"
         },
         {
           "scenario": "flick",
-          "why": "conferir depois, por distância, se o overshoot caiu nos alvos longos"
+          "why": "check afterwards, by distance, whether overshoot dropped on the far targets"
         }
       ],
-      "check": "overshoot e 'passou da borda' caem; as correções não devem subir (se subirem, ele passou a frear cedo demais).",
+      "check": "overshoot and 'past the edge' drop; corrections should not go up (if they do, the player started braking too early).",
       "sources": [
         "lakaim-medidas",
         "wulf-revisao"
@@ -562,7 +561,7 @@
     {
       "id": "fraqueza:correcoes",
       "kind": "fraqueza",
-      "title": "Muitas correções, fica curto (underflick, serpentear)",
+      "title": "Lots of corrections, falls short (underflick, snaking)",
       "families": [
         "grade",
         "flick"
@@ -574,26 +573,26 @@
         "efficiency"
       ],
       "tags": [
-        "correcoes",
-        "micro-ajustes",
-        "microajuste",
+        "corrections",
+        "micro-adjustments",
+        "micro adjustment",
         "underflick",
-        "ficar curto",
-        "serpentear",
-        "flick incompleto"
+        "falling short",
+        "snaking",
+        "incomplete flick"
       ],
-      "body": "Sinal: correções medianas em 2 ou mais, taxa 'ficou curto' alta, erro ao fim do flick grande, eficiência baixa. O primeiro movimento não resolve e a mira 'pesca' o alvo em vários ajustes. Dica de mão: um primeiro movimento decidido, mesmo que pare um pouco curto, e UMA correção limpa.",
+      "body": "Sign: median corrections at 2 or more, a high 'fell short' rate, a large error at end of flick, low efficiency. The first movement does not do the job and the crosshair 'fishes' for the target over several adjustments. Hand cue: one decisive first movement, even if it stops a little short, and ONE clean correction.",
       "recommend": [
         {
           "scenario": "grade",
-          "why": "mede correções e 'ficou curto' alvo a alvo"
+          "why": "measures corrections and 'fell short' target by target"
         },
         {
           "scenario": "relampago",
-          "why": "trocar de alvo obriga a chegar de uma vez no próximo"
+          "why": "switching targets forces you to reach the next one in one go"
         }
       ],
-      "check": "correções perto de 1 e erro ao fim do flick menor, sem o overshoot subir.",
+      "check": "corrections close to 1 and a smaller error at end of flick, without overshoot going up.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -603,7 +602,7 @@
     {
       "id": "fraqueza:antecipacao",
       "kind": "fraqueza",
-      "title": "Chuta antes de ver o alvo (antecipação alta)",
+      "title": "Guesses before seeing the target (high anticipation)",
       "families": [
         "flick",
         "grade",
@@ -615,26 +614,26 @@
         "direction_error_deg"
       ],
       "tags": [
-        "antecipacao",
-        "chutar",
-        "chute",
-        "prever",
-        "adivinhar",
-        "aposta",
-        "sair antes"
+        "anticipation",
+        "guessing",
+        "guess",
+        "predicting",
+        "pre-aiming the spawn",
+        "betting",
+        "moving early"
       ],
-      "body": "Sinal: taxa de antecipação alta (movimentos que começam antes de 100 ms, rápido demais para ter visto). Quase sempre vem junto com erro de direção. É aposta: em spawn sorteado sai para o lado errado. Dica de mão: espere ver o alvo; a reação honesta fica mais rápida com o tempo, o chute não. Atenção: sessões antigas do Flick (versão 1) premiavam o chute pelo spawn previsível. Com antecipação alta, NÃO elogie a velocidade (tempo até o abate, abates por minuto): ela vem do chute e vai cair quando ele esperar ver o alvo; avise isso para a queda não parecer piora.",
+      "body": "Sign: a high anticipation rate (movements that start before 100 ms, too fast to have seen the target). It almost always comes with direction error. It is a bet: with a random spawn it goes the wrong way. Hand cue: wait to see the target; honest reaction gets faster over time, guessing doesn't. Note: old Flick sessions (version 1) rewarded guessing because of the predictable spawn. With high anticipation, do NOT praise the speed (time to kill, kills per minute): it comes from the guessing and will drop once the player waits to see the target; say so, so the drop doesn't look like getting worse.",
       "recommend": [
         {
           "scenario": "grade",
-          "why": "alvos parados em posições variadas; dá para treinar esperar ver sem pressa"
+          "why": "still targets in varied positions; you can practice waiting to see without rushing"
         },
         {
           "scenario": "flick",
-          "why": "o spawn sorteado (versão 2) mostra se a aposta caiu"
+          "why": "the random spawn (version 2) shows whether the guessing went down"
         }
       ],
-      "check": "antecipação cai e o erro de direção cai junto; a reação e o tempo até o abate podem subir um pouco no começo, e isso é esperado.",
+      "check": "anticipation drops and direction error drops with it; reaction and time to kill may go up a little at first, and that is expected.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -644,7 +643,7 @@
     {
       "id": "fraqueza:direcao",
       "kind": "fraqueza",
-      "title": "Sai na direção errada (erro de direção)",
+      "title": "Starts in the wrong direction (direction error)",
       "families": [
         "grade",
         "faisca",
@@ -655,23 +654,23 @@
         "wrong_direction"
       ],
       "tags": [
-        "direcao errada",
-        "erro de direcao",
-        "sair torto",
-        "mao antes do olho"
+        "wrong direction",
+        "direction error",
+        "starting off-line",
+        "hand before the eyes"
       ],
-      "body": "Sinal: erro de direção acima de ~10° ou taxa 'direção errada' alta. A mão sai antes de os olhos localizarem o alvo. Se a antecipação também está alta, a causa é o chute (ver o cartão de antecipação). Dica de mão: os olhos vão no alvo primeiro, a mão segue os olhos.",
+      "body": "Sign: direction error above ~10° or a high 'wrong direction' rate. The hand moves before the eyes have found the target. If anticipation is also high, the cause is guessing (see the anticipation card). Hand cue: the eyes go to the target first, the hand follows the eyes.",
       "recommend": [
         {
           "scenario": "grade",
-          "why": "flick puro em alvos parados"
+          "why": "pure flicking on still targets"
         },
         {
           "scenario": "faisca",
-          "why": "depois, com o alvo em movimento"
+          "why": "then, with a moving target"
         }
       ],
-      "check": "erro de direção abaixo de 10° e 'direção errada' perto de zero.",
+      "check": "direction error below 10° and 'wrong direction' close to zero.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -681,7 +680,7 @@
     {
       "id": "fraqueza:reacao",
       "kind": "fraqueza",
-      "title": "Reação lenta",
+      "title": "Slow reaction",
       "families": [
         "faisca",
         "relampago",
@@ -692,23 +691,23 @@
         "time_to_kill_ms"
       ],
       "tags": [
-        "reacao",
-        "reflexo",
-        "tempo de reacao",
-        "lento para comecar"
+        "reaction",
+        "reflexes",
+        "reaction time",
+        "slow to start"
       ],
-      "body": "Sinal: reação acima de ~250 ms (200–250 é normal, abaixo de ~180 é rápido). A reação melhora menos com treino que a precisão: antes de atacar, confira se não é cansaço do dia e se o problema não está na chegada (correções), que costuma custar mais. Nunca 'melhore' a reação chutando. Dica: olhar relaxado no centro, sem caçar o alvo antes de ele aparecer. Separe as duas metades do tempo até o abate: a reação (até começar) e o movimento (do começo até chegar). Se o movimento também é lento com precisão perfeita, o jogador vai devagar para não errar: o treino é soltar a mão, aceitando um pouco de erro.",
+      "body": "Sign: reaction above ~250 ms (200–250 is normal, under ~180 is fast). Reaction improves less with training than precision does: before going after it, check that it isn't the day's fatigue and that the problem isn't in getting there (corrections), which usually costs more. Never 'improve' reaction by guessing. Cue: relaxed eyes on the center, without hunting for the target before it appears. Split the time to kill into its two halves: the reaction (until the movement starts) and the movement (from the start until arriving). If the movement is also slow with perfect precision, the player goes slowly so as not to miss: the drill is to loosen the hand, accepting a little error.",
       "recommend": [
         {
           "scenario": "faisca",
-          "why": "alvo que muda de lado pede reação a cada inversão"
+          "why": "a target that switches sides asks for a reaction at every reversal"
         },
         {
           "scenario": "relampago",
-          "why": "várias decisões rápidas por minuto"
+          "why": "many quick decisions per minute"
         }
       ],
-      "check": "reação cai SEM a antecipação subir.",
+      "check": "reaction drops WITHOUT anticipation going up.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -718,7 +717,7 @@
     {
       "id": "fraqueza:tempo-ate-abate",
       "kind": "fraqueza",
-      "title": "Demora para matar mesmo com boa precisão (clicking)",
+      "title": "Slow to kill even with good precision (clicking)",
       "families": [
         "faisca",
         "grade",
@@ -728,24 +727,24 @@
         "time_to_kill_ms"
       ],
       "tags": [
-        "tempo ate o abate",
-        "hesitar",
-        "demora para clicar",
-        "confirmar demais",
-        "lento"
+        "time to kill",
+        "hesitating",
+        "slow to click",
+        "over-confirming",
+        "slow"
       ],
-      "body": "Sinal: tempo até o abate alto com acerto bom. Antes de prescrever, DECOMPONHA: reação + chegada (correções) + o tempo parado em cima antes do clique. Se reação e correções estão boas, sobra hesitação: o jogador confirma demais antes de clicar. Dica: clique quando a mira chega e para, sem a segunda 'conferida'.",
+      "body": "Sign: high time to kill with good accuracy. Before prescribing, BREAK IT DOWN: reaction + getting there (corrections) + the time spent sitting on the target before the click. If reaction and corrections are fine, what is left is hesitation: the player over-confirms before clicking. Cue: click when the crosshair arrives and stops, without the second 'double-check'.",
       "recommend": [
         {
           "scenario": "grade",
-          "why": "mostra se o tempo vai nas correções ou na hesitação"
+          "why": "shows whether the time goes into corrections or into hesitation"
         },
         {
           "scenario": "faisca-adaptativo",
-          "why": "a escada pune a demora (teste de 2 s) sem punir o acerto"
+          "why": "the staircase punishes slowness (2 s test) without punishing accuracy"
         }
       ],
-      "check": "tempo até o abate cai com o acerto estável.",
+      "check": "time to kill drops with accuracy holding steady.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -755,7 +754,7 @@
     {
       "id": "fraqueza:tracking-atras",
       "kind": "fraqueza",
-      "title": "Fica atrás do alvo no tracking",
+      "title": "Falls behind the target in tracking",
       "families": [
         "fio",
         "orbita",
@@ -767,24 +766,24 @@
         "tempo_na_mira"
       ],
       "tags": [
-        "atras do alvo",
+        "behind the target",
         "lag",
-        "perseguir",
-        "seguir atrasado",
-        "tracking atrasado"
+        "chasing",
+        "trailing",
+        "late tracking"
       ],
-      "body": "Sinal: à frente/atrás negativo (a mira anda atrás) com erro médio alto. O jogador persegue o alvo em vez de acompanhá-lo. Dica de mão: olhe para o alvo, não para a mira, e mantenha a mira 'colada' no centro dele.",
+      "body": "Sign: negative ahead/behind (the crosshair runs behind) with a high mean error. The player chases the target instead of moving with it. Hand cue: look at the target, not at the crosshair, and keep the crosshair 'glued' to its center.",
       "recommend": [
         {
           "scenario": "fio",
-          "why": "curvas suaves e previsíveis: dá para aprender a andar junto"
+          "why": "smooth, predictable curves: you can learn to move with it"
         },
         {
           "scenario": "orbita",
-          "why": "se o atraso aparece nos movimentos grandes (braço)"
+          "why": "if the lag shows up on large (arm) movements"
         }
       ],
-      "check": "à frente/atrás perto de zero e tempo na mira sobe.",
+      "check": "ahead/behind close to zero and time on target goes up.",
       "sources": [
         "lakaim-medidas",
         "wulf-revisao"
@@ -795,7 +794,7 @@
     {
       "id": "fraqueza:tracking-a-frente",
       "kind": "fraqueza",
-      "title": "Adianta demais no tracking (passa à frente)",
+      "title": "Leads too much in tracking (runs ahead)",
       "families": [
         "vespa",
         "fio",
@@ -806,23 +805,23 @@
         "error_deg"
       ],
       "tags": [
-        "a frente do alvo",
-        "adiantar",
-        "prever a trajetoria",
+        "ahead of the target",
+        "leading too much",
+        "predicting the path",
         "overtrack"
       ],
-      "body": "Sinal: à frente/atrás positivo e alto. A mão prevê a trajetória e passa do alvo, e nas viradas fica do lado errado. Dica de mão: cole no centro do alvo e reaja ao que ele faz, não ao que você imagina que ele vai fazer.",
+      "body": "Sign: positive and high ahead/behind. The hand predicts the path and goes past the target, and on the turns it ends up on the wrong side. Hand cue: stick to the center of the target and react to what it does, not to what you imagine it will do.",
       "recommend": [
         {
           "scenario": "vespa",
-          "why": "as viradas de repente punem quem prevê"
+          "why": "the sudden turns punish predicting"
         },
         {
           "scenario": "fio",
-          "why": "para treinar andar junto sem adiantar"
+          "why": "to practice moving with it without leading"
         }
       ],
-      "check": "à frente/atrás cai para perto de zero sem virar negativo.",
+      "check": "ahead/behind drops to close to zero without turning negative.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -832,7 +831,7 @@
     {
       "id": "fraqueza:suavidade",
       "kind": "fraqueza",
-      "title": "Tracking tremido ou com trancos (suavidade)",
+      "title": "Shaky or jerky tracking (smoothness)",
       "families": [
         "fio",
         "orbita",
@@ -843,26 +842,26 @@
         "tempo_na_mira"
       ],
       "tags": [
-        "suavidade",
         "smoothness",
-        "tremido",
-        "trancos",
+        "smooth",
+        "shaky",
+        "jerky",
         "tremor",
-        "mao tensa",
-        "pegada"
+        "tense hand",
+        "grip"
       ],
-      "body": "Sinal: erro médio alto e tempo na mira baixo mesmo com à frente/atrás perto de zero: a mira oscila em volta do alvo. Costuma ser tensão na mão ou pegada apertada. Aqui a dica de corpo é a exceção que vale: 'solte a pegada', 'ombro relaxado'. Depois, foco no efeito: um movimento contínuo, sem parar para ajustar.",
+      "body": "Sign: high mean error and low time on target even with ahead/behind close to zero: the crosshair wobbles around the target. It is usually tension in the hand or a tight grip. Here the body cue is the exception that applies: 'loosen your grip', 'relax your shoulder'. Then, focus on the effect: one continuous movement, without stopping to adjust.",
       "recommend": [
         {
           "scenario": "fio",
-          "why": "alvo pequeno e curvas suaves denunciam cada tranco"
+          "why": "a small target and smooth curves expose every jerk"
         },
         {
           "scenario": "orbita",
-          "why": "se os trancos aparecem nos movimentos grandes"
+          "why": "if the jerks show up on large movements"
         }
       ],
-      "check": "erro médio cai e tempo na mira sobe.",
+      "check": "mean error drops and time on target goes up.",
       "sources": [
         "lakaim-medidas",
         "wulf-revisao"
@@ -873,7 +872,7 @@
     {
       "id": "fraqueza:realinhar",
       "kind": "fraqueza",
-      "title": "Demora a realinhar quando o alvo vira (reatividade)",
+      "title": "Slow to realign when the target turns (reactivity)",
       "families": [
         "vespa",
         "esquiva",
@@ -884,25 +883,25 @@
         "realinhamentos_perdidos"
       ],
       "tags": [
-        "realinhar",
-        "reatividade",
-        "virada",
-        "inversao",
+        "realign",
+        "reactivity",
+        "turn",
+        "reversal",
         "adad",
-        "mudanca de direcao"
+        "direction change"
       ],
-      "body": "Sinal: atraso ao realinhar alto (acima de ~350 ms é realinhamento perdido). A mão demora a mudar de sentido, muitas vezes porque está tensa ou seguindo a trajetória imaginada. Dica de mão: mão solta para reagir à virada; não siga a trajetória que você imagina.",
+      "body": "Sign: high realign delay (above ~350 ms is a missed realign). The hand is slow to change direction, often because it is tense or following the imagined path. Hand cue: a loose hand to react to the turn; don't follow the path you imagine.",
       "recommend": [
         {
           "scenario": "vespa",
-          "why": "viradas de repente, uma atrás da outra"
+          "why": "sudden turns, one after another"
         },
         {
           "scenario": "esquiva",
-          "why": "a mesma reatividade, com troca de alvo"
+          "why": "the same reactivity, with target switching"
         }
       ],
-      "check": "atraso ao realinhar cai e menos realinhamentos perdidos.",
+      "check": "realign delay drops and there are fewer lost realigns.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -912,7 +911,7 @@
     {
       "id": "fraqueza:troca-lenta",
       "kind": "fraqueza",
-      "title": "Troca de alvo lenta (switching)",
+      "title": "Slow target switching (switching)",
       "families": [
         "relampago",
         "esquiva",
@@ -923,24 +922,24 @@
         "time_to_kill_ms"
       ],
       "tags": [
-        "troca lenta",
+        "slow switching",
         "target switching",
-        "trocar de alvo",
-        "procurar o proximo",
+        "switch targets",
+        "looking for the next one",
         "switch"
       ],
-      "body": "Sinal: tempo de troca alto (do abate até começar a tirar vida do próximo). O jogador só procura o próximo alvo depois que o atual morre. Dica de mão: o olho já procura o próximo enquanto o atual está morrendo; a mão vai junto no instante do abate.",
+      "body": "Sign: high switch time (from a kill until damage starts on the next target). The player only looks for the next target after the current one dies. Hand cue: your eyes are already looking for the next one while the current one is dying; the hand goes with them the instant of the kill.",
       "recommend": [
         {
           "scenario": "relampago",
-          "why": "alvos parados isolam a troca"
+          "why": "still targets isolate the switch"
         },
         {
           "scenario": "esquiva",
-          "why": "depois, com os alvos fugindo"
+          "why": "then, with the targets fleeing"
         }
       ],
-      "check": "tempo de troca cai sem o aproveitamento cair.",
+      "check": "switch time drops without fire efficiency dropping.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -950,7 +949,7 @@
     {
       "id": "fraqueza:aproveitamento",
       "kind": "fraqueza",
-      "title": "Segura o clique fora do alvo (aproveitamento baixo)",
+      "title": "Holds the click off the target (low fire efficiency)",
       "families": [
         "ricochete",
         "esquiva",
@@ -960,24 +959,24 @@
         "aproveitamento"
       ],
       "tags": [
-        "aproveitamento",
-        "segurar fora",
-        "estabilidade",
-        "spray fora",
-        "segurar o clique"
+        "fire efficiency",
+        "holding off target",
+        "stability",
+        "spraying off target",
+        "holding the click"
       ],
-      "body": "Sinal: aproveitamento baixo (boa parte do tempo segurando o clique com a mira fora de um alvo). Falta estabilidade em cima do alvo ou o jogador segura o clique durante a troca. Dica: segure só com a mira em cima; na troca, a mira chega primeiro.",
+      "body": "Sign: low fire efficiency (a good part of the time holding the click with the crosshair off any target). There is a lack of stability on the target, or the player holds the click during the switch. Cue: hold only with the crosshair on the target; when switching, the crosshair gets there first.",
       "recommend": [
         {
           "scenario": "ricochete",
-          "why": "trajetória previsível: dá para focar em ficar estável em cima"
+          "why": "predictable path: you can focus on staying steady on the target"
         },
         {
           "scenario": "esquiva",
-          "why": "depois, com os alvos imprevisíveis"
+          "why": "then, with unpredictable targets"
         }
       ],
-      "check": "aproveitamento sobe com o tempo até o abate estável ou menor.",
+      "check": "fire efficiency goes up with time to kill steady or lower.",
       "sources": [
         "lakaim-medidas"
       ],
@@ -987,7 +986,7 @@
     {
       "id": "fraqueza:mira-baixa",
       "kind": "fraqueza",
-      "title": "Mira baixa e primeiro tiro no corpo (partidas)",
+      "title": "Low crosshair and first shot on the body (matches)",
       "families": [
         "gerado"
       ],
@@ -997,20 +996,20 @@
       ],
       "tags": [
         "crosshair placement",
-        "mira baixa",
-        "posicionamento de mira",
-        "altura da cabeca",
-        "primeiro tiro",
+        "low crosshair",
+        "crosshair height",
+        "head height",
+        "first shot",
         "valorant"
       ],
-      "body": "Sinal: nos duelos, a cabeça costuma ficar acima da mira (altura da cabeça em relação à mira positiva) e o primeiro tiro sai pouco no corpo. É o erro mais comum: a mira anda na altura do chão ou do peito. Dica: a mira anda na altura da cabeça e nos ângulos onde o inimigo aparece, ANTES de ele aparecer. Isso se corrige no jogo, e o cenário gerado treina os ângulos reais.",
+      "body": "Sign: in the duels, the head tends to be above the crosshair (positive head height relative to the crosshair) and the first shot rarely lands on the body. It is the most common mistake: the crosshair travels at floor or chest height. Cue: the crosshair travels at head height and along the angles where the enemy shows up, BEFORE they show up. This gets fixed in the game, and the generated scenario trains the real angles.",
       "recommend": [
         {
           "scenario": "gerado:primeiro_tiro",
-          "why": "alvos nos ângulos dos duelos, focado nos primeiros tiros fora do corpo"
+          "why": "targets at the duel angles, focused on first shots off the body"
         }
       ],
-      "check": "na próxima partida gravada, a altura da cabeça em relação à mira perto de zero e mais primeiros tiros no corpo.",
+      "check": "in the next recorded match, head height relative to the crosshair close to zero and more first shots on the body.",
       "sources": [
         "lakaim-gerador"
       ],
@@ -1020,7 +1019,7 @@
     {
       "id": "fraqueza:chegada-lenta-partida",
       "kind": "fraqueza",
-      "title": "A mira demora a chegar na cabeça (partidas)",
+      "title": "The crosshair is slow to reach the head (matches)",
       "families": [
         "gerado"
       ],
@@ -1029,24 +1028,24 @@
         "flick_deg"
       ],
       "tags": [
-        "chegada lenta",
-        "lento no duelo",
-        "demora a mirar",
+        "slow to arrive",
+        "slow in duels",
+        "slow to aim",
         "valorant",
-        "flick no jogo"
+        "in-game flick"
       ],
-      "body": "Sinal: tempo até a mira chegar na cabeça alto nos duelos. Veja se os flicks eram longos (posicionamento de mira ruim) ou curtos e mesmo assim lentos (mecânica). Se eram longos, o primeiro remédio é o posicionamento, não a mão.",
+      "body": "Sign: high time for the crosshair to reach the head in the duels. Check whether the flicks were long (bad crosshair placement) or short and still slow (mechanics). If they were long, the first fix is the placement, not the hand.",
       "recommend": [
         {
           "scenario": "gerado:lentos",
-          "why": "treina exatamente os ângulos dos duelos em que a mira demorou"
+          "why": "trains exactly the duel angles where the crosshair was slow"
         },
         {
           "scenario": "faisca",
-          "why": "se o problema for chegar em alvo que se move"
+          "why": "if the problem is reaching a moving target"
         }
       ],
-      "check": "na próxima partida gravada, o tempo até a cabeça cai.",
+      "check": "in the next recorded match, the time to reach the head drops.",
       "sources": [
         "lakaim-gerador"
       ],
@@ -1056,7 +1055,7 @@
     {
       "id": "fraqueza:overshoot-partida",
       "kind": "fraqueza",
-      "title": "Passa da cabeça nos duelos (partidas)",
+      "title": "Goes past the head in duels (matches)",
       "families": [
         "gerado",
         "grade"
@@ -1067,21 +1066,21 @@
       "tags": [
         "overshoot",
         "overflick",
-        "passar da cabeca",
+        "going past the head",
         "valorant"
       ],
-      "body": "Sinal: overshoot alto nos duelos, medido contra a cabeça daquele instante. Mesmo remédio do overshoot do trainer, nos ângulos reais. Dica: pouse a mira na cabeça; a velocidade sai no começo e morre no fim.",
+      "body": "Sign: high overshoot in the duels, measured against the head at that moment. Same fix as overshoot in the trainer, at the real angles. Cue: land the crosshair on the head; the speed comes out at the start and dies at the end.",
       "recommend": [
         {
           "scenario": "gerado:overshoot",
-          "why": "os ângulos e o movimento dos inimigos daquela partida"
+          "why": "the angles and the enemy movement from that match"
         },
         {
           "scenario": "grade",
-          "why": "para isolar a frenagem em alvos parados"
+          "why": "to isolate the braking on still targets"
         }
       ],
-      "check": "overshoot dos duelos cai na próxima partida gravada.",
+      "check": "duel overshoot drops in the next recorded match.",
       "sources": [
         "lakaim-gerador",
         "lakaim-medidas"
@@ -1092,21 +1091,22 @@
     {
       "id": "metodo:subir-de-nivel",
       "kind": "metodo",
-      "title": "Quando subir ou descer de nível",
+      "title": "When to move up or down a tier",
       "families": [],
       "measures": [
         "energy"
       ],
       "tags": [
-        "subir de nivel",
-        "descer de nivel",
-        "progressao",
-        "prova",
-        "licao",
-        "coroa",
-        "nivel recomendado"
+        "move up a tier",
+        "move down a tier",
+        "level up",
+        "progression",
+        "test",
+        "lesson",
+        "crown",
+        "recommended tier"
       ],
-      "body": "No Lakaim, o nível recomendado sai da energia da habilidade: abaixo de 400 é novato, abaixo de 700 intermediário, a partir de 700 avançado. A prova libera depois de 3 lições e coroa quando a energia se mantém ou sobe. Na prática: suba quando o nível ficou confortável (acertando bem acima do ponto de desafio, sessão após sessão); desça sem drama quando está afundando, porque descer é estratégia, não derrota.",
+      "body": "In Lakaim, the recommended tier comes from the skill's energy: under 400 is Novice, under 700 Intermediate, 700 and up Advanced. The test unlocks after 3 lessons and earns a crown when the energy holds or goes up. In practice: move up when the tier has become comfortable (hitting well above the challenge point, session after session); move down without drama when you're drowning, because moving down is strategy, not defeat.",
       "recommend": [],
       "check": "",
       "sources": [
@@ -1119,24 +1119,24 @@
     {
       "id": "metodo:ponto-de-desafio",
       "kind": "metodo",
-      "title": "Dificuldade no ponto certo (~70%)",
+      "title": "Difficulty in the sweet spot (~70%)",
       "families": [
         "faisca"
       ],
       "measures": [],
       "tags": [
-        "dificuldade",
-        "desafio",
+        "difficulty",
+        "challenge",
         "challenge point",
         "70%",
-        "frustracao",
-        "facil demais"
+        "frustration",
+        "too easy"
       ],
-      "body": "Aprende-se mais quando a tarefa é desconfortável sem ser frustrante. Fácil demais vira repetição; difícil demais vira ruído. Um alvo de referência é acertar perto de 70%. O modo adaptativo faz isso sozinho; nos níveis fixos, use o acerto e a sensação do jogador para ajustar.",
+      "body": "You learn the most when the task is uncomfortable without being frustrating. Too easy becomes repetition; too hard becomes noise. A reference target is hitting around 70%. Adaptive mode does that on its own; on the fixed tiers, use the accuracy and how the player feels to adjust.",
       "recommend": [
         {
           "scenario": "faisca-adaptativo",
-          "why": "a escada mantém o jogador perto de 70% de acerto por construção"
+          "why": "the staircase keeps the player near 70% accuracy by design"
         }
       ],
       "check": "",
@@ -1150,18 +1150,18 @@
     {
       "id": "metodo:prova-nao-e-treino",
       "kind": "metodo",
-      "title": "Benchmark e avaliação são prova, não treino",
+      "title": "Benchmarks and the assessment are a test, not training",
       "families": [],
       "measures": [],
       "tags": [
         "benchmark",
-        "avaliacao",
-        "prova",
+        "assessment",
+        "test",
         "grind",
-        "repetir benchmark",
+        "repeating benchmarks",
         "score"
       ],
-      "body": "Os benchmarks (e a avaliação do Lakaim) medem; o aprendizado acontece nos cenários de treino. Repetir a prova o dia inteiro atrás de score cansa, pode machucar e ensina pouco. Use a prova de tempos em tempos para medir, e o resto do tempo no foco da semana.",
+      "body": "Benchmarks (and the Lakaim assessment) measure; learning happens in the training scenarios. Repeating the test all day chasing a score is tiring, can hurt you and teaches little. Use the test from time to time to measure, and spend the rest of the time on the week's focus.",
       "recommend": [],
       "check": "",
       "sources": [
@@ -1174,24 +1174,24 @@
     {
       "id": "metodo:plato",
       "kind": "metodo",
-      "title": "Platô: uma habilidade fraca puxando o resto",
+      "title": "Plateau: one weak skill holding the rest back",
       "families": [],
       "measures": [
         "energy"
       ],
       "tags": [
-        "plato",
-        "estagnado",
-        "nao saio do lugar",
-        "parado",
-        "nao evoluo",
-        "frustrado"
+        "plateau",
+        "stuck",
+        "not improving",
+        "getting nowhere",
+        "stagnant",
+        "frustrated"
       ],
-      "body": "Um platô raramente é o limite do jogador: quase sempre uma habilidade fraca segura o resto (no Lakaim, o Score é média harmônica, então a mais fraca pesa muito). Antes de mudar tudo: olhe a tendência de várias sessões, ache a habilidade mais fraca e treine com propósito nela. Desempenho do dia oscila; aprendizado aparece ao longo das semanas.",
+      "body": "A plateau is rarely the player's limit: almost always one weak skill is holding the rest back (in Lakaim, the Score is a harmonic mean, so the weakest one weighs a lot). Before changing everything: look at the trend over several sessions, find the weakest skill and train it with purpose. Day-to-day performance swings; learning shows up over weeks.",
       "recommend": [
         {
           "scenario": "flick",
-          "why": "um diagnóstico novo mostra o que mudou desde o último"
+          "why": "a new diagnostic shows what changed since the last one"
         }
       ],
       "check": "",
@@ -1205,21 +1205,21 @@
     {
       "id": "metodo:descanso",
       "kind": "metodo",
-      "title": "Cansaço, descanso e dor",
+      "title": "Fatigue, rest and pain",
       "families": [],
       "measures": [
         "fatigue"
       ],
       "tags": [
-        "cansaco",
-        "descanso",
-        "fadiga",
-        "dor no pulso",
-        "lesao",
-        "pausa",
-        "parar"
+        "fatigue",
+        "rest",
+        "tiredness",
+        "wrist pain",
+        "injury",
+        "break",
+        "stop"
       ],
-      "body": "Sinais de cansaço: aquecimento ruim, reação mais lenta que o normal, mira 'pesada'. Nesses dias o melhor treino é parar: descansar consolida o que foi treinado. O Lakaim avisa o cansaço do dia e tem metas diárias curtas (10, 20 ou 30 minutos). Dor no pulso, na mão ou no antebraço: parar e, se continuar, procurar um profissional de saúde. O coach não diagnostica lesão.",
+      "body": "Signs of fatigue: a bad warm-up, slower reaction than usual, a 'heavy' aim. On those days the best training is to stop: resting consolidates what was trained. Lakaim flags the day's fatigue and has short daily goals (10, 20 or 30 minutes). Pain in the wrist, hand or forearm: stop and, if it continues, see a health professional. The coach does not diagnose injuries.",
       "recommend": [],
       "check": "",
       "sources": [
@@ -1233,18 +1233,18 @@
     {
       "id": "metodo:sessao-do-dia",
       "kind": "metodo",
-      "title": "Como montar a sessão do dia",
+      "title": "How to build the day's session",
       "families": [],
       "measures": [],
       "tags": [
-        "rotina",
-        "sessao",
-        "aquecimento",
-        "quanto tempo",
-        "plano do dia",
+        "routine",
+        "session",
+        "warm-up",
+        "how long",
+        "daily plan",
         "playlist"
       ],
-      "body": "Sessão curta e focada rende mais que maratona: treino distribuído em vários dias vence o mesmo tempo num dia só. Um formato simples: aquecer num cenário fácil, gastar a maior parte no foco principal da semana, terminar com um cenário de outra subcategoria. Qualidade de cada repetição importa mais que o volume.",
+      "body": "A short, focused session pays off more than a marathon: practice spread over several days beats the same time in a single day. A simple format: warm up on an easy scenario, spend most of the time on the week's main focus, finish with a scenario from another subcategory. The quality of each rep matters more than the volume.",
       "recommend": [],
       "check": "",
       "sources": [
@@ -1257,17 +1257,17 @@
     {
       "id": "metodo:variedade",
       "kind": "metodo",
-      "title": "Variedade com estrutura",
+      "title": "Variety with structure",
       "families": [],
       "measures": [],
       "tags": [
-        "variedade",
-        "rodar cenarios",
-        "semana",
-        "subcategorias",
-        "transferencia"
+        "variety",
+        "rotating scenarios",
+        "week",
+        "subcategories",
+        "transfer"
       ],
-      "body": "Treinar sempre os mesmos dois cenários leva a platô; variar sem plano espalha o esforço. O meio-termo: um foco principal na semana e as outras subcategorias em rodízio (há rotinas da comunidade que dedicam um dia a cada subcategoria). Quem treina um leque maior de tarefas costuma transferir melhor para o jogo.",
+      "body": "Always training the same two scenarios leads to a plateau; varying without a plan spreads the effort thin. The middle ground: one main focus for the week and the other subcategories on rotation (some community routines dedicate one day to each subcategory). Players who train a wider range of tasks tend to transfer better to the game.",
       "recommend": [],
       "check": "",
       "sources": [
@@ -1280,20 +1280,20 @@
     {
       "id": "metodo:sensibilidade",
       "kind": "metodo",
-      "title": "Sensibilidade: quando (não) mexer",
+      "title": "Sensitivity: when (not) to touch it",
       "families": [],
       "measures": [
         "cm_per_360"
       ],
       "tags": [
         "sens",
-        "sensibilidade",
+        "sensitivity",
         "dpi",
         "cm/360",
-        "trocar a sens",
+        "changing sens",
         "edpi"
       ],
-      "body": "Trocar a sens por causa de uma sessão ruim atrapalha a memória do movimento. Só vale discutir se o mesmo padrão se repete por várias sessões e em vários cenários (por exemplo, overshoot sistemático em todas as distâncias, ou ficar curto sempre nos alvos longos), ou se o jogador perguntar. Se for mudar, uma mudança só e mantida por vários dias antes de julgar.",
+      "body": "Changing sens because of one bad session hurts muscle memory. It is only worth discussing if the same pattern repeats over several sessions and in several scenarios (for example, systematic overshoot at every distance, or always falling short on far targets), or if the player asks. If you change it, make a single change and keep it for several days before judging.",
       "recommend": [],
       "check": "",
       "sources": [
@@ -1305,24 +1305,24 @@
     {
       "id": "metodo:transferencia",
       "kind": "metodo",
-      "title": "Levar o treino para o jogo",
+      "title": "Taking the training into the game",
       "families": [
         "gerado"
       ],
       "measures": [],
       "tags": [
-        "transferencia",
-        "jogo real",
+        "transfer",
+        "real game",
         "valorant",
-        "partida",
-        "gravar partida",
+        "match",
+        "record a match",
         "ranked"
       ],
-      "body": "O trainer treina o mecanismo; o jogo pede o mecanismo nos ângulos e movimentos dele. O caminho no Lakaim: gravar uma partida, deixar o coach gerar o cenário dos duelos e treinar nele. Posicionamento de mira se corrige no jogo, não no trainer.",
+      "body": "The trainer trains the mechanics; the game asks for those mechanics at its own angles and movements. The path in Lakaim: record a match, let the coach generate the scenario from the duels and train on it. Crosshair placement gets fixed in the game, not in the trainer.",
       "recommend": [
         {
           "scenario": "gerado",
-          "why": "alvos nos ângulos reais dos duelos do jogador"
+          "why": "targets at the real angles of the player's duels"
         }
       ],
       "check": "",

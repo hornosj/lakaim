@@ -1,4 +1,4 @@
-"""As rotas da gamificação: progresso, recompensas, meta, liga e âncora do bench."""
+"""The gamification routes: progress, rewards, goal, league and bench anchor."""
 
 import json
 
@@ -7,11 +7,11 @@ from fastapi.testclient import TestClient
 
 from lakaim import bench, players, ruler, server
 
-OWNER = "codigo-do-dono"
+OWNER = "owner-code"
 
 
 def canned(session):
-    """Análise de mentira: a fiação das rotas é o que se testa aqui."""
+    """Fake analysis: the routes' wiring is what is tested here."""
     fam, tier, metric = session["fam"], session["tier"], session["metric"]
     key = ruler.PRIMARY_KEY_OF[fam]
     inter = "track" if key == "tempo_na_mira" else "click"
@@ -66,15 +66,15 @@ def test_daily_goal(site):
 
 
 def test_league_lists_active_players_only_with_public_fields(site):
-    friend = site.post("/api/admin/players", json={"name": "Amigo"}, headers=h(OWNER)).json()
-    gone = site.post("/api/admin/players", json={"name": "Saiu"}, headers=h(OWNER)).json()
+    friend = site.post("/api/admin/players", json={"name": "Friend"}, headers=h(OWNER)).json()
+    gone = site.post("/api/admin/players", json={"name": "Gone"}, headers=h(OWNER)).json()
     site.post(f"/api/admin/players/{gone['id']}/revoke", headers=h(OWNER))
     play(site, friend["code"], "grade", mid("grade"))
     lg = site.get("/api/league", headers=h(friend["code"])).json()
     names = {r["name"] for r in lg["rows"]}
-    assert "Amigo" in names and "Saiu" not in names
+    assert "Friend" in names and "Gone" not in names
     me = [r for r in lg["rows"] if r["me"]]
-    assert len(me) == 1 and me[0]["name"] == "Amigo"
+    assert len(me) == 1 and me[0]["name"] == "Friend"
     assert set(lg["rows"][0]) == {"id", "name", "pct", "score", "week_xp", "me", "position"}
 
 

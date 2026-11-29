@@ -5,7 +5,7 @@ import pytest
 from lakaim import game, ruler
 
 DAY = 86400.0
-# meio-dia de uma segunda-feira em Brasília (15h UTC)
+# noon on a Monday in Brasília (15:00 UTC)
 MON = dt.datetime(2026, 11, 23, 15, 0, tzinfo=dt.timezone.utc).timestamp()
 
 
@@ -21,7 +21,7 @@ def rec(at, family="grade", tier="intermediario", metric=120.0, kind="livre", sc
 
 
 def placement(at, level=0.5):
-    """As 9 famílias medidas, na mesma métrica relativa (0..1 entre médio e bom)."""
+    """All 9 families measured, at the same relative metric (0..1 between the medio and bom personas)."""
     out = []
     for i, f in enumerate(ruler.FAMILIES):
         pts = ruler.load()["table"][f"{f}-intermediario"]["points"]
@@ -42,7 +42,7 @@ def test_placement_gives_score_and_rank():
     p = game.progress(placement(MON), dict(game.DEFAULT_PROFILE), now=MON + 3600)
     assert p["placement"]["done"]
     assert 450 <= p["score"] <= 650
-    assert p["rank"]["name"] in ("Ouro", "Platina", "Diamante")
+    assert p["rank"]["name"] in ("Gold", "Platinum", "Diamond")
     assert len(p["skills"]) == 9 and all(s["energy"] for s in p["skills"])
     assert p["provisional"] is True
     assert any(a["id"] == "avaliado" and a["unlocked"] for a in p["achievements"])
@@ -52,17 +52,17 @@ def test_xp_personal_best_and_soft_cap():
     recs = [rec(MON + i * 60, metric=100 + i) for i in range(50)]
     ev = game.xp_events(recs)
     assert ev[0]["xp"] == 10 and not ev[0]["pb"]
-    assert ev[1]["xp"] == 15 and ev[1]["pb"]  # recorde
-    assert ev[46]["tired"] and ev[46]["xp"] == 7  # depois de 45 min, metade
+    assert ev[1]["xp"] == 15 and ev[1]["pb"]  # personal best
+    assert ev[46]["tired"] and ev[46]["xp"] == 7  # after 45 min, half
 
 
 def test_streak_with_weekly_rest_day():
-    today = dt.date(2026, 11, 27)  # sexta
-    played = {today - dt.timedelta(days=k) for k in (0, 1, 3, 4)}  # folga na terça (k=2)
+    today = dt.date(2026, 11, 27)  # Friday
+    played = {today - dt.timedelta(days=k) for k in (0, 1, 3, 4)}  # rest day on Wednesday (k=2)
     s = game.streak(played, today)
     assert s["days"] == 4 and s["rest_days"] == ["2026-11-25"]
     assert s["rest_available"] is False
-    played2 = {today - dt.timedelta(days=k) for k in (0, 1, 4)}  # dois dias sem: quebra
+    played2 = {today - dt.timedelta(days=k) for k in (0, 1, 4)}  # two days without: breaks
     assert game.streak(played2, today)["days"] == 2
 
 
@@ -75,7 +75,7 @@ def test_streak_alive_before_playing_today():
 def test_fatigue_from_in_day_drop():
     recs = [rec(MON, metric=180), rec(MON + 60, metric=180), rec(MON + 120, metric=90)]
     f = game.fatigue(recs)
-    assert f["level"] >= 0.75 and "descanso" in f["message"]
+    assert f["level"] >= 0.75 and "rest" in f["message"]
     assert game.fatigue(recs[:2])["level"] == 0
 
 
@@ -105,7 +105,7 @@ def test_trail_suggests_weakest_first_but_lists_all():
     t = game.trail(recs, en)
     assert t["suggested"][0] == "fio"
     assert len(t["units"]) == 9
-    assert "a escolha é sua" in t["note"]
+    assert "the choice is yours" in t["note"]
 
 
 def test_trail_prova_unlocks_after_three_lessons():
@@ -130,10 +130,10 @@ def test_league_ranks_by_weekly_evolution_not_score():
     last_week = MON - 3 * DAY
     strong = placement(last_week, level=0.9) + placement(MON + 3600, level=0.92)
     rising = placement(last_week, level=0.1) + placement(MON + 3600, level=0.4)
-    lg = game.league([("a", "Forte", strong, {}), ("b", "Subindo", rising, {}), ("c", "Novo", [], {})],
+    lg = game.league([("a", "Strong", strong, {}), ("b", "Rising", rising, {}), ("c", "New", [], {})],
                      me="b", now=MON + 7200)
     names = [r["name"] for r in lg["rows"]]
-    assert names == ["Subindo", "Forte", "Novo"]
+    assert names == ["Rising", "Strong", "New"]
     assert lg["rows"][0]["me"] is True
     assert lg["rows"][2]["pct"] is None
 
@@ -157,5 +157,5 @@ def test_rewards_report_what_changed():
     after = game.progress(recs, prof, now=MON + 3600)
     r = game.rewards(before, after, recs[-1]["sid"])
     assert r["placement_done_now"] and r["score_before"] is None and r["score_after"]
-    assert r["xp"] == 20  # 10 do minuto + 10 da avaliação
+    assert r["xp"] == 20  # 10 for the minute + 10 for the placement
     assert any(a["id"] == "avaliado" for a in r["achievements_new"])

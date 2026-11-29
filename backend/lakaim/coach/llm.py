@@ -1,11 +1,11 @@
-"""De onde vem o Claude.
+"""Where Claude comes from.
 
-- No Sprite: pelo connector Anthropic do gateway. O Sprite não guarda chave; o
-  gateway identifica o Sprite pela assinatura da Fly e anexa a credencial.
-  Basta LAKAIM_ANTHROPIC_CONNECTION (o id do connector).
-- Fora do Sprite (desenvolvimento): a chave da variável ANTHROPIC_API_KEY ou
-  CLAUDE_API_KEY.
-- Sem nenhum dos dois, o coach fica desligado e o site mostra só as medidas.
+- On the Sprite: through the gateway's Anthropic connector. The Sprite holds no
+  key; the gateway identifies the Sprite by its Fly signature and attaches the
+  credential. Only LAKAIM_ANTHROPIC_CONNECTION (the connector id) is needed.
+- Outside the Sprite (development): the key from the ANTHROPIC_API_KEY or
+  CLAUDE_API_KEY variable.
+- With neither, the coach is off and the site shows only the measures.
 """
 
 from __future__ import annotations
@@ -15,19 +15,19 @@ import os
 import anthropic
 
 GATEWAY = "https://api.sprites.dev/v1/gateway/anthropic/{connection}"
-# o gateway ignora a chave do cliente; o SDK só exige que exista uma
+# the gateway ignores the client's key; the SDK just requires one to exist
 GATEWAY_PLACEHOLDER_KEY = "sprites-gateway"
 
-# Dois papéis, dois modelos (benchmark em docs/design-modelos.md):
-# - análise: a leitura de cada sessão e o chat (o volume: rápido e barato);
-# - geração: o agente que lê os duelos de uma partida e gera o mapa.
+# Two roles, two models (benchmark in docs/design-models.md):
+# - analysis: the reading of each session and the chat (the volume: fast and cheap);
+# - generation: the agent that reads the duels of a match and generates the map.
 MODEL = os.environ.get("LAKAIM_MODEL", "claude-sonnet-5-5")
-# O benchmark de 24/11/2026 (evals/gen_bench.py) empatou Sonnet e Opus na geração
-# (foco certo, explicação), com o Sonnet 2,4x mais barato e mais rápido: fica o Sonnet.
+# The 2026-11-24 benchmark (evals/gen_bench.py) tied Sonnet and Opus on generation
+# (right focus, explanation), with Sonnet 2.4x cheaper and faster: Sonnet stays.
 GEN_MODEL = os.environ.get("LAKAIM_GEN_MODEL", "claude-sonnet-5-5")
 
-# US$ por milhão de tokens: (entrada, saída, leitura de cache). A escrita de cache
-# (TTL de 5 min) custa 1,25× a entrada. Tabela da API em 25/11/2026.
+# US$ per million tokens: (input, output, cache read). Cache writes
+# (5 min TTL) cost 1.25× the input. API price table as of 2026-11-25.
 PRICES = {
     "claude-sonnet-5-5": (2.0, 10.0, 0.10),
     "claude-opus-5-5": (4.0, 20.0, 0.20),
@@ -37,8 +37,8 @@ PRICES = {
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int, cache_write: int = 0, cache_read: int = 0,
              cache_write_1h: int = 0) -> float:
-    """O custo de um pedido pelos campos de `usage` (0 se o modelo não está na tabela).
-    `cache_write` é o total gravado; `cache_write_1h` é a parte com TTL de 1 hora (2×)."""
+    """The cost of a request from the `usage` fields (0 if the model is not in the table).
+    `cache_write` is the total written; `cache_write_1h` is the part with a 1 hour TTL (2×)."""
     p_in, p_out, p_read = PRICES.get(model, (0.0, 0.0, 0.0))
     write = (cache_write - cache_write_1h) * 1.25 + cache_write_1h * 2.0
     return (input_tokens * p_in + write * p_in + cache_read * p_read + output_tokens * p_out) / 1e6
