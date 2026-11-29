@@ -410,6 +410,14 @@ else:
         """The maps from the owner's playlists, classified (the Maps tab runs them in the engine)."""
         return knowledge.maps_payload()
 
+    @app.get("/api/kovaaks/sce/{workshop_id}")
+    def kovaaks_sce(workshop_id: str) -> Response:
+        """A map's real definition (its .sce, compacted): the site runs the map itself, not an approximation."""
+        data = knowledge.sce_bytes(workshop_id)
+        if data is None:
+            raise HTTPException(404, "this map's .sce is not on the server")
+        return Response(data, media_type="application/json", headers={"cache-control": "public, max-age=86400"})
+
     @app.get("/api/kovaaks/variants")
     def kovaaks_variants() -> list[dict]:
         """The map variants the coach created for this player."""

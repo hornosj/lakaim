@@ -256,7 +256,7 @@ export function withAlpha(c: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function lighten(c: string, k: number): string {
+export function lighten(c: string, k: number): string {
   const [r, g, b] = hex(c);
   const f = (v: number) => Math.round(v + (255 - v) * k);
   return `rgb(${f(r)},${f(g)},${f(b)})`;

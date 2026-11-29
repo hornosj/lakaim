@@ -1,5 +1,6 @@
 import type { SessionPayload } from "./trainer/types";
 import type { KvkMap, KvkVariant } from "./trainer/kvkMaps";
+import { registerSce, type SceMap } from "./trainer/sce";
 
 // The public site's access code lives in the browser and goes with every call.
 const CODE_KEY = "lakaim.code";
@@ -116,7 +117,7 @@ export interface Analysis {
   scenario: string;
   scenario_name?: string;
   category?: string;
-  spec?: { name: string; tier: string; subcategory: string; voltaic: string[]; origin?: { map: string; rules: string[] } } | null;
+  spec?: { name: string; tier: string; subcategory: string; voltaic: string[]; origin?: { map: string; rules: string[]; sce?: string } } | null;
   quality: {
     input_event: string;
     unadjusted_movement: boolean;
@@ -397,6 +398,22 @@ export function fetchKvkLibrary(): Promise<KvkLibrary> {
     });
   }
   return libraryCache;
+}
+
+const sceCache = new Map<string, Promise<SceMap>>();
+
+/** A map's real definition (.sce, compacted), registered for the engine (trainer/sce.ts). */
+export function fetchSce(workshopId: string): Promise<SceMap> {
+  let p = sceCache.get(workshopId);
+  if (!p) {
+    p = getJson<SceMap>(`/api/kovaaks/sce/${encodeURIComponent(workshopId)}`, "the KovaaK's map").then((m) => {
+      registerSce(m);
+      return m;
+    });
+    p.catch(() => sceCache.delete(workshopId));
+    sceCache.set(workshopId, p);
+  }
+  return p;
 }
 
 /** The variants the coach made for this player (they change with every chat). */

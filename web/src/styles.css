@@ -158,6 +158,15 @@ select {
   cursor: crosshair;
 }
 
+.arena-loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
+
 .error {
   color: var(--err);
 }

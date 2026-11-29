@@ -56,7 +56,7 @@ function PlayChips({ text, onPlay }: { text: string; onPlay?: Play }) {
   return (
     <div className="play-chips">
       {found.map((f) => (
-        <button key={f.spec.id} className="chip" onClick={() => onPlay(f.spec)} title="An approximation of the map in the Lakaim engine">
+        <button key={f.spec.id} className="chip" onClick={() => onPlay(f.spec)} title="Plays the map on the site">
           ▶ Play {f.label}
         </button>
       ))}

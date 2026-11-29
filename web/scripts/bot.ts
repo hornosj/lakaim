@@ -5,11 +5,13 @@
 //   npx esbuild scripts/bot.ts --bundle --platform=node --outfile=<output>.mjs --format=esm
 //   node <output>.mjs <output folder>
 
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { families, TIERS, type ScenarioSpec } from "../src/trainer/catalog";
 import { kvkSpec, type KvkMap } from "../src/trainer/kvkMaps";
 import { makeScenario } from "../src/trainer/scenarios";
+import { registerSce, type SceMap, type SceSummary } from "../src/trainer/sce";
 import { angularSep, type Camera } from "../src/trainer/world";
 
 const DPC = 0.028; // 800 DPI, 0.4 in Valorant
@@ -128,6 +130,46 @@ function kvk(mapsPath: string, out: string, perSub: number) {
     }
   }
   if (problems.length) process.exit(1);
+}
+
+// --sce <kovaaks_maps.json> <kovaaks_sce folder> <out folder> [how many]: the maps
+// with a .sce run as the real map (sce.ts); checks the summaries of all of them
+// and plays a sample, checking that the bot can hit and that nothing is NaN
+function sce(mapsPath: string, dir: string, out: string, n: number) {
+  const index: Record<string, SceSummary> = JSON.parse(readFileSync(join(dir, "index.json"), "utf-8"));
+  const maps: KvkMap[] = JSON.parse(readFileSync(mapsPath, "utf-8")).maps.filter((m: KvkMap) => index[m.id]).map((m: KvkMap) => ({ ...m, sce: index[m.id] }));
+  const problems: string[] = [];
+  for (const m of maps) {
+    const s = kvkSpec(m);
+    if (!(s.radiusDeg > 0.03 && s.radiusDeg < 15)) problems.push(`${m.name}: radius ${s.radiusDeg}`);
+    if (!(s.targets >= 1 && s.targets <= 40)) problems.push(`${m.name}: ${s.targets} bots`);
+    if (!(s.durationMs > 0)) problems.push(`${m.name}: duration ${s.durationMs}`);
+  }
+  console.log(`${maps.length} maps with a .sce, ${problems.length} problems`);
+  problems.slice(0, 30).forEach((p) => console.log("  " + p));
+  mkdirSync(out, { recursive: true });
+  const step = Math.max(1, Math.floor(maps.length / n));
+  for (const m of maps.filter((_, i) => i % step === 0).slice(0, n)) {
+    const file = join(dir, `${m.sce!.workshop_id}.json.gz`);
+    if (!existsSync(file)) continue;
+    registerSce(JSON.parse(gunzipSync(readFileSync(file)).toString("utf-8")) as SceMap);
+    const spec = kvkSpec(m);
+    const sess = play(spec.id, { ...spec, durationMs: Math.min(spec.durationMs, 30_000) });
+    const bad = sess.target_path.some((r) => !r.every(Number.isFinite)) || sess.targets.some((t) => ![t.x, t.y, t.z, t.r].every(Number.isFinite));
+    if (bad) problems.push(`${m.name}: NaN in the session`);
+    const hits = sess.clicks.filter((c) => c[1] === "down" && c[2] >= 0).length;
+    writeFileSync(join(out, `${spec.id}.json`), JSON.stringify(sess));
+    const killed = sess.targets.filter((t) => t.killed).length;
+    console.log(`${m.name.slice(0, 36).padEnd(36)} ${spec.interaction.padEnd(9)} r ${spec.radiusDeg.toFixed(2)} ${spec.motion.kind.padEnd(7)} bots ${String(spec.targets).padStart(2)} spawned ${String(sess.targets.length).padStart(4)} killed ${String(killed).padStart(4)} hits ${String(hits).padStart(4)} path ${String(sess.target_path.length).padStart(5)}`);
+  }
+  if (problems.length) process.exit(1);
+}
+
+const sceAt = process.argv.indexOf("--sce");
+if (sceAt > 0) {
+  const [maps, dir, out, n] = process.argv.slice(sceAt + 1);
+  sce(maps, dir, out ?? "bot-sce", Number(n ?? 12));
+  process.exit(0);
 }
 
 // accepts `node bot.mjs --kvk ...` and `npm run bot -- --kvk ...` (npm puts the folder first)

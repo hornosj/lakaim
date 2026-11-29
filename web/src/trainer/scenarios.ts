@@ -2,7 +2,9 @@
 // originals; the rest come from the catalog (catalog.ts) through a parametric
 // engine. Everything the analysis needs goes into the session record.
 
+import type { Appearance } from "./appearance";
 import { buildSpec, type Interaction, type ScenarioSpec, type Tier } from "./catalog";
+import { getSce, sceScenario } from "./sce";
 import { startStaircase, stepStaircase, type StaircaseState } from "./staircase";
 import type { ScenarioId, TargetRecord } from "./types";
 import { Camera, Vec3, WALL_Z, angularSep, isOnTarget, radiusForAngle, wallPoint } from "./world";
@@ -38,6 +40,10 @@ export interface Scenario {
   path(): [number, number, number, number][];
   /** adaptive mode: [t_ms, parameter value in the trial, 1 = success | 0 = failure] */
   trace(): [number, number, number][];
+  /** draws the whole scene (room + targets) itself: a KovaaK's map in 3D (sce.ts) */
+  draw?(ctx: CanvasRenderingContext2D, a: Appearance, cam: Camera, w: number, h: number, fov: number, dpr: number, live: boolean): void;
+  /** ended before the time limit (every bot used up its lives) */
+  over?(t: number): boolean;
 }
 
 const NO_EVENTS: FrameEvents = { kills: [], onTarget: false };
@@ -508,6 +514,11 @@ export function specScenario(spec: ScenarioSpec): Scenario {
 }
 
 export function makeScenario(id: ScenarioId, spec?: ScenarioSpec | null): Scenario {
+  if (spec?.origin?.sce) {
+    // a KovaaK's map with its .sce loaded: the real map; otherwise the approximation in the spec
+    const data = getSce(spec.origin.sce);
+    if (data) return sceScenario(spec, data);
+  }
   if (spec) return specScenario(spec); // generated scenario: the specification comes from the server
   if (id === "flick") return flickScenario();
   if (id === "tracking") return trackingScenario();

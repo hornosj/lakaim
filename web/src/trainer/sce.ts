@@ -1,0 +1,1176 @@
+// A KovaaK's map run from its own definition (.sce), not from a classification.
+//
+// backend/kvk_maps/sce.py compacts each Workshop .sce into JSON: the Reflex map
+// (convex brushes and spawn points), the bot profiles (hitbox, health, speed,
+// acceleration, gravity, jump, dodge patterns, self-destruct timer), the bot
+// slots (with rotations and lives), the player's weapon and the scoring rules.
+// This module simulates that in 3D: the player stands at their spawn (the
+// player does not move: Lakaim has no WASD), the bots spawn on their spawn
+// points and move as their dodge profiles say, shots are rays against the real
+// hitboxes, occluded by the map's brushes.
+//
+// World frame: everything is moved once, at load, to the player's eye frame:
+// eye at the origin, the spawn's facing direction on +z, y up (Lakaim's Camera).
+// Units are KovaaK's (Unreal units, cm); the map coordinates already carry MapScale.
+
+import { type Appearance, lighten, withAlpha } from "./appearance";
+import type { Interaction, ScenarioSpec } from "./catalog";
+import type { FrameEvents, LiveTarget, Scenario } from "./scenarios";
+import type { TargetRecord } from "./types";
+import { type Camera, type Vec3, forward, project, projectPoly, projectSeg, radiusForAngle, wallPoint } from "./world";
+
+// ------------------------------------------------------------------ data
+
+export interface SceWeapon {
+  name: string;
+  type: string; // Hitscan | Projectile
+  auto: boolean;
+  category: string;
+  shots: number;
+  damage: number;
+  between: number; // s
+  delay: number;
+  pierces: boolean;
+  headshot: boolean;
+  headMult: number;
+  speed: number;
+  gravity: number;
+  projRadius: number;
+  explosive: boolean;
+  selfDamage: number;
+  range: number;
+}
+
+export interface SceChar {
+  name: string;
+  health: number;
+  regen: number;
+  regenDelay?: number;
+  shape: string; // Cylindrical | Spheroid | Cuboid
+  radius: number;
+  height: number;
+  head: boolean;
+  headRadius: number;
+  headOffset: number;
+  speed: number;
+  accel: number;
+  airAccel: number;
+  airControl: number;
+  friction: number;
+  braking: number;
+  gravity: number;
+  jump: number;
+  strafeMult: number;
+  backMult: number;
+  respawn: [number, number];
+  spawnOffset: number;
+  camera: [number, number, number];
+  invincible: boolean;
+  bodyColor: [number, number, number];
+  headColor: [number, number, number];
+  life?: number | null; // self destruct after this many seconds
+  moves?: SceMove[];
+}
+
+/** A movement ability (dash, jump, blink, launch) as the bot AI uses it. */
+export interface SceMove {
+  name: string;
+  charges: number;
+  onSpawn: number;
+  recharge: number; // s per charge
+  duration: number; // s (0 = an impulse)
+  noGravity: boolean;
+  main: number; // velocity: + toward the player, - away (or along the strafe with `keys`)
+  vertical: boolean;
+  keys: boolean;
+  up: number;
+  endFactor: number;
+  reuse: number; // s between uses
+  minDist: number;
+  maxDist: number;
+  ground: boolean;
+  air: boolean;
+  react: boolean; // used when hit
+  reactIgnore: number;
+  hp: number; // health change per use (negative: it hurts itself)
+}
+
+interface MoveState {
+  charges: number;
+  rechargeAt: number;
+  nextUse: number;
+  pending: number; // ms: a reaction to a hit
+}
+
+export interface SceDodge {
+  name: string;
+  weight: number;
+  minDist: number;
+  maxDist: number;
+  lr: boolean;
+  lrTime: [number, number];
+  fb: boolean;
+  fbTime: [number, number];
+  jumpFreq: number;
+  pause: [number, number];
+  leftMult: number;
+  rightMult: number;
+  react: boolean;
+  reactIgnore: number;
+  reactDelay: [number, number];
+  reactCooldown: number;
+  reactThreshold: number;
+  mimic: boolean;
+}
+
+export interface SceProfile {
+  name: string;
+  char: SceChar;
+  dodges: SceDodge[];
+  dodgeChange: [number, number];
+}
+
+export interface SceSlot {
+  profiles: string[];
+  random: boolean;
+  lives: number; // 0 = unlimited
+  team: number;
+}
+
+export interface SceMap {
+  format: number;
+  id: string;
+  name: string;
+  description: string;
+  authors: string;
+  timelimit: number; // s
+  timescale: number;
+  score: {
+    perKill: number;
+    perDamage: number;
+    perTime: number;
+    multAccuracy: boolean;
+    multDamageEff: boolean;
+    multKillEff: boolean;
+    toWin: number;
+  };
+  invincibleBots: boolean;
+  player: { char: SceChar | null; weapon: SceWeapon };
+  profiles: Record<string, SceProfile>;
+  slots: SceSlot[];
+  map: {
+    scale: number;
+    // v: vertices; f: faces as [i0, i1, ..., color] (color -1 = theme, -2 = never drawn); s: stops shots
+    // nc: no collision (bots pass through); tri: faces are triangles of a curved piece
+    brushes: { v: number[][]; f: number[][]; s: number; nc?: number; tri?: number }[];
+    playerSpawns: number[][]; // [x, y, z, yaw°]
+    botSpawns: number[][];
+  };
+  notes: string[];
+}
+
+/** The summary that rides on each map of the library (kovaaks_maps.json + kovaaks_sce/index.json). */
+export interface SceSummary {
+  workshop_id: string;
+  targets: number;
+  radius_deg: number;
+  distance: number;
+  interaction: Interaction;
+  moving: boolean;
+  speed_deg: number;
+  timelimit: number;
+  weapon: string;
+  projectile: boolean;
+  player_moves: boolean;
+  notes: string[];
+}
+
+const loaded = new Map<string, SceMap>();
+
+export function registerSce(m: SceMap) {
+  loaded.set(String(m.id), m);
+}
+
+export function getSce(id: string): SceMap | undefined {
+  return loaded.get(String(id));
+}
+
+// ------------------------------------------------------------------ geometry
+
+const D2R = Math.PI / 180;
+const R2D = 180 / Math.PI;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
+const len = (a: Vec3) => Math.hypot(a.x, a.y, a.z);
+
+interface Face {
+  pts: Vec3[];
+  n: Vec3; // outward normal
+  d: number; // plane: dot(n, p) = d
+  c: Vec3; // centroid
+  color: number; // -1 = theme
+  grid: [Vec3, Vec3][];
+}
+
+interface Brush {
+  faces: Face[]; // visible faces
+  planes: { n: Vec3; d: number }[]; // all faces (for rays and collisions)
+  tris: Vec3[][] | null; // curved pieces: shots test the triangles themselves
+  min: Vec3;
+  max: Vec3;
+  shots: boolean; // stops shots
+  collide: boolean; // stops bots
+}
+
+/** Camera frame: eye at the origin, spawn facing on +z. */
+function frame(eye: Vec3, yawDeg: number) {
+  const s = Math.sin(yawDeg * D2R);
+  const c = Math.cos(yawDeg * D2R);
+  return (p: number[] | Vec3): Vec3 => {
+    const x = (Array.isArray(p) ? p[0] : p.x) - eye.x;
+    const y = (Array.isArray(p) ? p[1] : p.y) - eye.y;
+    const z = (Array.isArray(p) ? p[2] : p.z) - eye.z;
+    return { x: x * c - z * s, y, z: x * s + z * c };
+  };
+}
+
+function newell(pts: Vec3[]): Vec3 {
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    x += (a.y - b.y) * (a.z + b.z);
+    y += (a.z - b.z) * (a.x + b.x);
+    z += (a.x - b.x) * (a.y + b.y);
+  }
+  const l = Math.hypot(x, y, z) || 1;
+  return { x: x / l, y: y / l, z: z / l };
+}
+
+const GRID = 256; // grid spacing on the walls (units)
+
+function faceGrid(pts: Vec3[], n: Vec3): [Vec3, Vec3][] {
+  // only on axis-aligned rectangles (the boxes of almost every aim map)
+  if (pts.length !== 4) return [];
+  const ax = Math.abs(n.x) > 0.999 ? "x" : Math.abs(n.y) > 0.999 ? "y" : Math.abs(n.z) > 0.999 ? "z" : null;
+  if (!ax) return [];
+  const [u, v] = (ax === "x" ? ["y", "z"] : ax === "y" ? ["x", "z"] : ["x", "y"]) as ("x" | "y" | "z")[];
+  const k = pts[0][ax];
+  const lo = (a: "x" | "y" | "z") => Math.min(...pts.map((p) => p[a]));
+  const hi = (a: "x" | "y" | "z") => Math.max(...pts.map((p) => p[a]));
+  const u0 = lo(u), u1 = hi(u), v0 = lo(v), v1 = hi(v);
+  const step = Math.max(GRID, Math.ceil(Math.max(u1 - u0, v1 - v0) / 60 / GRID) * GRID);
+  const mk = (uu: number, vv: number): Vec3 => {
+    const p = { x: 0, y: 0, z: 0 };
+    p[ax] = k;
+    p[u] = uu;
+    p[v] = vv;
+    return p;
+  };
+  const out: [Vec3, Vec3][] = [];
+  for (let a = Math.ceil(u0 / step) * step; a < u1; a += step) if (a > u0) out.push([mk(a, v0), mk(a, v1)]);
+  for (let b = Math.ceil(v0 / step) * step; b < v1; b += step) if (b > v0) out.push([mk(u0, b), mk(u1, b)]);
+  return out;
+}
+
+function buildBrushes(m: SceMap, tf: (p: number[]) => Vec3): Brush[] {
+  const out: Brush[] = [];
+  for (const b of m.map.brushes) {
+    const vs = b.v.map(tf);
+    const center = vs.reduce((a, p) => ({ x: a.x + p.x / vs.length, y: a.y + p.y / vs.length, z: a.z + p.z / vs.length }), { x: 0, y: 0, z: 0 });
+    const faces: Face[] = [];
+    const planes: { n: Vec3; d: number }[] = [];
+    for (const f of b.f) {
+      const idx = f.slice(0, -1);
+      const pts = idx.map((i) => vs[i]).filter(Boolean);
+      if (pts.length < 3) continue;
+      let n = newell(pts);
+      const c = pts.reduce((a, p) => ({ x: a.x + p.x / pts.length, y: a.y + p.y / pts.length, z: a.z + p.z / pts.length }), { x: 0, y: 0, z: 0 });
+      if (dot(n, sub(c, center)) < 0) n = { x: -n.x, y: -n.y, z: -n.z };
+      planes.push({ n, d: dot(n, c) }); // every face, the hidden ones included
+      const color = f[f.length - 1];
+      if (color !== -2) faces.push({ pts, n, d: dot(n, c), c, color, grid: faceGrid(pts, n) });
+    }
+    const min = { x: Math.min(...vs.map((p) => p.x)), y: Math.min(...vs.map((p) => p.y)), z: Math.min(...vs.map((p) => p.z)) };
+    const max = { x: Math.max(...vs.map((p) => p.x)), y: Math.max(...vs.map((p) => p.y)), z: Math.max(...vs.map((p) => p.z)) };
+    if (planes.length < 4) planes.length = 0; // degenerate: the box is enough
+    const tris = b.tri ? b.f.map((f) => f.slice(0, -1).map((i) => vs[i])).filter((t) => t.length === 3 && t.every(Boolean)) : null;
+    out.push({ faces, planes, tris, min, max, shots: b.s === 1 && faces.length > 0, collide: !b.nc });
+  }
+  return out;
+}
+
+function rayTri(o: Vec3, d: Vec3, t: Vec3[]): number | null {
+  // Möller–Trumbore
+  const e1 = sub(t[1], t[0]);
+  const e2 = sub(t[2], t[0]);
+  const p = { x: d.y * e2.z - d.z * e2.y, y: d.z * e2.x - d.x * e2.z, z: d.x * e2.y - d.y * e2.x };
+  const det = dot(e1, p);
+  if (Math.abs(det) < 1e-12) return null;
+  const s = sub(o, t[0]);
+  const u = dot(s, p) / det;
+  if (u < 0 || u > 1) return null;
+  const q = { x: s.y * e1.z - s.z * e1.y, y: s.z * e1.x - s.x * e1.z, z: s.x * e1.y - s.y * e1.x };
+  const v = dot(d, q) / det;
+  if (v < 0 || u + v > 1) return null;
+  const tt = dot(e2, q) / det;
+  return tt > 0 ? tt : null;
+}
+
+/** Ray (origin, unit dir) against a convex brush: entry distance or null. */
+function rayBrush(o: Vec3, d: Vec3, b: Brush): number | null {
+  if (b.tris) {
+    let best: number | null = null;
+    for (const t of b.tris) {
+      const h = rayTri(o, d, t);
+      if (h !== null && (best === null || h < best)) best = h;
+    }
+    return best;
+  }
+  if (b.planes.length >= 4) {
+    let tin = 0;
+    let tout = Infinity;
+    for (const p of b.planes) {
+      const denom = dot(p.n, d);
+      const dist = p.d - dot(p.n, o);
+      if (Math.abs(denom) < 1e-9) {
+        if (dist < 0) return null;
+        continue;
+      }
+      const t = dist / denom;
+      if (denom < 0) tin = Math.max(tin, t);
+      else tout = Math.min(tout, t);
+      if (tin > tout) return null;
+    }
+    // the eye inside the brush (a volume around the player, a platform): it doesn't block
+    return tin > 0 ? tin : null;
+  }
+  return rayBox(o, d, b.min, b.max);
+}
+
+function rayBox(o: Vec3, d: Vec3, min: Vec3, max: Vec3): number | null {
+  let tin = 0;
+  let tout = Infinity;
+  for (const a of ["x", "y", "z"] as const) {
+    if (Math.abs(d[a]) < 1e-12) {
+      if (o[a] < min[a] || o[a] > max[a]) return null;
+      continue;
+    }
+    let t1 = (min[a] - o[a]) / d[a];
+    let t2 = (max[a] - o[a]) / d[a];
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tin = Math.max(tin, t1);
+    tout = Math.min(tout, t2);
+    if (tin > tout) return null;
+  }
+  return tin > 0 ? tin : null;
+}
+
+function rayEllipsoid(o: Vec3, d: Vec3, c: Vec3, rx: number, ry: number): number | null {
+  const oc = { x: (o.x - c.x) / rx, y: (o.y - c.y) / ry, z: (o.z - c.z) / rx };
+  const dd = { x: d.x / rx, y: d.y / ry, z: d.z / rx };
+  const a = dot(dd, dd);
+  const b = 2 * dot(oc, dd);
+  const cc = dot(oc, oc) - 1;
+  const disc = b * b - 4 * a * cc;
+  if (disc < 0) return null;
+  const t = (-b - Math.sqrt(disc)) / (2 * a);
+  return t >= 0 ? t : null;
+}
+
+function rayCylinder(o: Vec3, d: Vec3, c: Vec3, r: number, half: number): number | null {
+  const ox = o.x - c.x;
+  const oz = o.z - c.z;
+  const a = d.x * d.x + d.z * d.z;
+  let best: number | null = null;
+  if (a > 1e-12) {
+    const b = 2 * (ox * d.x + oz * d.z);
+    const cc = ox * ox + oz * oz - r * r;
+    const disc = b * b - 4 * a * cc;
+    if (disc >= 0) {
+      const t = (-b - Math.sqrt(disc)) / (2 * a);
+      const y = o.y + t * d.y - c.y;
+      if (t >= 0 && Math.abs(y) <= half) best = t;
+    }
+  }
+  // caps
+  if (Math.abs(d.y) > 1e-12) {
+    for (const s of [-1, 1]) {
+      const t = (c.y + s * half - o.y) / d.y;
+      if (t < 0) continue;
+      const x = o.x + t * d.x - c.x;
+      const z = o.z + t * d.z - c.z;
+      if (x * x + z * z <= r * r && (best === null || t < best)) best = t;
+    }
+  }
+  return best;
+}
+
+// --------------------------------------------------------------- bots
+
+interface Bot {
+  live: LiveTarget;
+  slot: number;
+  profile: SceProfile;
+  pos: Vec3; // body center
+  vel: Vec3;
+  hp: number;
+  ground: boolean;
+  dodge: SceDodge | null;
+  dodgeUntil: number;
+  lr: number;
+  lrPrev: number;
+  lrUntil: number;
+  fb: number;
+  fbUntil: number;
+  reactAt: number;
+  reactReady: number;
+  dieAt: number; // self destruct (ms), Infinity if none
+  lastPath: number;
+  dmgTaken: number;
+  lastHit: number; // ms
+  moves: MoveState[];
+  active: { until: number; vel: Vec3; move: SceMove } | null;
+  boosted: boolean; // a dash: MaxSpeed doesn't clamp until it slows down
+  ghost: Set<Brush>; // brushes it spawned inside (skeet under the floor): ignored until it leaves them
+}
+
+interface SlotState {
+  next: number; // next profile index (rotation)
+  deaths: number;
+  respawnAt: number | null;
+  done: boolean;
+}
+
+const PATH_EVERY_MS = 8;
+const BASE_GRAVITY = 980; // Unreal: cm/s² (Character Gravity is a multiplier)
+
+function pickWeighted<T extends { weight: number }>(xs: T[]): T | null {
+  if (!xs.length) return null;
+  const total = xs.reduce((a, x) => a + Math.max(0, x.weight), 0);
+  let r = Math.random() * (total || 1);
+  for (const x of xs) {
+    r -= Math.max(0, x.weight);
+    if (r <= 0) return x;
+  }
+  return xs[xs.length - 1];
+}
+
+function rgb(c: number): string {
+  return `#${c.toString(16).padStart(6, "0")}`;
+}
+
+/** Eye height above the spawn point: capsule center + eye + CameraOffset (as in sce.py). */
+export function eyeHeight(pc: SceChar | null): number {
+  const h = pc?.height ?? 230;
+  return h / 2 + Math.min(64, h * 0.4) + (pc?.camera?.[2] ?? 0);
+}
+
+// --------------------------------------------------------------- scenario
+
+/** A coach variant on the real map: bots scaled, faster or slower, more or fewer at once. */
+function tweaked(m: SceMap, tw: { radius: number; speed: number; targets: number | null } | undefined): SceMap {
+  if (!tw) return m;
+  const profiles: Record<string, SceProfile> = {};
+  for (const [k, p] of Object.entries(m.profiles)) {
+    const c = p.char;
+    profiles[k] = {
+      ...p,
+      char: {
+        ...c,
+        radius: c.radius * tw.radius,
+        height: c.height * tw.radius,
+        headRadius: c.headRadius * tw.radius,
+        speed: c.speed * tw.speed,
+        accel: c.accel * tw.speed,
+      },
+    };
+  }
+  let slots = m.slots;
+  if (tw.targets && tw.targets !== slots.length && slots.length) {
+    slots = Array.from({ length: tw.targets }, (_, i) => m.slots[i % m.slots.length]);
+  }
+  return { ...m, profiles, slots };
+}
+
+export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
+  const m = tweaked(original, spec.origin?.tweak);
+  const ps = m.map.playerSpawns[Math.floor(Math.random() * m.map.playerSpawns.length)] ?? [0, 0, 0, 0];
+  const eye: Vec3 = { x: ps[0], y: ps[1] + eyeHeight(m.player.char), z: ps[2] };
+  const yaw0 = ps[3] ?? 0;
+  const tf = frame(eye, yaw0);
+  const brushes = buildBrushes(m, tf);
+  const solid = brushes.filter((b) => b.collide); // clip brushes block bots too
+  const shotBlockers = brushes.filter((b) => b.shots);
+  const spawns = m.map.botSpawns.map((p) => ({ p: tf(p), yaw: (p[3] ?? 0) - yaw0 }));
+  const ts = m.timescale || 1;
+  const w = m.player.weapon;
+  const sc = m.score;
+  const durationMs = spec.durationMs;
+
+  const all: TargetRecord[] = [];
+  const path: [number, number, number, number][] = [];
+  let bots: Bot[] = [];
+  const slots: SlotState[] = m.slots.map(() => ({ next: 0, deaths: 0, respawnAt: null, done: false }));
+  let nextId = 1;
+  let last = 0;
+  let shots = 0;
+  let hits = 0;
+  let kills = 0;
+  let damage = 0;
+  let nextShot = 0;
+  let holdingNow = false;
+  let ended = false;
+  let elapsed = 0;
+
+  // ----- records in the analysis' format: the bot's direction on the wall z = 20
+
+  function wallRec(p: Vec3, r: number): { x: number; y: number; z: number; r: number } {
+    const yaw = Math.max(-85, Math.min(85, Math.atan2(p.x, p.z) * R2D));
+    const pitch = Math.max(-85, Math.min(85, Math.atan2(p.y, Math.hypot(p.x, p.z)) * R2D));
+    const wp = wallPoint(yaw, pitch);
+    const ang = Math.asin(Math.min(1, r / Math.max(len(p), r + 1e-6))) * R2D;
+    return { ...wp, r: radiusForAngle(wp, ang) };
+  }
+
+  // head-only bots (a sliver of a body under a head): what counts is the head
+  const headOnly = (c: SceChar) => c.head && c.headRadius > c.radius * 1.5;
+
+  function visualRadius(b: Bot): number {
+    const c = b.profile.char;
+    if (headOnly(c)) return c.headRadius;
+    return c.shape === "Spheroid" ? Math.max(c.radius, c.height / 2) : c.radius;
+  }
+
+  /** The point the records follow: the body center, or the head on head-only bots. */
+  function aimPoint(b: Bot): Vec3 {
+    return headOnly(b.profile.char) ? headCenter(b) : b.pos;
+  }
+
+  function record(b: Bot, t: number, force: boolean) {
+    if (!force && t - b.lastPath < PATH_EVERY_MS) return;
+    b.lastPath = t;
+    const wr = wallRec(aimPoint(b), visualRadius(b));
+    b.live.pos.x = wr.x;
+    b.live.pos.y = wr.y;
+    b.live.pos.z = wr.z;
+    b.live.rec.r = wr.r;
+    if (b.profile.char.speed > 0 || b.profile.char.gravity > 0) {
+      path.push([Math.round(t * 1000) / 1000, b.live.rec.id, wr.x, wr.y]);
+    }
+  }
+
+  // ----- spawning
+
+  function overlaps(c: Vec3, ch: SceChar): boolean {
+    const r = ch.radius;
+    const h = ch.height / 2;
+    for (const o of bots) {
+      const oc = o.profile.char;
+      if (Math.abs(o.pos.y - c.y) < h + oc.height / 2 && Math.hypot(o.pos.x - c.x, o.pos.z - c.z) < r + oc.radius) return true;
+    }
+    return false;
+  }
+
+  function spawn(slotIdx: number, t: number) {
+    const slot = m.slots[slotIdx];
+    const st = slots[slotIdx];
+    const names = slot.profiles;
+    const name = slot.random ? names[Math.floor(Math.random() * names.length)] : names[st.next % names.length];
+    st.next++;
+    const profile = m.profiles[name];
+    if (!profile) return;
+    const ch = profile.char;
+    let pos: Vec3 | null = null;
+    for (let i = 0; i < 60; i++) {
+      const s = spawns[Math.floor(Math.random() * spawns.length)];
+      const c = { x: s.p.x, y: s.p.y + ch.height / 2 + ch.spawnOffset, z: s.p.z };
+      if (!overlaps(c, ch) || i === 59) {
+        pos = c;
+        break;
+      }
+    }
+    if (!pos) return;
+    const rec: TargetRecord = { id: nextId++, spawn_ms: t, end_ms: null, killed: false, x: 0, y: 0, z: 0, r: 0 };
+    all.push(rec);
+    const b: Bot = {
+      live: { rec, pos: { x: 0, y: 0, z: 0 }, hp: 1 },
+      slot: slotIdx,
+      profile,
+      pos,
+      vel: { x: 0, y: 0, z: 0 },
+      hp: ch.health,
+      ground: false,
+      dodge: null,
+      dodgeUntil: t,
+      lr: 0,
+      lrPrev: Math.random() < 0.5 ? -1 : 1,
+      lrUntil: t,
+      fb: 0,
+      fbUntil: t,
+      reactAt: Infinity,
+      reactReady: t,
+      dieAt: ch.life ? t + (ch.life * 1000) / ts : Infinity,
+      lastPath: -Infinity,
+      dmgTaken: 0,
+      lastHit: -Infinity,
+      moves: (ch.moves ?? []).map((mv) => ({
+        charges: Math.min(mv.charges, mv.onSpawn),
+        rechargeAt: t + (mv.recharge * 1000) / ts,
+        nextUse: t,
+        pending: Infinity,
+      })),
+      active: null,
+      boosted: false,
+      ghost: new Set(),
+    };
+    for (const br of solid) if (overlap(pos, ch, br)) b.ghost.add(br);
+    bots.push(b);
+    record(b, t, true);
+    rec.x = b.live.pos.x; // the spawn position, on the wall
+    rec.y = b.live.pos.y;
+    rec.z = b.live.pos.z;
+  }
+
+  function remove(b: Bot, t: number, killed: boolean) {
+    b.live.rec.end_ms = t;
+    b.live.rec.killed = killed;
+    record(b, t, true);
+    bots = bots.filter((o) => o !== b);
+    const st = slots[b.slot];
+    st.deaths++;
+    const lives = m.slots[b.slot].lives;
+    if (lives > 0 && st.deaths >= lives) {
+      st.done = true;
+      return;
+    }
+    const [lo, hi] = b.profile.char.respawn;
+    const delay = (rand(Math.max(0, lo), Math.max(lo, hi)) * 1000) / ts;
+    st.respawnAt = t + delay;
+  }
+
+  // ----- movement
+
+  function overlap(c: Vec3, ch: SceChar, b: Brush): boolean {
+    const r = ch.radius;
+    const h = ch.height / 2;
+    return !(
+      c.x + r <= b.min.x || c.x - r >= b.max.x ||
+      c.y + h <= b.min.y || c.y - h >= b.max.y ||
+      c.z + r <= b.min.z || c.z - r >= b.max.z
+    );
+  }
+
+  function blocked(c: Vec3, ch: SceChar, ghost?: Set<Brush>): Brush | null {
+    for (const b of solid) {
+      if (ghost?.has(b)) continue;
+      if (overlap(c, ch, b)) return b;
+    }
+    return null;
+  }
+
+  function newLR(b: Bot, t: number, d: SceDodge) {
+    if (b.lr !== 0 && (d.pause[1] > 0 || d.pause[0] > 0)) {
+      // pause between strafes
+      b.lrPrev = b.lr;
+      b.lr = 0;
+      b.lrUntil = t + (rand(d.pause[0], Math.max(d.pause[0], d.pause[1])) * 1000) / ts;
+      return;
+    }
+    const prev = b.lr !== 0 ? b.lr : b.lrPrev;
+    const dir = d.lr ? -prev : Math.random() < 0.5 ? -1 : 1;
+    b.lrPrev = prev;
+    b.lr = dir;
+    const mult = dir < 0 ? d.leftMult : d.rightMult;
+    b.lrUntil = t + (rand(d.lrTime[0], Math.max(d.lrTime[0], d.lrTime[1])) * mult * 1000) / ts;
+    const ch = b.profile.char;
+    if (b.ground && d.jumpFreq > 0 && ch.jump > 0 && Math.random() < d.jumpFreq) {
+      b.vel.y = ch.jump;
+      b.ground = false;
+    }
+  }
+
+  /** Movement abilities: recharge, decide, launch. Returns true if the bot died from it. */
+  function abilities(b: Bot, t: number): boolean {
+    const ch = b.profile.char;
+    const list = ch.moves ?? [];
+    if (b.active && t >= b.active.until) {
+      const f = b.active.move.endFactor;
+      b.vel = { x: b.vel.x * f, y: b.vel.y * f, z: b.vel.z * f };
+      b.active = null;
+    }
+    const dist = Math.hypot(b.pos.x, b.pos.y, b.pos.z);
+    for (let i = 0; i < list.length; i++) {
+      const mv = list[i];
+      const st = b.moves[i];
+      while (st.charges < mv.charges && t >= st.rechargeAt) {
+        st.charges++;
+        st.rechargeAt += Math.max(1, (mv.recharge * 1000) / ts);
+      }
+      if (st.charges < 1 || t < st.nextUse || b.active) continue;
+      const allowed = (b.ground && mv.ground) || (!b.ground && mv.air) || t >= st.pending;
+      if (!allowed || dist < mv.minDist || dist > mv.maxDist) continue;
+      st.pending = Infinity;
+      if (st.charges >= mv.charges) st.rechargeAt = t + (mv.recharge * 1000) / ts;
+      st.charges--;
+      st.nextUse = t + (mv.reuse * 1000) / ts;
+      // direction: toward the player (at the origin), or along the strafe keys
+      let dir: Vec3;
+      if (mv.keys) {
+        const h = Math.hypot(b.pos.x, b.pos.z) || 1;
+        const tx = -b.pos.x / h;
+        const tz = -b.pos.z / h;
+        const lr = b.lr !== 0 ? b.lr : Math.random() < 0.5 ? -1 : 1;
+        dir = { x: tz * lr + tx * b.fb, y: 0, z: -tx * lr + tz * b.fb };
+      } else {
+        dir = { x: -b.pos.x, y: mv.vertical ? -b.pos.y : 0, z: -b.pos.z };
+      }
+      const l = len(dir) || 1;
+      const vel = { x: (dir.x / l) * mv.main, y: (dir.y / l) * mv.main + mv.up, z: (dir.z / l) * mv.main };
+      b.vel = { ...vel };
+      b.boosted = true;
+      b.ground = b.ground && vel.y <= 0;
+      if (mv.duration > 0) b.active = { until: t + (mv.duration * 1000) / ts, vel, move: mv };
+      if (mv.hp) {
+        b.hp = Math.min(ch.health, b.hp + mv.hp);
+        if (b.hp <= 1e-6) return true;
+      }
+    }
+    return false;
+  }
+
+  function stepBot(b: Bot, t: number, dt: number) {
+    const ch = b.profile.char;
+    const prof = b.profile;
+    if (prof.dodges.length && t >= b.dodgeUntil) {
+      b.dodge = pickWeighted(prof.dodges);
+      const [lo, hi] = prof.dodgeChange;
+      b.dodgeUntil = t + (rand(lo, Math.max(lo, hi)) * 1000) / ts;
+    }
+    const d = b.dodge;
+    const moves = ch.speed > 0 && d;
+    if (moves && d) {
+      if (t >= b.reactAt) {
+        b.reactAt = Infinity;
+        b.lrUntil = t; // a hit flips the strafe
+      }
+      if (t >= b.lrUntil) newLR(b, t, d);
+      const dist = Math.hypot(b.pos.x, b.pos.z);
+      if (dist > d.maxDist) b.fb = 1;
+      else if (dist < d.minDist) b.fb = -1;
+      else if (d.fb) {
+        if (t >= b.fbUntil) {
+          b.fb = b.fb === 0 ? (Math.random() < 0.5 ? -1 : 1) : -b.fb;
+          b.fbUntil = t + (rand(d.fbTime[0], Math.max(d.fbTime[0], d.fbTime[1])) * 1000) / ts;
+        }
+      } else b.fb = 0;
+    }
+    // wish direction: strafe = perpendicular to the line to the player (who is at the origin)
+    let wx = 0;
+    let wz = 0;
+    if (moves) {
+      const dist = Math.hypot(b.pos.x, b.pos.z) || 1;
+      const tx = -b.pos.x / dist; // toward the player
+      const tz = -b.pos.z / dist;
+      const rx = tz; // right of the bot as it faces the player
+      const rz = -tx;
+      wx = rx * b.lr * ch.strafeMult + tx * b.fb * (b.fb < 0 ? ch.backMult : 1);
+      wz = rz * b.lr * ch.strafeMult + tz * b.fb * (b.fb < 0 ? ch.backMult : 1);
+      const l = Math.hypot(wx, wz);
+      if (l > 1e-9) {
+        const sp = ch.speed * Math.min(1, l);
+        wx = (wx / l) * sp;
+        wz = (wz / l) * sp;
+      }
+    }
+    // acceleration toward the wish velocity (air: AirControl of it); braking without input
+    const accel = b.ground || ch.gravity <= 0 ? ch.accel : ch.accel * ch.airControl;
+    const want = Math.hypot(wx, wz) > 0;
+    const act = b.active;
+    if (act) {
+      // during the ability the velocity is the ability's
+      b.vel.x = act.vel.x;
+      b.vel.z = act.vel.z;
+      if (act.move.noGravity) b.vel.y = act.vel.y;
+    } else if (b.boosted && !b.ground && ch.gravity > 0) {
+      // launched: ballistic until it lands
+    } else if (want && accel > 0) {
+      const ax = wx - b.vel.x;
+      const az = wz - b.vel.z;
+      const l = Math.hypot(ax, az);
+      const k = Math.min(1, (accel * dt) / (l || 1));
+      b.vel.x += ax * k;
+      b.vel.z += az * k;
+    } else if (want) {
+      b.vel.x = wx;
+      b.vel.z = wz;
+    } else if (b.ground || ch.gravity <= 0) {
+      const sp = Math.hypot(b.vel.x, b.vel.z);
+      if (sp > 0) {
+        const dec = Math.max(ch.braking, ch.friction * sp) * dt;
+        const k = Math.max(0, sp - dec) / sp;
+        b.vel.x *= k;
+        b.vel.z *= k;
+      }
+    }
+    const top = ch.speed * Math.max(1, ch.strafeMult);
+    const hs = Math.hypot(b.vel.x, b.vel.z);
+    if (b.boosted && !act && (b.ground || ch.gravity <= 0) && hs > top) {
+      // a dash on the ground: friction brings it back to the normal speed
+      const k = Math.max(0, hs - Math.max(ch.braking, ch.friction * hs) * dt) / (hs || 1);
+      b.vel.x *= k;
+      b.vel.z *= k;
+    }
+    if (b.boosted && !act && (b.ground || ch.gravity <= 0) && Math.hypot(b.vel.x, b.vel.z) <= top + 1e-6) b.boosted = false;
+    if (!b.boosted && top > 0 && hs > top) {
+      b.vel.x *= top / hs;
+      b.vel.z *= top / hs;
+    }
+    if (ch.gravity > 0 && !(act && act.move.noGravity)) b.vel.y -= BASE_GRAVITY * ch.gravity * dt;
+    // move axis by axis; a wall stops that axis (and flips the strafe)
+    for (const a of ["x", "z", "y"] as const) {
+      const v = b.vel[a];
+      if (v === 0) continue;
+      const old = b.pos[a];
+      b.pos[a] += v * dt;
+      const hit = blocked(b.pos, ch, b.ghost);
+      if (hit) {
+        b.pos[a] = old;
+        b.vel[a] = 0;
+        if (a === "y") {
+          if (v < 0) b.ground = true;
+        } else if (moves && b.dodge) {
+          b.lrUntil = t; // blocked: change direction
+        }
+      } else if (a === "y") {
+        b.ground = false;
+      }
+    }
+    if (ch.gravity > 0 && !b.ground && b.vel.y === 0) {
+      // standing on something?
+      const probe = { ...b.pos, y: b.pos.y - 1 };
+      b.ground = !!blocked(probe, ch, b.ghost);
+    }
+    // regeneration only once the hits stop ("Regenerating Pokeball": keep the beam on until it pops)
+    const quiet = Math.max(ch.regenDelay ?? 0, 0.1) * 1000;
+    if (b.ghost.size) for (const br of [...b.ghost]) if (!overlap(b.pos, ch, br)) b.ghost.delete(br);
+    if (ch.regen > 0 && b.hp < ch.health && t - b.lastHit >= quiet) b.hp = Math.min(ch.health, b.hp + ch.regen * dt);
+    b.live.hp = ch.health > 0 ? Math.max(0, b.hp / ch.health) : 1;
+  }
+
+  // ----- shooting
+
+  function headCenter(b: Bot): Vec3 {
+    const ch = b.profile.char;
+    return { x: b.pos.x, y: b.pos.y + ch.height / 2 + ch.headOffset, z: b.pos.z };
+  }
+
+  /** The bot under the ray (and whether the head was hit), unless a brush is in front. */
+  function trace(cam: Camera): { bot: Bot; head: boolean; t: number } | null {
+    const o = { x: 0, y: 0, z: 0 };
+    const d = forward(cam);
+    let best: { bot: Bot; head: boolean; t: number } | null = null;
+    for (const b of bots) {
+      const ch = b.profile.char;
+      let t: number | null;
+      if (ch.shape === "Spheroid") t = rayEllipsoid(o, d, b.pos, ch.radius, ch.height / 2);
+      else if (ch.shape === "Cuboid") {
+        const e = { x: ch.radius, y: ch.height / 2, z: ch.radius };
+        t = rayBox(o, d, sub(b.pos, e), { x: b.pos.x + e.x, y: b.pos.y + e.y, z: b.pos.z + e.z });
+      } else t = rayCylinder(o, d, b.pos, ch.radius, ch.height / 2);
+      let head = false;
+      if (ch.head && ch.headRadius > 0.5) {
+        const hc = headCenter(b);
+        const th = rayEllipsoid(o, d, hc, ch.headRadius, ch.headRadius);
+        if (th !== null && (t === null || th < t)) {
+          t = th;
+          head = true;
+        }
+      }
+      if (t !== null && t <= w.range && (!best || t < best.t)) best = { bot: b, head, t };
+    }
+    if (!best) return null;
+    for (const br of shotBlockers) {
+      const tb = rayBrush(o, d, br);
+      if (tb !== null && tb < best.t) return null;
+    }
+    return best;
+  }
+
+  function shoot(t: number, cam: Camera): number {
+    shots++;
+    const hit = trace(cam);
+    if (!hit) return -1;
+    hits++;
+    const b = hit.bot;
+    const ch = b.profile.char;
+    const dmg = w.damage * w.shots * (hit.head && w.headshot ? w.headMult : 1);
+    const invincible = m.invincibleBots || ch.invincible;
+    const dealt = invincible ? dmg : Math.min(dmg, Math.max(0, b.hp));
+    damage += dealt;
+    b.dmgTaken += dmg;
+    b.lastHit = t;
+    (ch.moves ?? []).forEach((mv, i) => {
+      if (mv.react && Math.random() >= mv.reactIgnore && b.moves[i].pending === Infinity) b.moves[i].pending = t + rand(125, 250) / ts;
+    });
+    const d = b.dodge;
+    if (d && d.react && t >= b.reactReady && b.dmgTaken >= d.reactThreshold && Math.random() >= d.reactIgnore) {
+      b.reactAt = t + (rand(d.reactDelay[0], Math.max(d.reactDelay[0], d.reactDelay[1])) * 1000) / ts;
+      b.reactReady = t + (d.reactCooldown * 1000) / ts;
+      b.dmgTaken = 0;
+    }
+    if (!invincible) {
+      b.hp -= dmg;
+      if (b.hp <= 1e-6) {
+        kills++;
+        remove(b, t, true);
+      }
+    }
+    b.live.hp = ch.health > 0 ? Math.max(0, b.hp / ch.health) : 1;
+    return b.live.rec.id;
+  }
+
+  const fireGap = (w.between * 1000) / ts;
+
+  function score(): number {
+    let s = kills * sc.perKill + damage * sc.perDamage + (elapsed / 1000) * ts * sc.perTime;
+    if (sc.multAccuracy) s *= shots ? hits / shots : 0;
+    return s;
+  }
+
+  // ----- drawing
+
+  function draw(ctx: CanvasRenderingContext2D, a: Appearance, cam: Camera, W: number, H: number, fov: number, dpr: number, live: boolean) {
+    ctx.fillStyle = a.bgColor;
+    ctx.fillRect(0, 0, W, H);
+    type Item = { depth: number; draw: () => void };
+    const items: Item[] = [];
+    const light = { x: 0.3, y: 0.8, z: -0.5 };
+    const ll = len(light);
+    for (const br of brushes) {
+      for (const f of br.faces) {
+        if (dot(f.n, f.c) >= 0) continue; // facing away (the eye is at the origin)
+        const depth = len(f.c);
+        items.push({
+          depth,
+          draw: () => {
+            const pts = projectPoly(f.pts, cam, W, H, fov);
+            if (pts.length < 3) return;
+            const base =
+              f.color >= 0
+                ? rgb(f.color)
+                : f.n.y > 0.7
+                  ? a.floorColor ?? shade(a.bgColor2, 0.22)
+                  : f.n.y < -0.7
+                    ? a.ceilColor ?? shade(a.bgColor, 1.15)
+                    : a.sideColor ?? a.bgColor;
+            const k = 0.72 + 0.28 * Math.abs(dot(f.n, light) / ll);
+            ctx.fillStyle = shade(base, k);
+            ctx.beginPath();
+            pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            ctx.closePath();
+            ctx.fill();
+            if (f.grid.length && a.background !== "liso") {
+              ctx.strokeStyle = withAlpha(a.bgColor2, 0.12);
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              for (const [p, q] of f.grid) {
+                const s = projectSeg(p, q, cam, W, H, fov);
+                if (s) {
+                  ctx.moveTo(s[0], s[1]);
+                  ctx.lineTo(s[2], s[3]);
+                }
+              }
+              ctx.stroke();
+            }
+            ctx.strokeStyle = withAlpha(a.bgColor2, 0.35);
+            ctx.lineWidth = 1.5 * dpr;
+            ctx.beginPath();
+            pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            ctx.closePath();
+            ctx.stroke();
+          },
+        });
+      }
+    }
+    if (live) {
+      const under = trace(cam)?.bot ?? null;
+      for (const b of bots) {
+        items.push({ depth: len(b.pos) - visualRadius(b), draw: () => drawBot(ctx, a, b, cam, W, H, fov, dpr, b === under) });
+      }
+    }
+    items.sort((p, q) => q.depth - p.depth);
+    for (const it of items) it.draw();
+  }
+
+  function drawBot(ctx: CanvasRenderingContext2D, a: Appearance, b: Bot, cam: Camera, W: number, H: number, fov: number, dpr: number, on: boolean) {
+    const ch = b.profile.char;
+    const pc = project(b.pos, cam, W, H, fov);
+    if (!pc) return;
+    const color = on && spec.interaction !== "click" ? a.onTargetColor : a.targetColor;
+    const scale = pc.focal / pc.depth;
+    const rx = ch.radius * scale;
+    if (ch.shape === "Spheroid") {
+      const ry = (ch.height / 2) * scale;
+      const g = ctx.createRadialGradient(pc.sx - rx * 0.35, pc.sy - ry * 0.35, Math.min(rx, ry) * 0.1, pc.sx, pc.sy, Math.max(rx, ry));
+      g.addColorStop(0, lighten(color, a.targetStyle === "plano" ? 0 : 0.45));
+      g.addColorStop(1, color);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(pc.sx, pc.sy, Math.max(rx, 0.75), Math.max(ry, 0.75), 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const top = project({ ...b.pos, y: b.pos.y + ch.height / 2 }, cam, W, H, fov);
+      const bot = project({ ...b.pos, y: b.pos.y - ch.height / 2 }, cam, W, H, fov);
+      if (top && bot) {
+        const ax = top.sx - bot.sx;
+        const ay = top.sy - bot.sy;
+        const l = Math.hypot(ax, ay) || 1;
+        const px = (-ay / l) * Math.max(rx, 0.75);
+        const py = (ax / l) * Math.max(rx, 0.75);
+        const g = ctx.createLinearGradient(pc.sx - px, pc.sy - py, pc.sx + px, pc.sy + py);
+        g.addColorStop(0, lighten(color, 0.3));
+        g.addColorStop(1, color);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(bot.sx - px, bot.sy - py);
+        ctx.lineTo(top.sx - px, top.sy - py);
+        ctx.lineTo(top.sx + px, top.sy + py);
+        ctx.lineTo(bot.sx + px, bot.sy + py);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    if (ch.head && ch.headRadius > 0.5) {
+      const hc = project(headCenter(b), cam, W, H, fov);
+      if (hc) {
+        const hr = (ch.headRadius * hc.focal) / hc.depth;
+        ctx.fillStyle = lighten(color, 0.55);
+        ctx.beginPath();
+        ctx.arc(hc.sx, hc.sy, Math.max(hr, 0.75), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const hp = b.live.hp ?? 1;
+    if (a.showHp && hp < 1 && !m.invincibleBots && !ch.invincible) {
+      const wbar = Math.max(24 * dpr, rx * 2);
+      const y = pc.sy - Math.max(rx, (ch.height / 2) * scale) - 8 * dpr;
+      ctx.fillStyle = withAlpha("#000000", 0.5);
+      ctx.fillRect(pc.sx - wbar / 2, y, wbar, 4 * dpr);
+      ctx.fillStyle = withAlpha("#ffffff", 0.9);
+      ctx.fillRect(pc.sx - wbar / 2, y, wbar * hp, 4 * dpr);
+    }
+  }
+
+  return {
+    id: spec.id,
+    title: spec.name,
+    durationMs,
+    interaction: spec.interaction,
+    spec,
+    targets: () => bots.map((b) => b.live),
+    start(t) {
+      last = t;
+      m.slots.forEach((_, i) => spawn(i, t));
+    },
+    update(t, cam, holding): FrameEvents {
+      const dtMs = t - last;
+      if (dtMs <= 0) return { kills: [], onTarget: false };
+      last = t;
+      elapsed = t;
+      const done: number[] = [];
+      // automatic weapon: shoots while the button is held, at its rate
+      if (w.auto && holding) {
+        if (!holdingNow) nextShot = Math.max(nextShot, t);
+        while (nextShot <= t) {
+          const before = kills;
+          const id = shoot(nextShot, cam);
+          if (kills > before && id >= 0) done.push(id);
+          nextShot += fireGap;
+        }
+      }
+      holdingNow = holding;
+      const dt = (dtMs / 1000) * ts;
+      for (const b of [...bots]) {
+        if (t >= b.dieAt) {
+          remove(b, t, false); // self destruct: gone without a kill
+          continue;
+        }
+        if (abilities(b, t)) {
+          remove(b, t, false); // its own ability used up its health
+          continue;
+        }
+        stepBot(b, t, dt);
+        record(b, t, false);
+      }
+      slots.forEach((st, i) => {
+        if (st.respawnAt !== null && t >= st.respawnAt && !st.done) {
+          st.respawnAt = null;
+          spawn(i, t);
+        }
+      });
+      if (slots.length && slots.every((s) => s.done) && !bots.length) ended = true;
+      return { kills: done, onTarget: trace(cam) !== null };
+    },
+    fire(t, cam) {
+      if (w.auto) {
+        // the press starts the automatic fire (update keeps it going)
+        if (nextShot <= t) {
+          nextShot = t;
+          const id = shoot(t, cam);
+          nextShot = t + fireGap;
+          holdingNow = true;
+          return id;
+        }
+        return -1;
+      }
+      if (t < nextShot) return -1; // the weapon is not ready (fire rate)
+      nextShot = t + fireGap;
+      return shoot(t, cam);
+    },
+    hud() {
+      const acc = shots ? Math.round((hits / shots) * 100) : 0;
+      const parts = [`${acc}% accuracy`];
+      if (sc.perKill || kills) parts.push(`${kills} kills`);
+      if (sc.perDamage) parts.push(`${Math.round(damage)} dmg`);
+      return { score: score().toFixed(score() >= 100 ? 0 : 1), detail: parts.join(" · ") };
+    },
+    finish(t) {
+      for (const b of bots) {
+        if (b.live.rec.end_ms === null) b.live.rec.end_ms = t;
+        record(b, t, true);
+      }
+    },
+    records: () => all,
+    path: () => path,
+    trace: () => [],
+    draw,
+    over: () => ended,
+    // for scripts/sce-debug.ts: what a ray at `cam` meets, walls ignored, and the wall in front
+    inspect(cam: Camera) {
+      const o = { x: 0, y: 0, z: 0 };
+      const d = forward(cam);
+      const saved = shotBlockers.splice(0);
+      const raw = trace(cam);
+      shotBlockers.push(...saved);
+      const walls = shotBlockers.map((b) => rayBrush(o, d, b)).filter((t): t is number => t !== null);
+      return {
+        bots: bots.map((b) => ({ id: b.live.rec.id, hp: b.hp, pos: b.pos, char: b.profile.char.name, shape: b.profile.char.shape, r: b.profile.char.radius, h: b.profile.char.height })),
+        rawHit: raw ? { t: raw.t, head: raw.head } : null,
+        wall: walls.length ? Math.min(...walls) : null,
+        slots: slots.map((s) => ({ ...s })),
+      };
+    },
+  } as Scenario;
+}
+
+function shade(c: string, k: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
+  if (!m) return c;
+  const n = parseInt(m[1], 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}

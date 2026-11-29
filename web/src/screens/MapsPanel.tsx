@@ -1,6 +1,7 @@
 // The Maps tab: the KovaaK's maps from the player's playlists, with search and filters,
-// each one playable in the Lakaim engine (an approximation from its classification, with
-// the rules shown) plus the link that opens the real map in KovaaK's.
+// each one playable on the site: the real map when its .sce (Steam Workshop) is on the
+// server (trainer/sce.ts), otherwise an approximation from its classification, with the
+// rules shown, plus the link that opens the map in KovaaK's.
 
 import { useEffect, useMemo, useState } from "react";
 import { fetchKvkLibrary, fetchKvkVariants, type KvkLibrary } from "../api";
@@ -98,13 +99,14 @@ export default function MapsPanel({ valid, onPlay }: { valid: boolean; onPlay(sp
 
   const coachVariants = variants.filter((v) => byId.has(v.map_id));
 
+  const real = maps.filter((m) => m.sce).length;
   return (
     <>
       <p className="muted small">
-        The {maps.length} maps from the {playlists.length} KovaaK's playlists the owner subscribes to. Map files aren't
-        public, so Lakaim rebuilds each one in its own engine from the map's classification (category, target size and
-        movement, difficulty). It's an approximation, and the conversion rules are under "How it was converted". For the
-        exact map, open it in KovaaK's.
+        The {maps.length} maps from the {playlists.length} KovaaK's playlists the owner subscribes to.{" "}
+        {real} of them run from their own KovaaK's file (the Workshop .sce): the same room, spawns, bots, weapon and
+        scoring. You don't walk (Lakaim has no WASD), and the score isn't comparable to KovaaK's. The other {maps.length - real}{" "}
+        are rebuilt from the map's classification, as an approximation; the details are under each card.
       </p>
 
       {coachVariants.length > 0 && (
@@ -185,6 +187,8 @@ export default function MapsPanel({ valid, onPlay }: { valid: boolean; onPlay(sp
   );
 }
 
+const realLabel = "The real map, from its KovaaK's file";
+
 function MapCard({
   map: m,
   variant,
@@ -221,7 +225,9 @@ function MapCard({
         {m.playlists.length} playlist{m.playlists.length > 1 ? "s" : ""} · {plays(m.plays)}
       </em>
       <details className="map-rules">
-        <summary className="muted small">How it was converted ({CONF_LABEL[m.confidence] ?? m.confidence})</summary>
+        <summary className="muted small">
+          {m.sce ? realLabel : `How it was converted (${CONF_LABEL[m.confidence] ?? m.confidence})`}
+        </summary>
         <ul className="small muted">
           {spec.origin?.rules.map((r) => <li key={r}>{r}</li>)}
           <li>playlists: {m.playlists.join("; ")}</li>

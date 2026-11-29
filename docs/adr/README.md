@@ -21,5 +21,6 @@ which Lakaim evolved from.
 | [0011](0011-kovaaks-maps-playable-by-approximation.md) | KovaaK's maps run on the site by approximation, and the coach creates variations as recipes | accepted |
 | [0012](0012-moving-cache-and-lean-outputs-in-coach.md) | Moving cache in the coach loop, chat history in a stable window and lean tool outputs | accepted; not published |
 | [0013](0013-demo-account-without-credentials.md) | A visitor without a code enters a shared, empty demo account | accepted; not published |
+| [0014](0014-kovaaks-maps-from-their-sce.md) | KovaaK's maps run from their own file (.sce, Steam Workshop), not from a classification | accepted; not published |
 
 The project's current state and timeline are in [../current-state.md](../current-state.md).

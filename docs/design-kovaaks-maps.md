@@ -82,6 +82,23 @@ test", "vib 3 1of1") come out with low confidence.
 - **Prompt rule:** besides the Lakaim scenario, recommend **one** KovaaK's map
   for the same weakness, by its exact name, and never make up a name.
 
+## The real maps (.sce), since 2026-11-29
+
+731 of the 749 maps have a Steam Workshop id, and their `.sce` files run as the
+real map in a 3D engine (`web/src/trainer/sce.ts`): same room, spawns, bots,
+weapon and scoring. See [ADR 0014](adr/0014-kovaaks-maps-from-their-sce.md).
+
+```powershell
+cd backend
+python -I kvk_maps/sce.py ids "<KovaaK's>\FPSAimTrainer\cache\SteamScenarioCache_Public.bin"
+steamcmd +login <user> +runscript <repo>/backend/kvk_maps/fonte/steamcmd_download.txt
+python -I kvk_maps/sce.py build "<steamcmd>\steamapps\workshop\content\824270"
+cd ..\web
+npm run bot -- --sce ../backend/lakaim/coach/kovaaks_maps.json ../backend/lakaim/coach/kovaaks_sce ../sprite/.build/bot-sce 30
+```
+
+The table below is the fallback for the maps without a `.sce`.
+
 ## How the player plays them (Maps tab)
 
 - `GET /api/kovaaks/maps` serves the maps, and `web/src/trainer/kvkMaps.ts` converts each one into a `ScenarioSpec`:
