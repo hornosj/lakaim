@@ -66,6 +66,12 @@ export interface SceChar {
   spawnOffset: number;
   camera: [number, number, number];
   invincible: boolean;
+  spawnOffMin?: [number, number, number]; // Unreal axes, local to the spawn: X forward, Y right, Z up
+  spawnOffMax?: [number, number, number];
+  blockRadius?: number; // no other bot within this radius (inverted: one must be)
+  blockFov?: number; // spawn points inside this cone of the player's view are blocked (inverted: required)
+  blockDist?: number;
+  blockInvert?: boolean;
   bodyColor: [number, number, number];
   headColor: [number, number, number];
   life?: number | null; // self destruct after this many seconds
@@ -164,7 +170,8 @@ export interface SceMap {
     // nc: no collision (bots pass through); tri: faces are triangles of a curved piece
     brushes: { v: number[][]; f: number[][]; s: number; nc?: number; tri?: number }[];
     playerSpawns: number[][]; // [x, y, z, yaw°]
-    botSpawns: number[][];
+    // [x, y, z, yaw°, {box?: [min, max] (a spawn volume), only?: profile names}]
+    botSpawns: (number | { box?: number[][]; only?: string[] })[][];
   };
   notes: string[];
 }
@@ -505,7 +512,16 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   const brushes = buildBrushes(m, tf);
   const solid = brushes.filter((b) => b.collide); // clip brushes block bots too
   const shotBlockers = brushes.filter((b) => b.shots);
-  const spawns = m.map.botSpawns.map((p) => ({ p: tf(p), yaw: (p[3] ?? 0) - yaw0 }));
+  const spawns = m.map.botSpawns.map((raw) => {
+    const p = raw.slice(0, 4) as number[];
+    const extra = (raw[4] ?? {}) as { box?: number[][]; only?: string[] };
+    // a volume's box, as its corners in the eye frame (rotated: keep the transformed corners)
+    const box = extra.box
+      ? [0, 1].flatMap((a) => [0, 1].flatMap((b) => [0, 1].map((c) => tf([extra.box![a][0], extra.box![b][1], extra.box![c][2]]))))
+      : null;
+    return { p: tf(p), yaw: (p[3] ?? 0) - yaw0, box, only: extra.only ?? null };
+  });
+  let viewCam: Camera = { yaw: 0, pitch: 0 }; // the player's view, for the spawn cone rules
   const ts = m.timescale || 1;
   const w = m.player.weapon;
   const sc = m.score;
@@ -575,6 +591,31 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     return false;
   }
 
+  /** The character's spawn rules: radius around the other bots, cone of the player's view. */
+  function spawnAllowed(c: Vec3, ch: SceChar): boolean {
+    const inv = !!ch.blockInvert;
+    const r = ch.blockRadius ?? 0;
+    if (r > 0 && bots.length) {
+      const near = bots.some((o) => len(sub(o.pos, c)) <= r);
+      if (inv ? !near : near) return false;
+    }
+    const fov = ch.blockFov ?? 0;
+    const dist = ch.blockDist ?? 0;
+    if (fov > 0 || dist > 0) {
+      const d = len(c);
+      const within = dist <= 0 || d <= dist;
+      let inCone = true;
+      if (fov > 0) {
+        const f = forward(viewCam);
+        const ang = Math.acos(Math.max(-1, Math.min(1, dot(f, c) / (d || 1)))) * R2D;
+        inCone = ang <= fov / 2;
+      }
+      const blocked = within && inCone;
+      if (inv ? !blocked : blocked) return false;
+    }
+    return true;
+  }
+
   function spawn(slotIdx: number, t: number) {
     const slot = m.slots[slotIdx];
     const st = slots[slotIdx];
@@ -584,15 +625,42 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     const profile = m.profiles[name];
     if (!profile) return;
     const ch = profile.char;
+    // PermittedCharacterProfiles names the CHARACTER profile (KovaaK's ignores case)
+    const who = [name, ch.name].map((x) => x.trim().toLowerCase());
+    const allowed = spawns.filter((s) => !s.only || s.only.some((o) => who.includes(o.trim().toLowerCase())));
+    const pool = allowed.length ? allowed : spawns;
     let pos: Vec3 | null = null;
-    for (let i = 0; i < 60; i++) {
-      const s = spawns[Math.floor(Math.random() * spawns.length)];
-      const c = { x: s.p.x, y: s.p.y + ch.height / 2 + ch.spawnOffset, z: s.p.z };
-      if (!overlaps(c, ch) || i === 59) {
-        pos = c;
-        break;
+    let fallback: Vec3 | null = null;
+    for (let i = 0; i < 120; i++) {
+      const s = pool[Math.floor(Math.random() * pool.length)];
+      let base = s.p;
+      if (s.box) {
+        // uniform point inside the volume (trilinear between its 8 corners)
+        const [u, v, w] = [Math.random(), Math.random(), Math.random()];
+        const k = s.box;
+        const lerp = (a: Vec3, b: Vec3, f: number): Vec3 => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f });
+        base = lerp(lerp(lerp(k[0], k[4], u), lerp(k[2], k[6], u), v), lerp(lerp(k[1], k[5], u), lerp(k[3], k[7], u), v), w);
       }
+      const c = { x: base.x, y: base.y + ch.height / 2 + ch.spawnOffset + 0.5, z: base.z };
+      const lo = ch.spawnOffMin ?? [0, 0, 0];
+      const hi = ch.spawnOffMax ?? [0, 0, 0];
+      const ox = rand(lo[0], hi[0]);
+      const oy = rand(lo[1], hi[1]);
+      const oz = rand(lo[2], hi[2]);
+      if (ox || oy || oz) {
+        const sy = Math.sin(s.yaw * D2R);
+        const cy = Math.cos(s.yaw * D2R);
+        // forward = (sin yaw, 0, cos yaw), right = (cos yaw, 0, -sin yaw), up = y
+        c.x += sy * ox + cy * oy;
+        c.z += cy * ox - sy * oy;
+        c.y += oz;
+      }
+      fallback = c;
+      if (overlaps(c, ch) || !spawnAllowed(c, ch)) continue;
+      pos = c;
+      break;
     }
+    pos = pos ?? fallback;
     if (!pos) return;
     const rec: TargetRecord = { id: nextId++, spawn_ms: t, end_ms: null, killed: false, x: 0, y: 0, z: 0, r: 0 };
     all.push(rec);
@@ -627,7 +695,15 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       boosted: false,
       ghost: new Set(),
     };
-    for (const br of solid) if (overlap(pos, ch, br)) b.ghost.add(br);
+    // Reflex spawns sit at, or a little inside, the floor: the game pushes the body up
+    // onto it. Only a body buried deep (skeet under the floor) ignores the brush until
+    // it leaves it.
+    for (let pass = 0; pass < 4; pass++) {
+      const under = solid.find((br) => overlap(b.pos, ch, br) && br.max.y - (b.pos.y - ch.height / 2) <= Math.max(64, ch.height * 0.5) && b.pos.y > br.min.y);
+      if (!under) break;
+      b.pos.y = under.max.y + ch.height / 2 + 0.5;
+    }
+    for (const br of solid) if (overlap(b.pos, ch, br)) b.ghost.add(br);
     bots.push(b);
     record(b, t, true);
     rec.x = b.live.pos.x; // the spawn position, on the wall
@@ -1095,6 +1171,7 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       m.slots.forEach((_, i) => spawn(i, t));
     },
     update(t, cam, holding): FrameEvents {
+      viewCam = { yaw: cam.yaw, pitch: cam.pitch };
       const dtMs = t - last;
       if (dtMs <= 0) return { kills: [], onTarget: false };
       last = t;

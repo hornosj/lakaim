@@ -11,7 +11,9 @@ owner played them and they were not the maps: "Cooler TAF" is a flick map with
 
 ADR 0011 assumed the `.sce` files were not public. They are **Steam Workshop
 items** (app 824270), and the game keeps their ids in
-`cache/SteamScenarioCache_Public.bin`: 731 of the 749 maps have one.
+`cache/SteamScenarioCache_Public.bin`: 735 of the 736 maps have one (the 13
+Haeyoday "HYD" maps, gone from the Workshop and from KovaaK's, were removed:
+`fonte/excluded.json`). Names are matched ignoring edge spaces, as the game does.
 
 ## Decision
 
@@ -20,6 +22,8 @@ items** (app 824270), and the game keeps their ids in
 2. **Download with steamcmd**, logged into an account that owns KovaaK's (the
    items are not anonymous): `steamcmd +login <user> +runscript
    kvk_maps/fonte/steamcmd_download.txt`. The `.sce` files are not committed.
+   Steam allows ~300 Workshop downloads per login session, then 1 per minute:
+   restarting steamcmd with the missing ids starts a new burst.
 3. **Compact each `.sce`** (`kvk_maps/sce.py build`) into
    `lakaim/coach/kovaaks_sce/<id>.json.gz` (~10 KB each) plus `index.json` (a
    summary per map). What is kept is what the engine simulates:
@@ -53,6 +57,14 @@ items** (app 824270), and the game keeps their ids in
 - **A bot that spawns inside a brush** (skeet under the floor) ignores it until
   it leaves it.
 - **The eye inside a brush** (a platform, a volume) does not block shots.
+- **Spawning:** a Reflex spawn sits at, or slightly inside, the floor: the body
+  is pushed up onto it. `SpawnOffsetMin/Max` (326 maps) adds a random offset in
+  the spawn's axes; `BlockedSpawnRadius` keeps bots apart (inverted: near another
+  bot); `BlockSpawnFOV`/`BlockSpawnDistance` forbid the cone of the player's view
+  (inverted: require it, the micro-flick maps); JSON maps add `SpawnVolume`
+  boxes and `PermittedCharacterProfiles` (character profile names).
+- **Profile names** are looked up ignoring case and edge spaces ("target.bot"
+  finds "Target"), and a `.sce` may be UTF-16.
 
 ## Consequences
 
@@ -63,9 +75,10 @@ items** (app 824270), and the game keeps their ids in
   interpretation of the profile fields.
 - The score follows the map's rules (per kill, per damage, accuracy) but is
   not comparable to KovaaK's leaderboard.
-- Proof: `npm run bot -- --sce <maps> <kovaaks_sce> <out> 30` plays 30 maps
-  (static clicking maps 60–120 kills in 30 s, tracking and switching register
-  damage), and all 30 sessions go through the Python analysis.
+- Proof: `npm run bot -- --sce <maps> <kovaaks_sce> <out> 100` plays 100 of
+  the 735 maps: kills in 46 of 50 clicking maps and 13 of 19 switching maps (the
+  rest are small fast targets the simple bot can't hold), damage on every
+  tracking map; the sessions go through the Python analysis.
   `tests/test_kvk_sce.py` covers parsing, timers, spawns, the JSON format and
   the routes.
 - Updating: re-run `ids` (new maps), the steamcmd script and `build`.

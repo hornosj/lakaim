@@ -60,7 +60,9 @@ def parse(text: str) -> dict:
 
 def parse_map(text: str) -> dict:
     if text.lstrip().startswith("{"):
-        return {"kind": "json", **json.loads(text)}
+        # some files carry bytes after the JSON object: read the object only
+        obj, _ = json.JSONDecoder().raw_decode(text.lstrip())
+        return {"kind": "json", **obj}
     brushes: list[dict] = []
     entities: list[dict] = []
     cur: dict | None = None
@@ -135,10 +137,28 @@ def strip_ext(name: str) -> str:
     return re.sub(r"\.(bot|rot|abil\w*|sce)$", "", name.strip(), flags=re.I)
 
 
-def by_name(sections: dict, kind: str) -> dict[str, dict]:
-    out: dict[str, dict] = {}
+def norm(name: str) -> str:
+    return (name or "").strip().lower()
+
+
+class NameMap(dict):
+    """Profiles by name, looked up the way KovaaK's does: ignoring case and edge spaces
+    ("target.bot" finds "Target"; "EXCLUSIVE NAME .rot" finds "EXCLUSIVE NAME ")."""
+
+    def __getitem__(self, k):
+        return super().__getitem__(norm(k))
+
+    def __contains__(self, k):
+        return super().__contains__(norm(k))
+
+    def get(self, k, default=None):
+        return super().get(norm(k), default)
+
+
+def by_name(sections: dict, kind: str) -> NameMap:
+    out = NameMap()
     for s in sections.get(kind, []):
-        out.setdefault(s.get("Name", ""), s)
+        out.setdefault(norm(s.get("Name", "")), s)
     return out
 
 
@@ -201,6 +221,15 @@ def character(c: dict) -> dict:
         "spawnOffset": fnum(c.get("VerticalSpawnOffset")),
         "camera": vec(c.get("CameraOffset")),
         "invincible": fbool(c.get("InvincibleBots")),
+        # where it may spawn: a random offset (Unreal axes, local to the spawn point:
+        # X forward, Y right, Z up) and the blocking rules (radius around other bots,
+        # cone of the player's view; inverted = required instead of forbidden)
+        "spawnOffMin": vec(c.get("SpawnOffsetMin")),
+        "spawnOffMax": vec(c.get("SpawnOffsetMax")),
+        "blockRadius": fnum(c.get("BlockedSpawnRadius")),
+        "blockFov": fnum(c.get("BlockSpawnFOV")),
+        "blockDist": fnum(c.get("BlockSpawnDistance")),
+        "blockInvert": fbool(c.get("InvertBlockedSpawn")),
         "bodyColor": vec(c.get("EnemyBodyColor")),
         "headColor": vec(c.get("EnemyHeadColor")),
     }
@@ -399,12 +428,30 @@ def json_geometry(m: dict, scale: float, player_team: int, bot_team: int):
     for o in m.get("objects", []):
         loc = vec3(o.get("location", "0,0,0"))
         rot = vec3(o.get("rotation", "0,0,0"))
-        if o.get("name") == "SpawnPoint":
+        if o.get("name") in ("SpawnPoint", "SpawnVolume"):
             props = {p.get("name"): p.get("value") for p in o.get("properties", [])}
             mask = int(props.get("TeamMask", 3) or 3)
             spawn = to_frame(loc) + [rot[2]]
-            if mask & pbit:
-                sp_player.append(spawn)
+            extra: dict = {}
+            only = [x.strip() for x in str(props.get("PermittedCharacterProfiles") or "").split(";") if x.strip()]
+            if only:
+                extra["only"] = [strip_ext(x) for x in only]
+            if o["name"] == "SpawnVolume":
+                # a box (like a Cube brush: corner pivot, 100 units per side): spawn anywhere inside
+                sc = vec3(o.get("scale", "1,1,1"))
+                ax = ue_rotation(*rot)
+                pts = []
+                for a in (0, 1):
+                    for b in (0, 1):
+                        for c in (0, 1):
+                            v = [a * 100 * sc[0], b * 100 * sc[1], c * 100 * sc[2]]
+                            w = [ax[0][i] * v[0] + ax[1][i] * v[1] + ax[2][i] * v[2] for i in range(3)]
+                            pts.append(to_frame([loc[0] + w[0], loc[1] + w[1], loc[2] + w[2]]))
+                extra["box"] = [[min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]]
+            if extra:
+                spawn = spawn + [extra]
+            if mask & pbit and o["name"] == "SpawnPoint":
+                sp_player.append(spawn[:4])
             if mask & bbit:
                 sp_bot.append(spawn)
             continue
@@ -444,6 +491,11 @@ def json_geometry(m: dict, scale: float, player_team: int, bot_team: int):
             corners = [[x, y, z if x > 0 else 0.0] for x, y, z in corners]
         vs = [place(c) for c in corners]
         brushes.append({"v": vs, "f": [fc + [color] for fc in CUBE_FACES], "s": 1 if shots else 0, "nc": 0 if collide else 1})
+    # a point that serves both teams is the player's when the bots have other places to spawn
+    mine = {tuple(p[:3]) for p in sp_player}
+    others = [p for p in sp_bot if tuple(p[:3]) not in mine]
+    if others:
+        sp_bot = others
     return brushes, sp_player, sp_bot
 
 
@@ -562,9 +614,19 @@ def summary(c: dict) -> dict:
 
     sp = c["map"]["botSpawns"]
     # mean distance from the eye to the bot spawns -> typical angular radius
-    dists = [math.dist(eye, [p[0], p[1] + (first[0]["char"]["height"] / 2 if first else 0), p[2]]) for p in sp[:400]]
+    def where(p: list) -> list[float]:
+        # a spawn volume counts by its center; the bot's center sits half its height up,
+        # plus its spawn offset (Unreal Z = up)
+        box = p[4].get("box") if len(p) > 4 and isinstance(p[4], dict) else None
+        x, y, z = ([(box[0][i] + box[1][i]) / 2 for i in range(3)] if box else p[:3])
+        ch = first[0]["char"] if first else {}
+        off = [(a + b) / 2 for a, b in zip(ch.get("spawnOffMin", [0, 0, 0]), ch.get("spawnOffMax", [0, 0, 0]))]
+        return [x, y + ch.get("height", 0) / 2 + ch.get("spawnOffset", 0) + off[2], z]
+
+    dists = [math.dist(eye, where(p)) for p in sp[:400]]
     dist = sum(dists) / len(dists) if dists else 1000
-    radius = hit_radius(first[0]) if first else 50
+    # the biggest target among the slots (some maps add an invisible helper bot)
+    radius = max((hit_radius(p) for p in first), default=50)
     w = c["player"]["weapon"]
     killable = not c["invincibleBots"] and not all(p["char"]["invincible"] for p in first)
     one_shot = killable and all(p["char"]["health"] <= w["damage"] * w["shots"] for p in first)
@@ -605,6 +667,14 @@ def eye_height(pc: dict) -> float:
     """Camera height above the spawn point (the floor): capsule center + eye + CameraOffset."""
     h = pc.get("height", 230) if pc else 230
     return h / 2 + min(64.0, h * 0.4) + (pc.get("camera", [0, 0, 0])[2] if pc else 0)
+
+
+def read_sce(path: Path) -> str:
+    """A .sce as text: UTF-8 usually, UTF-16 when it starts with a BOM ("VT Miniphase Valorant")."""
+    raw = path.read_bytes()
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16", errors="replace")
+    return raw.decode("utf-8", errors="replace")
 
 
 # --------------------------------------------------------------------- ids
@@ -656,14 +726,14 @@ def main(argv: list[str]) -> int:
             if not files:
                 missing.append(m["name"])
                 continue
-            c = compact(parse(files[0].read_text(encoding="utf-8", errors="replace")), str(wid))
+            c = compact(parse(read_sce(files[0])), str(wid))
             raw = json.dumps(c, separators=(",", ":")).encode("utf-8")
             (OUT / f"{wid}.json.gz").write_bytes(gzip.compress(raw, 9, mtime=0))
             index[m["id"]] = summary(c)
         (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=0), encoding="utf-8")
         print(f"{len(index)} maps compacted, {len(missing)} without a .sce")
         for n in missing[:40]:
-            print("  missing:", n)
+            print("  missing:", n.encode("ascii", "backslashreplace").decode())
         return 0
     print(__doc__)
     return 2
