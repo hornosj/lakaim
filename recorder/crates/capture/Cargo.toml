@@ -12,6 +12,7 @@ vision = { path = "../vision" }
 arrow-array = "55"
 arrow-schema = "55"
 parquet = { version = "55", features = ["arrow"] }
+png = "0.17"
 
 [dependencies.windows]
 version = "0.58"

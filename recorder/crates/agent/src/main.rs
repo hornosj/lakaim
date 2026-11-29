@@ -49,6 +49,8 @@ struct StartBody {
     enemy_color: Option<String>,
     fov_h: Option<f64>,
     notes: Option<String>,
+    /// save debug frames (what the detector saw) in the session's debug/ folder
+    debug_frames: Option<bool>,
 }
 
 struct Live {
@@ -145,6 +147,7 @@ fn start(body: StartBody, base: &Path) -> Result<Live> {
         enemies,
         fov_h: body.fov_h.or(if game == "valorant" { Some(103.0) } else { None }),
         game_window_mode: if game == "valorant" { session::valorant_window_mode().map(|(m, _)| m) } else { None },
+        debug_frames: body.debug_frames.unwrap_or(false),
     };
     let enemy_color = enemies.map(|c| format!("{c:?}").to_lowercase());
     let rec = recorder::begin(base, &params)?;

@@ -256,6 +256,7 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
   const [offline, setOffline] = useState(false);
   const [sessions, setSessions] = useState<LocalSession[]>([]);
   const [color, setColor] = useState("red");
+  const [debugFrames, setDebugFrames] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mouseMoving, setMouseMoving] = useState(false);
   const lastMouse = useRef<number | null>(null);
@@ -285,7 +286,15 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
     setError(null);
     try {
       const sens_scale = settings.game === "cm360" ? "valorant" : settings.game;
-      const r = await recorder.start({ game: "valorant", dpi: settings.dpi, sens: settings.sens, sens_scale, enemy_color: color, fov_h: 103 });
+      const r = await recorder.start({
+        game: "valorant",
+        dpi: settings.dpi,
+        sens: settings.sens,
+        sens_scale,
+        enemy_color: color,
+        fov_h: 103,
+        debug_frames: debugFrames,
+      });
       if (r.screen_warning) setError(r.screen_warning);
       refresh();
     } catch (e) {
@@ -327,11 +336,19 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
               ))}
             </select>
           </label>
+          {!olderThan(status.version, "0.3.1") && (
+            <label className="check small">
+              <input type="checkbox" checked={debugFrames} onChange={(e) => setDebugFrames(e.target.checked)} />
+              Save debug frames: every 2 s, a small screenshot with what the detector marked (magenta = outline color,
+              green = enemy boxes). They stay on this PC, in %LOCALAPPDATA%\lakaim\sessions\&lt;match&gt;\debug.
+            </label>
+          )}
           <button className="primary" onClick={start}>
             Record a Valorant match
           </button>
           <span className="muted small">
-            uses your sens from here ({settings.sens} · {settings.dpi} DPI) · recorder {status.version}
+            uses your sens from here ({settings.sens} · {settings.dpi} DPI): it must match your Valorant sens and mouse
+            DPI · recorder {status.version}
           </span>
         </div>
       )}

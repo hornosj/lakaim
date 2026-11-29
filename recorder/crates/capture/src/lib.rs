@@ -19,6 +19,7 @@ use std::sync::mpsc;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
+pub mod debug;
 pub mod recorder;
 pub mod screen;
 

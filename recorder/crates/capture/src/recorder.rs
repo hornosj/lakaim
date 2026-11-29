@@ -24,6 +24,8 @@ pub struct RecordParams {
     pub fov_h: Option<f64>,
     /// Lakaim: the game's display mode at start (see session::valorant_window_mode).
     pub game_window_mode: Option<String>,
+    /// Lakaim: save debug frames (what the detector saw) in <session>/debug, on this PC only.
+    pub debug_frames: bool,
 }
 
 pub struct Recording {
@@ -79,7 +81,8 @@ pub fn begin(base: &Path, params: &RecordParams) -> Result<Recording> {
     // The screen is best-effort: a DXGI failure does not bring down the mouse recording.
     let (screen, screen_warning) = if params.screen {
         let enemies = params.enemies.map(|c| (c, dir.join("enemies.parquet")));
-        match crate::screen::ScreenCapture::start(dir.join("screen.parquet"), enemies) {
+        let debug_dir = if params.debug_frames { Some(dir.join("debug")) } else { None };
+        match crate::screen::ScreenCapture::start(dir.join("screen.parquet"), enemies, debug_dir) {
             Ok((s, warning)) => (Some(s), warning),
             Err(e) => (None, Some(format!("screen capture unavailable: {e:#}"))),
         }

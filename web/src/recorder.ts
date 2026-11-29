@@ -60,7 +60,16 @@ async function local<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const recorder = {
   status: () => local<RecorderStatus>("/status"),
-  start: (body: { game: string; dpi: number; sens: number; sens_scale: string; enemy_color: string; fov_h: number }) =>
+  start: (body: {
+    game: string;
+    dpi: number;
+    sens: number;
+    sens_scale: string;
+    enemy_color: string;
+    fov_h: number;
+    /** recorder 0.3.1+: save what the detector saw in <session>\debug (stays on the PC) */
+    debug_frames?: boolean;
+  }) =>
     local<{ session: string; screen_warning: string | null }>("/record/start", { method: "POST", body: JSON.stringify(body) }),
   stop: () => local<{ session: string }>("/record/stop", { method: "POST" }),
   sessions: () => local<LocalSession[]>("/sessions"),

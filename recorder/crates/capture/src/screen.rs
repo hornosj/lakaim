@@ -115,7 +115,12 @@ pub struct ScreenCapture {
 impl ScreenCapture {
     /// `enemies`: Lakaim — the outline color and the path of enemies.parquet.
     /// Also returns a warning if the FIRST open failed (it keeps retrying).
-    pub fn start(out_path: PathBuf, enemies: Option<(vision::EnemyColor, PathBuf)>) -> Result<(ScreenCapture, Option<String>)> {
+    /// `debug_dir`: Lakaim — save debug frames there (see crate::debug); needs `enemies`.
+    pub fn start(
+        out_path: PathBuf,
+        enemies: Option<(vision::EnemyColor, PathBuf)>,
+        debug_dir: Option<PathBuf>,
+    ) -> Result<(ScreenCapture, Option<String>)> {
         let stop = Arc::new(AtomicBool::new(false));
         let live = Arc::new(ScreenLive::default());
         let (tx_ready, rx_ready) = std::sync::mpsc::channel::<Result<Option<String>>>();
@@ -123,7 +128,7 @@ impl ScreenCapture {
         let live2 = live.clone();
         let thread = std::thread::Builder::new()
             .name("lakaim-screen".into())
-            .spawn(move || capture_loop(out_path, enemies, stop2, live2, tx_ready))?;
+            .spawn(move || capture_loop(out_path, enemies, debug_dir, stop2, live2, tx_ready))?;
         let warning = rx_ready
             .recv()
             .map_err(|_| anyhow!("screen thread died during initialization"))??;
@@ -428,6 +433,7 @@ impl Health {
 fn capture_loop(
     out_path: PathBuf,
     enemies: Option<(vision::EnemyColor, PathBuf)>,
+    debug_dir: Option<PathBuf>,
     stop: Arc<AtomicBool>,
     live: Arc<ScreenLive>,
     ready: std::sync::mpsc::Sender<Result<Option<String>>>,
@@ -528,6 +534,21 @@ fn capture_loop(
     let mut opened_at = Instant::now();
     let mut followed_at = Instant::now();
     let (mut width, mut height) = (0u32, 0u32);
+
+    // debug frames: only with enemy detection, one every debug::EVERY_MS
+    let debug = match (debug_dir, enemies.as_ref().map(|(c, _)| *c)) {
+        (Some(dir), Some(color)) => match std::fs::create_dir_all(&dir) {
+            Ok(()) => Some((dir, color)),
+            Err(e) => {
+                eprintln!("[screen] no debug frames: {e}");
+                None
+            }
+        },
+        _ => None,
+    };
+    let loop_t0 = Instant::now();
+    let mut debug_next = Instant::now();
+    let debug_roi = vision::DetectParams::default().roi;
 
     // ---- loop ---------------------------------------------------------------
     while !stop.load(Ordering::Relaxed) {
@@ -661,6 +682,16 @@ fn capture_loop(
                     if census {
                         let frame = std::slice::from_raw_parts(mapped.pData as *const u8, pitch * h);
                         vision::hue_census(frame, pitch, w, h, 0.8, 6, &mut hue_hist);
+                    }
+                    if let Some((dir, color)) = debug.as_ref() {
+                        if Instant::now() >= debug_next {
+                            debug_next = Instant::now() + Duration::from_millis(crate::debug::EVERY_MS);
+                            let frame = std::slice::from_raw_parts(mapped.pData as *const u8, pitch * h);
+                            let path = dir.join(format!("{:07}.png", loop_t0.elapsed().as_millis()));
+                            if let Err(e) = crate::debug::write_png(&path, frame, pitch, w, h, *color, debug_roi, &ew.boxes) {
+                                eprintln!("[screen] debug frame: {e:#}");
+                            }
+                        }
                     }
                 }
             }
