@@ -1,0 +1,178 @@
+{"frame": "0000121.png", "enemies": [], "scoreboard": false, "other": "not in game: desktop/browser with Lakaim web app (magenta text bits)"}
+{"frame": "0002125.png", "enemies": [], "scoreboard": false, "other": "warmup (AQUECIMENTO); small red decor bits on right wall ~355-390,80-100; kill feed"}
+{"frame": "0004126.png", "enemies": [], "scoreboard": false, "other": "buy menu open, no 3D scene"}
+{"frame": "0006132.png", "enemies": [], "scoreboard": false, "other": "warmup; magenta on own glove fingertips ~305-338,208-220; red lantern/sign ~443-458,92-102; kill feed, weapon skin"}
+{"frame": "0008133.png", "enemies": [], "scoreboard": false, "other": "warmup; magenta on own glove fingertips ~315-348,212-230; settings overlay top right; weapon skin"}
+{"frame": "0010134.png", "enemies": [], "scoreboard": false, "other": "warmup; settings overlay top right; weapon skin"}
+{"frame": "0012135.png", "enemies": [], "scoreboard": false, "other": "red bits on round wall emblem ~225-240,175-185 (green heal orb below); kill banner skull icon; settings overlay; weapon skin"}
+{"frame": "0014137.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0016139.png", "enemies": [], "scoreboard": false, "other": "warmup; tiny 2px magenta speck in upper window at ~337,51 (possibly edge of enemy about to appear); kill feed, weapon skin"}
+{"frame": "0018141.png", "enemies": [{"x": 337, "y": 55, "w": 14, "h": 31, "state": "alive"}], "scoreboard": false, "other": "enemy in upper window, partly behind AQUECIMENTO label; kill feed, weapon skin"}
+{"frame": "0020141.png", "enemies": [], "scoreboard": false, "other": "red specks on painted frieze ~292-352,105-122; kill feed, weapon skin"}
+{"frame": "0022142.png", "enemies": [], "scoreboard": false, "other": "warmup; magenta on own glove fingertips ~310-340,198-220; kill feed, weapon skin"}
+{"frame": "0024143.png", "enemies": [], "scoreboard": false, "other": "warmup; kill feed, weapon skin"}
+{"frame": "0026145.png", "enemies": [], "scoreboard": false, "other": "warmup; kill feed, weapon skin"}
+{"frame": "0028146.png", "enemies": [], "scoreboard": false, "other": "warmup; kill feed, weapon skin"}
+{"frame": "0030146.png", "enemies": [], "scoreboard": false, "other": "warmup; kill feed, weapon skin"}
+{"frame": "0032150.png", "enemies": [], "scoreboard": false, "other": "warmup, facing wall (idle); kill feed, weapon skin"}
+{"frame": "0034152.png", "enemies": [], "scoreboard": false, "other": "warmup, facing wall (idle); kill feed, weapon skin"}
+{"frame": "0036152.png", "enemies": [], "scoreboard": false, "other": "warmup, facing wall (idle); kill feed, weapon skin"}
+{"frame": "0038154.png", "enemies": [], "scoreboard": false, "other": "warmup, facing wall (idle); kill feed, weapon skin"}
+{"frame": "0040157.png", "enemies": [], "scoreboard": false, "other": "warmup; kill feed, weapon skin"}
+{"frame": "0042159.png", "enemies": [], "scoreboard": false, "other": "warmup; kill feed, weapon skin"}
+{"frame": "0044160.png", "enemies": [], "scoreboard": false, "other": "pre-round (0:03); kill feed, weapon skin"}
+{"frame": "0046161.png", "enemies": [], "scoreboard": false, "other": "pre-round (0:01); kill feed, weapon skin"}
+{"frame": "0048163.png", "enemies": [], "scoreboard": false, "other": "weapon skin"}
+{"frame": "0050166.png", "enemies": [{"x": 307, "y": 119, "w": 24, "h": 42, "state": "alive"}], "scoreboard": false, "other": "player dead: RESSURGINDO banner at ~268-358,78-100, combat report panel; magenta on own hands (death/respawn anim); kill feed"}
+{"frame": "0052170.png", "enemies": [], "scoreboard": false, "other": "knife skin (magenta on knife/glove ~430-500,130-215); kill feed"}
+{"frame": "0054170.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0056174.png", "enemies": [{"x": 313, "y": 167, "w": 16, "h": 38, "state": "alive"}], "scoreboard": false, "other": "kill feed, kill banner icon, weapon skin"}
+{"frame": "0058177.png", "enemies": [], "scoreboard": false, "other": "red/orange screen sign on wall at ~215-265,80-150, kill feed, weapon skin"}
+{"frame": "0060179.png", "enemies": [], "scoreboard": false, "other": "red window frame scenery at ~85-185,75-160, kill feed, weapon skin"}
+{"frame": "0062183.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed, weapon skin"}
+{"frame": "0064185.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0066187.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0068190.png", "enemies": [{"x": 166, "y": 175, "w": 32, "h": 70, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0070190.png", "enemies": [], "scoreboard": false, "other": "kill banner skull icon, kill feed, weapon skin"}
+{"frame": "0072190.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0074191.png", "enemies": [{"x": 322, "y": 145, "w": 24, "h": 78, "state": "alive", "unsure": true}], "scoreboard": false, "other": "enemy shooting with muzzle flash + green ability glow; magenta strip on door at ~358-382,162-166 and spot ~370,112; kill feed, kill banner, weapon skin"}
+{"frame": "0076191.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0078192.png", "enemies": [], "scoreboard": false, "other": "green heal orb ~185,178 (not magenta), kill feed, weapon skin"}
+{"frame": "0080193.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0082195.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0084197.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner, weapon skin"}
+{"frame": "0086199.png", "enemies": [{"x": 305, "y": 181, "w": 13, "h": 21, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0088201.png", "enemies": [], "scoreboard": true, "other": "scoreboard + combat report panel (player dead), weapon pickup icon top, kill feed"}
+{"frame": "0090201.png", "enemies": [], "scoreboard": false, "other": "player dead / respawn screen (ASSISTENCIA), kill feed"}
+{"frame": "0092204.png", "enemies": [{"x": 321, "y": 177, "w": 12, "h": 29, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0094204.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner, weapon skin"}
+{"frame": "0096205.png", "enemies": [], "scoreboard": false, "other": "red decorations on ceiling beams at ~310,68 and ~445,70, kill feed, weapon skin"}
+{"frame": "0098205.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0100207.png", "enemies": [{"x": 320, "y": 135, "w": 11, "h": 20, "state": "alive"}], "scoreboard": false, "other": "player dead: combat report panel, RESSURGINDO banner at ~290-355,75-100; large non-outlined third-person player model in foreground (death cam, not counted), kill feed"}
+{"frame": "0102210.png", "enemies": [], "scoreboard": false, "other": "knife skin, kill feed"}
+{"frame": "0104211.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0106214.png", "enemies": [{"x": 291, "y": 177, "w": 51, "h": 104, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0108216.png", "enemies": [{"x": 302, "y": 179, "w": 16, "h": 26, "state": "alive"}], "scoreboard": false, "other": "kill feed, kill banner, weapon skin"}
+{"frame": "0110216.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner, weapon skin"}
+{"frame": "0112218.png", "enemies": [], "scoreboard": false, "other": "tiny 3px magenta speck at ~328,184 near door frame, kill feed, weapon skin"}
+{"frame": "0114227.png", "enemies": [{"x": 300, "y": 170, "w": 52, "h": 103, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0116230.png", "enemies": [], "scoreboard": false, "other": "kill banner skull icon, kill feed, weapon skin"}
+{"frame": "0118230.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0120231.png", "enemies": [{"x": 18, "y": 236, "w": 97, "h": 38, "state": "dead"}], "scoreboard": false, "other": "dead body on floor left (partly outside gray), green heal orb ~45,237, kill banner, magenta streak ~455-555,135-155 (tracer), red strip on door ~292-300,125-170, red monitors/posters ~120-185,125-165, weapon skin"}
+{"frame": "0122235.png", "enemies": [], "scoreboard": false, "other": "kill feed, red painted window frames on building ~95-200,68-160, red sign ~563-573,97-145, kill banner skull, weapon skin"}
+{"frame": "0124236.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0126240.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0128242.png", "enemies": [], "scoreboard": false, "other": "kill feed, red poster on wall ~265-285,95-130, kill banner skull, weapon skin"}
+{"frame": "0130244.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0132247.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0134250.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0136252.png", "enemies": [{"x": 306, "y": 163, "w": 14, "h": 32, "state": "alive"}], "scoreboard": false, "other": "kill feed, green heal orbs ~305,186 and ~425,186, weapon skin"}
+{"frame": "0138253.png", "enemies": [{"x": 312, "y": 168, "w": 10, "h": 17, "state": "alive", "unsure": true}], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0140255.png", "enemies": [], "scoreboard": false, "other": "kill feed only"}
+{"frame": "0142260.png", "enemies": [], "scoreboard": false, "other": "kill feed, green heal orb ~280,232, weapon skin"}
+{"frame": "0144260.png", "enemies": [], "scoreboard": false, "other": "kill feed, green heal orb ~553,205, weapon skin"}
+{"frame": "0146261.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0148265.png", "enemies": [], "scoreboard": false, "other": "kill feed, green heal orbs at edges, knife/hands"}
+{"frame": "0150267.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed, knife/hands"}
+{"frame": "0152271.png", "enemies": [], "scoreboard": false, "other": "kill feed, red lamp/sign ~190,72, small magenta item on ground ~240,240, green heal orb ~282,207, weapon skin"}
+{"frame": "0154274.png", "enemies": [{"x": 309, "y": 168, "w": 13, "h": 32, "state": "alive"}], "scoreboard": false, "other": "kill feed, green heal orb ~287,240, kill banner skull, weapon skin"}
+{"frame": "0156275.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0158275.png", "enemies": [], "scoreboard": false, "other": "kill feed, small red light on ceiling ~180,105, weapon skin"}
+{"frame": "0160276.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0162277.png", "enemies": [], "scoreboard": false, "other": "kill feed, red archery targets on left wall ~90-125,135-170, kill banner skull ~305-335,265-310, green heal orb ~550,218, weapon skin"}
+{"frame": "0164278.png", "enemies": [], "scoreboard": false, "other": "kill feed, red banner on building ~270-310,110-130, red floor line ~345,228, kill banner skull, weapon skin"}
+{"frame": "0166280.png", "enemies": [{"x": 302, "y": 160, "w": 32, "h": 78, "state": "alive"}], "scoreboard": false, "other": "kill feed, kill banner skull ~318,288, weapon skin"}
+{"frame": "0168283.png", "enemies": [], "scoreboard": false, "other": "kill feed, red neon/trim on far building ~240-270,125-130, red floor line left ~65-150,240-275, green heal orb right edge, weapon skin"}
+{"frame": "0170284.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin (Vandal)"}
+{"frame": "0172286.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0174287.png", "enemies": [{"x": 373, "y": 178, "w": 7, "h": 14, "state": "alive", "unsure": true}], "scoreboard": false, "other": "kill feed, magenta streak in sky ~315-360,75-88 (tracer/effect), weapon skin"}
+{"frame": "0176299.png", "enemies": [{"x": 135, "y": 174, "w": 13, "h": 28, "state": "alive"}], "scoreboard": false, "other": "player dead (death cam), 'ressurgindo' banner magenta at ~245-300,80-110, combat report panel, kill feed"}
+{"frame": "0178302.png", "enemies": [], "scoreboard": false, "other": "kill feed, own hand/glove, weapon skin"}
+{"frame": "0180303.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0182305.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull icon center, weapon skin"}
+{"frame": "0184306.png", "enemies": [], "scoreboard": false, "other": "kill feed, small red object at ~548,207, weapon skin"}
+{"frame": "0186309.png", "enemies": [], "scoreboard": false, "other": "kill feed, red floor/wall lines at right edge ~560-640,260-290, weapon skin"}
+{"frame": "0188310.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0190313.png", "enemies": [], "scoreboard": false, "other": "kill feed, red floor trim line ~230-640,230-290, weapon skin"}
+{"frame": "0192317.png", "enemies": [{"x": 310, "y": 178, "w": 13, "h": 22, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0194321.png", "enemies": [], "scoreboard": true, "other": "scoreboard, death screen/combat report, 'ressurgindo' banner, red floor lines"}
+{"frame": "0196321.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed, own hands"}
+{"frame": "0198325.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0200329.png", "enemies": [], "scoreboard": false, "other": "player dead: own ragdoll in death cam (not enemy), 'ressurgindo' banner ~280-350,85-97, combat report, kill feed"}
+{"frame": "0202332.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0204332.png", "enemies": [], "scoreboard": true, "other": "scoreboard, death screen/combat report, 'ressurgindo' banner"}
+{"frame": "0206334.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed, knife/hands, red flags at top"}
+{"frame": "0208336.png", "enemies": [], "scoreboard": false, "other": "kill feed, red marks on wall board ~185-275,130-215, glove, weapon skin"}
+{"frame": "0210339.png", "enemies": [], "scoreboard": false, "other": "kill feed, red screen/sign on wall ~340,135, red wall trim, weapon skin"}
+{"frame": "0212340.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0214343.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner, green orb ability ~180-210,250-300, dropped item ~160,270, weapon skin, glove"}
+{"frame": "0216345.png", "enemies": [], "scoreboard": false, "other": "player dead: own ragdoll in death cam, 'ressurgindo' banner ~285-350,75-105, combat report, kill feed"}
+{"frame": "0218346.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed, hands"}
+{"frame": "0220347.png", "enemies": [], "scoreboard": false, "other": "kill feed, glove, weapon skin"}
+{"frame": "0222349.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, weapon skin"}
+{"frame": "0224349.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner, small magenta at wall edge ~296,280 (unclear, probably scenery), weapon skin"}
+{"frame": "0226351.png", "enemies": [], "scoreboard": false, "other": "kill feed, kill banner skull, red floor line ~112,238, weapon skin"}
+{"frame": "0228353.png", "enemies": [{"x": 82, "y": 183, "w": 16, "h": 19, "state": "alive", "unsure": true}], "scoreboard": true, "other": "scoreboard, kill banner skull, kill feed, red object at ~255-275,85-100"}
+{"frame": "0230356.png", "enemies": [], "scoreboard": false, "other": "kill feed, glove fingertip ~315,235"}
+{"frame": "0232357.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed, knife/hands"}
+{"frame": "0234358.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0236359.png", "enemies": [], "scoreboard": false, "other": "kill feed, glove marks ~335-375,285-305, red floor line, weapon skin"}
+{"frame": "0238360.png", "enemies": [{"x": 366, "y": 172, "w": 10, "h": 19, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0240362.png", "enemies": [{"x": 299, "y": 181, "w": 8, "h": 20, "state": "alive"}], "scoreboard": false, "other": "kill feed, single kill icon, weapon skin; enemy is a sliver peeking at wall edge"}
+{"frame": "0242364.png", "enemies": [{"x": 311, "y": 174, "w": 12, "h": 22, "state": "alive", "unsure": true}], "scoreboard": false, "other": "kill feed, double kill icon, weapon skin; dark figure in far doorway with almost no outline"}
+{"frame": "0244365.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin, green Sage walls"}
+{"frame": "0246366.png", "enemies": [{"x": 307, "y": 150, "w": 13, "h": 20, "state": "alive"}, {"x": 329, "y": 153, "w": 7, "h": 20, "state": "alive", "unsure": true}], "scoreboard": false, "other": "player dead/kill cam: killer's arm in view, combat report panel right, kill banner ~290,85; second figure at ~331 is dark with no outline"}
+{"frame": "0248367.png", "enemies": [], "scoreboard": false, "other": "red object/flag on roof seen through window ~497,149-510,162, kill feed"}
+{"frame": "0250368.png", "enemies": [], "scoreboard": false, "other": "hand/fingernails, weapon skin, kill feed"}
+{"frame": "0252372.png", "enemies": [{"x": 305, "y": 165, "w": 16, "h": 23, "state": "alive", "unsure": true}], "scoreboard": false, "other": "kill feed, weapon skin, assist text; tiny far magenta cluster near crate/door with green heal cross"}
+{"frame": "0254373.png", "enemies": [{"x": 236, "y": 168, "w": 14, "h": 26, "state": "alive", "unsure": true}], "scoreboard": false, "other": "red diagonal decoration on wall ~255-320,75-95, kill feed, single kill icon, weapon skin; scattered magenta pixels by crate"}
+{"frame": "0256376.png", "enemies": [], "scoreboard": false, "other": "small red sign on wall ~416,55, damage/low-HP red bar at bottom, kill feed, weapon skin"}
+{"frame": "0258378.png", "enemies": [], "scoreboard": false, "other": "hand/knife, kill feed"}
+{"frame": "0260380.png", "enemies": [], "scoreboard": false, "other": "hand, weapon, small red dots on roof edge ~370-440,55, kill feed"}
+{"frame": "0262382.png", "enemies": [], "scoreboard": true, "other": "scoreboard, combat report, own ragdoll at bottom center (dead)"}
+{"frame": "0264383.png", "enemies": [{"x": 308, "y": 177, "w": 10, "h": 25, "state": "alive"}], "scoreboard": false, "other": "kill feed, pink flowers/statue decoration, hand/weapon skin"}
+{"frame": "0266385.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed"}
+{"frame": "0268387.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0270389.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0272390.png", "enemies": [{"x": 306, "y": 115, "w": 46, "h": 122, "state": "alive"}], "scoreboard": false, "other": "red sign above ~290,75-355,85, kill feed, single kill icon, weapon skin; enemy upper body lit by fire/ability, green heal orb at legs"}
+{"frame": "0274391.png", "enemies": [], "scoreboard": true, "other": "scoreboard, 10 kills remaining banner, combat report, own ragdoll (dead)"}
+{"frame": "0276393.png", "enemies": [], "scoreboard": false, "other": "10 kills remaining banner, hand, weapon skin, kill feed"}
+{"frame": "0278395.png", "enemies": [{"x": 328, "y": 150, "w": 26, "h": 78, "state": "alive"}], "scoreboard": false, "other": "small red sign ~336,108, kill feed, weapon skin"}
+{"frame": "0280397.png", "enemies": [], "scoreboard": false, "other": "hand fingernails, single kill icon, weapon skin, kill feed"}
+{"frame": "0282400.png", "enemies": [], "scoreboard": false, "other": "red diagonal decoration on wall ~255-310,75-100, double kill icon, weapon skin, kill feed"}
+{"frame": "0284402.png", "enemies": [], "scoreboard": false, "other": "red sign ~425,65, weapon skin, kill feed"}
+{"frame": "0286403.png", "enemies": [], "scoreboard": false, "other": "hand fingernails, weapon skin, kill feed"}
+{"frame": "0288409.png", "enemies": [], "scoreboard": false, "other": "kill feed, triple kill banner, weapon skin, small magenta blob on floor near crate at ~215,176 (not human)"}
+{"frame": "0290411.png", "enemies": [{"x": 377, "y": 178, "w": 13, "h": 30, "state": "alive", "unsure": true}], "scoreboard": false, "other": "kill feed, quadra kill banner, weapon skin; magenta pieces at wall corner above gun barrel may be muzzle/skin effect"}
+{"frame": "0292415.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0294418.png", "enemies": [{"x": 315, "y": 169, "w": 10, "h": 36, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin; enemy partly behind door frame"}
+{"frame": "0296419.png", "enemies": [{"x": 295, "y": 47, "w": 14, "h": 28, "state": "alive"}], "scoreboard": false, "other": "player dead: own ragdoll (cyan) at center, death recap panel right, respawn text bar ~285,85, kill feed"}
+{"frame": "0298422.png", "enemies": [], "scoreboard": false, "other": "kill feed, hand/weapon skin"}
+{"frame": "0300425.png", "enemies": [], "scoreboard": false, "other": "kill feed, hand, knife"}
+{"frame": "0302428.png", "enemies": [{"x": 303, "y": 143, "w": 34, "h": 97, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin; enemy upper body bright/flame-lit (ability or muzzle flash), green heal orb at legs"}
+{"frame": "0304432.png", "enemies": [], "scoreboard": false, "other": "kill feed, hand, red sign/painting hanging at ~390,70-440,130"}
+{"frame": "0306432.png", "enemies": [{"x": 312, "y": 158, "w": 16, "h": 42, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin, red sign above door ~290,75-355,85"}
+{"frame": "0308435.png", "enemies": [], "scoreboard": false, "other": "kill feed, 5 kills remaining banner, red paintings ~290-335,110-145, red-edged pillar/banner ~430-462,100-152, hand/weapon skin"}
+{"frame": "0310439.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0312442.png", "enemies": [{"x": 316, "y": 176, "w": 13, "h": 21, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin, red sign above door ~290,75-355,85; enemy small in doorway"}
+{"frame": "0314442.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0316445.png", "enemies": [], "scoreboard": true, "other": "scoreboard, kill feed, hand"}
+{"frame": "0318446.png", "enemies": [], "scoreboard": false, "other": "kill feed, hand/weapon skin, red sign ~150,60-185,110"}
+{"frame": "0320449.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0322451.png", "enemies": [{"x": 303, "y": 18, "w": 9, "h": 30, "state": "alive"}], "scoreboard": true, "other": "scoreboard, death recap panel, own ragdoll at center, respawn text, kill feed"}
+{"frame": "0324454.png", "enemies": [{"x": 317, "y": 175, "w": 9, "h": 23, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0326455.png", "enemies": [], "scoreboard": true, "other": "scoreboard, death recap panel, own ragdoll, respawn text, kill feed"}
+{"frame": "0328456.png", "enemies": [], "scoreboard": false, "other": "kill feed, hand/weapon skin"}
+{"frame": "0330457.png", "enemies": [], "scoreboard": false, "other": "red tree foliage ~333-394,30-134, magenta dots on roof edge, kill feed, weapon skin"}
+{"frame": "0332459.png", "enemies": [{"x": 381, "y": 55, "w": 20, "h": 50, "state": "alive"}], "scoreboard": true, "other": "scoreboard, death recap panel, own feet at bottom, respawn text bar ~280,80"}
+{"frame": "0334463.png", "enemies": [{"x": 433, "y": 218, "w": 24, "h": 10, "state": "dead", "unsure": true}], "scoreboard": false, "other": "kill feed, hand/weapon skin; flat outlined object on ground at ~435,220 (body or dropped item)"}
+{"frame": "0336463.png", "enemies": [{"x": 309, "y": 177, "w": 13, "h": 31, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin, tracer, red line ~290,77"}
+{"frame": "0338464.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin, single kill banner"}
+{"frame": "0340467.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0342470.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0344473.png", "enemies": [{"x": 312, "y": 176, "w": 11, "h": 20, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin; enemy small on stairs"}
+{"frame": "0346473.png", "enemies": [], "scoreboard": false, "other": "kill feed, weapon skin, kill icon"}
+{"frame": "0348474.png", "enemies": [{"x": 317, "y": 166, "w": 12, "h": 39, "state": "alive"}], "scoreboard": false, "other": "kill feed, weapon skin"}
+{"frame": "0350474.png", "enemies": [], "scoreboard": false, "other": "kill feed, 1 kill remaining banner, red sign ~215,75-250,145, weapon skin"}
+{"frame": "0352476.png", "enemies": [{"x": 307, "y": 172, "w": 30, "h": 86, "state": "alive"}], "scoreboard": false, "other": "kill feed, red-framed posters ~275,130-335,210 behind enemy, weapon skin"}
+{"frame": "0354477.png", "enemies": [{"x": 458, "y": 188, "w": 50, "h": 30, "state": "dead"}], "scoreboard": false, "other": "kill feed, red-framed posters ~435,90-490,140, triple kill icon, knife"}

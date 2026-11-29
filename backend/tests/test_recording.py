@@ -252,3 +252,53 @@ def test_pieces_of_one_outline_become_one_box():
     assert len(m) == 3
     one = m[(m[:, 0] == 1.0) & (np.abs(m[:, 2]) < 50)][0]
     assert one[5] == 125 and one[6] == -65 and one[7] == 20  # height 125 (−65..60), top −65, cells summed
+
+
+def _rows(t0, t1, yaw, pitch=0.0, step=5.0):
+    import numpy as np
+
+    t = np.arange(t0, t1, step)
+    z = np.zeros(len(t))
+    # t, ax, ay, ahead, hdeg, wdeg, world_yaw, world_pitch
+    return np.column_stack([t, z, z, z, z + 2, z + 1, z + yaw, z + pitch])
+
+
+def test_an_enemy_that_reappears_nearby_is_the_same_sighting():
+    from lakaim.recording import DuelReport, _sightings
+
+    rep = DuelReport()
+    out = _sightings([
+        _rows(0, 300, yaw=10.0),
+        _rows(500, 900, yaw=12.0),  # back 200 ms later, 2° away: behind cover
+        _rows(950, 1200, yaw=40.0),  # someone else, far away
+        _rows(3000, 3300, yaw=12.5),  # same place, but much later: a new duel
+    ], rep)
+    assert [len(s) for s in out] == [140, 50, 60] and rep.rejoined == 1
+
+
+def test_a_duel_needs_the_crosshair_to_come_close():
+    from lakaim.recording import Duel, _engaged
+
+    base = dict(t_appear_ms=0, duration_ms=500, offset_yaw=5, offset_pitch=0, head_offset_pitch=0, flick_deg=5,
+                head_radius_deg=0.2, body_height_deg=3.0, enemy_speed_deg_s=0, enemy_reversals=0, reaction_ms=200,
+                anticipated=False, reach_ms=None, first_shot_ms=None, first_shot_on_body=None, overshoot_deg=None,
+                likely_kill=False)
+    assert _engaged(Duel(**base, closest_deg=1.2))  # within half a body (1.5°)
+    assert not _engaged(Duel(**base, closest_deg=4.0))  # never aimed at it: scenery, death cam
+    assert not _engaged(Duel(**base))  # unknown
+
+
+def test_the_two_sides_of_a_thin_outline_become_one_box():
+    import numpy as np
+
+    from lakaim.recording import _merge_pieces
+
+    e = np.array([
+        _box(1.0, 37.5, -4.5, 9, 63),  # left side of a far enemy
+        _box(1.0, 73.5, -4.5, 9, 63),  # right side, same height, 27 px apart
+        _box(1.0, 300, -4.5, 9, 63),  # a lamp post far to the side: not part of it
+    ])
+    m = _merge_pieces(e)
+    assert len(m) == 2
+    one = m[np.argmin(np.abs(m[:, 2] - 55))]
+    assert one[4] == 45 and one[5] == 63

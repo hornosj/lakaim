@@ -25,7 +25,13 @@ Everything on the same QPC clock, so the crosshair (the mouse) and the enemy
    while the camera turns are masked for the whole match (kill feed, health,
    the weapon in hand: they break a world-space track into short pieces that
    would slip past a per-track check), then the per-track check.
-4. Persistence: a duel lasts at least a few frames.
+4. Sightings: a track that reappears close to where another vanished, shortly
+   after (behind cover, an outline that flickered), is the same enemy, not a
+   new duel.
+5. Persistence: a duel lasts at least a few frames.
+6. Engagement: a duel is an enemy the player reacted to: the crosshair came
+   close to its body within the window. Red scenery, the death cam and enemies
+   that only crossed the edge of the screen are not duels.
 """
 
 from __future__ import annotations
@@ -75,6 +81,12 @@ VALORANT_HUD = (
 BUSY_FRAME_CELLS = 300  # more color cells than this outside the HUD in one frame: scoreboard (Tab) or a flash
 MERGE_GAP_W = 0.35  # pieces of one outline: horizontal gap up to 35% of the wider piece...
 MERGE_GAP_H = 0.5  # ...and vertical gap up to 50% of the taller one
+SIDES_OVERLAP = 0.6  # side by side: overlapping 60% of the shorter height...
+SIDES_GAP_H = 0.6  # ...and apart by up to 60% of the taller height
+REJOIN_MS = 600.0  # a track starting this soon after another ended...
+REJOIN_DEG = 6.0  # ...this close to where it ended (world) is the same sighting
+ENGAGE_MIN_DEG = 1.0  # engaged: the crosshair came within max(this, ...
+ENGAGE_BODY_FRAC = 0.5  # ...this fraction of the body height) of the body's center
 
 Progress = Callable[[str, float], None]  # (stage, 0..1 of the whole extraction)
 
@@ -146,6 +158,7 @@ class Duel:
     first_shot_on_body: bool | None
     overshoot_deg: float | None
     likely_kill: bool  # the enemy disappears within 400 ms of a shot on them
+    closest_deg: float = float("nan")  # closest the crosshair came to the body's center in the window
 
 
 @dataclass
@@ -156,6 +169,8 @@ class DuelReport:
     dropped_shape: int = 0
     dropped_static: int = 0  # boxes on screen spots masked as HUD for this match (fixed zones + learned)
     dropped_busy: int = 0  # boxes in frames flooded with the color (scoreboard, flashes)
+    rejoined: int = 0  # tracks joined to an earlier sighting of the same enemy
+    dropped_unengaged: int = 0  # sightings the crosshair never came close to (scenery, death cam, edge of screen)
     dropped_hud: int = 0
     dropped_short: int = 0
     quality: dict = field(default_factory=dict)
@@ -257,7 +272,12 @@ def _pieces(p: np.ndarray, q: np.ndarray) -> bool:
     # columns: t, k, cx, cy, w, h, top, cells, sw
     gap_x = abs(p[2] - q[2]) - (p[4] + q[4]) / 2
     gap_y = abs(p[3] - q[3]) - (p[5] + q[5]) / 2
-    return gap_x <= MERGE_GAP_W * max(p[4], q[4]) and gap_y <= MERGE_GAP_H * max(p[5], q[5])
+    if gap_x <= MERGE_GAP_W * max(p[4], q[4]) and gap_y <= MERGE_GAP_H * max(p[5], q[5]):
+        return True  # stacked: head and torso over the legs
+    # side by side: the two sides of a thin outline (its 1 px top and bottom fall between
+    # the recorder's sampled rows), same height, closer than half a body height
+    overlap = min(p[3] + p[5] / 2, q[3] + q[5] / 2) - max(p[3] - p[5] / 2, q[3] - q[5] / 2)
+    return overlap >= SIDES_OVERLAP * min(p[5], q[5]) and gap_x <= SIDES_GAP_H * max(p[5], q[5])
 
 
 def _union(p: np.ndarray, q: np.ndarray) -> np.ndarray:
@@ -303,6 +323,97 @@ def _link(rows: np.ndarray) -> list[np.ndarray]:
     return [rows[idx] for idx in tracks]
 
 
+def _filter_boxes(rec: Recording, kin: Kinematics, rep: DuelReport) -> np.ndarray:
+    """The boxes that may be enemies (rows of rec.enemies), counting what each filter dropped."""
+    e = rec.enemies
+    rep.boxes = int(len(e))
+    if not len(e):
+        return e
+    if (rec.manifest.get("game") or "valorant") == "valorant":
+        hud, busy = _hud_and_busy(e, rec.height / rec.width)
+        rep.dropped_static = int(hud.sum())
+        rep.dropped_busy = int((busy & ~hud).sum())
+        e = _merge_pieces(e[~hud & ~busy])
+    if not len(e):
+        return e
+    cam_speed = np.interp(e[:, 0], kin.t, kin.speed)
+    static = _static_mask(e[:, 0], e[:, 2], e[:, 3], e[:, 8], cam_speed)
+    shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * e[:, 8])
+    rep.candidates = int(shape.sum())
+    rep.dropped_shape = len(e) - rep.candidates
+    rep.dropped_static += int((shape & static).sum())
+    return e[shape & ~static]
+
+
+def _to_world(e: np.ndarray, kin: Kinematics, fov: float) -> np.ndarray:
+    """Boxes → rows (t, ax, ay, ahead, hdeg, wdeg, world_yaw, world_pitch), sorted by time.
+
+    Everything in degrees: the box's angle on screen and its position in the world,
+    with the camera AT THE INSTANT of the frame: in a 200°/s flick, a 1 ms mismatch
+    already shifts the enemy half a degree in the world and invents a side switch."""
+    if not len(e):
+        return np.zeros((0, 8))
+    t, cx, cy, w, h, top, sw = e[:, 0], e[:, 2], e[:, 3], e[:, 4], e[:, 5], e[:, 6], e[:, 8]
+    cam_y = np.interp(t, kin.t, kin.yaw)
+    cam_p = np.interp(t, kin.t, kin.pitch)
+    focal = (sw / 2.0) / math.tan(math.radians(fov / 2.0))
+
+    def deg(px: np.ndarray) -> np.ndarray:
+        return np.degrees(np.arctan(px / focal))
+
+    ax = deg(cx)
+    ay = -deg(cy)  # screen: +y down
+    ahead = -deg(top + HEAD_FROM_TOP * h)
+    hdeg = deg(cy + h / 2) - deg(cy - h / 2)
+    wdeg = deg(cx + w / 2) - deg(cx - w / 2)
+    rows = np.column_stack([t, ax, ay, ahead, hdeg, wdeg, cam_y + ax, cam_p + ay])
+    return rows[np.lexsort(rows.T[::-1])]
+
+
+def _sightings(tracks: list[np.ndarray], rep: DuelReport) -> list[np.ndarray]:
+    """Joins tracks of the same enemy: one that starts up to REJOIN_MS after another
+    ended, within REJOIN_DEG (world) of where it ended, continues that sighting."""
+    out: list[np.ndarray] = []
+    for tr in sorted(tracks, key=lambda r: r[0, 0]):
+        best, best_d = -1, REJOIN_DEG
+        for i in range(len(out) - 1, -1, -1):
+            last = out[i][-1]
+            if tr[0, 0] - last[0] > REJOIN_MS:
+                if tr[0, 0] - out[i][0, 0] > 60_000:
+                    break  # sorted by start: nothing further back can be recent
+                continue
+            if tr[0, 0] <= last[0]:
+                continue  # overlaps in time: two things on screen at once
+            d = math.hypot(tr[0, 6] - last[6], tr[0, 7] - last[7])
+            if d < best_d:
+                best, best_d = i, d
+        if best < 0:
+            out.append(tr)
+        else:
+            out[best] = np.concatenate([out[best], tr])
+            rep.rejoined += 1
+    return out
+
+
+def _engaged(d: Duel) -> bool:
+    return bool(np.isfinite(d.closest_deg)) and d.closest_deg <= max(ENGAGE_MIN_DEG, ENGAGE_BODY_FRAC * d.body_height_deg)
+
+
+def _keep_track(tr: np.ndarray, kin: Kinematics, rep: DuelReport) -> bool:
+    """Whether a track is a duel; counts why not."""
+    dur = tr[-1, 0] - tr[0, 0]
+    if dur < MIN_TRACK_MS:
+        rep.dropped_short += 1
+        return False
+    i0, i1 = kin.index(tr[0, 0]), kin.index(tr[-1, 0])
+    cam_moved = float(np.hypot(np.ptp(kin.yaw[i0 : i1 + 1]), np.ptp(kin.pitch[i0 : i1 + 1])))
+    screen_moved = float(np.hypot(np.ptp(tr[:, 1]), np.ptp(tr[:, 2])))
+    if cam_moved > HUD_CAMERA_DEG and screen_moved < HUD_SCREEN_DEG:
+        rep.dropped_hud += 1
+        return False
+    return True
+
+
 def extract(rec: Recording, progress: Progress | None = None) -> DuelReport:
     say = progress or (lambda stage, frac: None)
     say("reading the mouse", 0.02)
@@ -320,65 +431,23 @@ def extract(rec: Recording, progress: Progress | None = None) -> DuelReport:
     kin = from_mouse(rec.mouse[:, :3], dpc, duration)
     clicks = rec.mouse[(rec.mouse[:, 3].astype(int) & LEFT_DOWN) != 0, 0]
 
-    e = rec.enemies
-    rep.boxes = int(len(e))
     say("finding the HUD", 0.1)
-    if len(e):
-        if (man.get("game") or "valorant") == "valorant":
-            hud, busy = _hud_and_busy(e, rec.height / rec.width)
-            rep.dropped_static = int(hud.sum())
-            rep.dropped_busy = int((busy & ~hud).sum())
-            e = _merge_pieces(e[~hud & ~busy])
-        if len(e):
-            cam_speed = np.interp(e[:, 0], kin.t, kin.speed)
-            static = _static_mask(e[:, 0], e[:, 2], e[:, 3], e[:, 8], cam_speed)
-            shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * e[:, 8])
-            rep.candidates = int(shape.sum())
-            rep.dropped_shape = len(e) - rep.candidates
-            rep.dropped_static += int((shape & static).sum())
-            e = e[shape & ~static]
-
-    # everything in degrees: the box's angle on screen and its position in the world,
-    # with the camera AT THE INSTANT of the frame: in a 200°/s flick, a 1 ms mismatch
-    # already shifts the enemy half a degree in the world and invents a side switch
+    e = _filter_boxes(rec, kin, rep)
     say("placing the boxes in the world", 0.2)
-    if len(e):
-        t, cx, cy, w, h, top, sw = e[:, 0], e[:, 2], e[:, 3], e[:, 4], e[:, 5], e[:, 6], e[:, 8]
-        cam_y = np.interp(t, kin.t, kin.yaw)
-        cam_p = np.interp(t, kin.t, kin.pitch)
-        focal = (sw / 2.0) / math.tan(math.radians(fov / 2.0))
-
-        def deg(px: np.ndarray) -> np.ndarray:
-            return np.degrees(np.arctan(px / focal))
-
-        ax = deg(cx)
-        ay = -deg(cy)  # screen: +y down
-        ahead = -deg(top + HEAD_FROM_TOP * h)
-        hdeg = deg(cy + h / 2) - deg(cy - h / 2)
-        wdeg = deg(cx + w / 2) - deg(cx - w / 2)
-        rows = np.column_stack([t, ax, ay, ahead, hdeg, wdeg, cam_y + ax, cam_p + ay])
-        rows = rows[np.lexsort(rows.T[::-1])]
-    else:
-        rows = np.zeros((0, 8))
-
+    rows = _to_world(e, kin, fov)
     say("following each enemy", 0.3)
-    tracks = _link(rows)
+    tracks = _sightings(_link(rows), rep)
 
     say("measuring your reactions", 0.6)
     for n, tr in enumerate(tracks):
         if n % 200 == 0:
             say("measuring your reactions", 0.6 + 0.35 * n / max(1, len(tracks)))
-        dur = tr[-1, 0] - tr[0, 0]
-        if dur < MIN_TRACK_MS:
-            rep.dropped_short += 1
-            continue
-        i0, i1 = kin.index(tr[0, 0]), kin.index(tr[-1, 0])
-        cam_moved = float(np.hypot(np.ptp(kin.yaw[i0 : i1 + 1]), np.ptp(kin.pitch[i0 : i1 + 1])))
-        screen_moved = float(np.hypot(np.ptp(tr[:, 1]), np.ptp(tr[:, 2])))
-        if cam_moved > HUD_CAMERA_DEG and screen_moved < HUD_SCREEN_DEG:
-            rep.dropped_hud += 1
-            continue
-        rep.duels.append(_duel([tuple(float(v) for v in r) for r in tr], kin, clicks))
+        if _keep_track(tr, kin, rep):
+            d = _duel([tuple(float(v) for v in r) for r in tr], kin, clicks)
+            if _engaged(d):
+                rep.duels.append(d)
+            else:
+                rep.dropped_unengaged += 1
 
     rep.duels.sort(key=lambda d: d.t_appear_ms)
     rep.quality = {
@@ -546,6 +615,9 @@ def _duel(tr: list[tuple], kin: Kinematics, clicks: np.ndarray) -> Duel:
     hit = np.nonzero(gap <= max(head_r, 0.25))[0]
     if len(hit):
         reach = float(tt_all[hit[0]] - t0)
+    body_gap = np.hypot(kin.yaw[i_s : i_e + 1] - np.interp(tt_all, track_t, head_world_yaw),
+                        kin.pitch[i_s : i_e + 1] - np.interp(tt_all, track_t, np.array([p[7] for p in tr])))
+    closest = float(np.min(body_gap)) if len(body_gap) else float("nan")
     if flick > 0.3 and reach is not None:
         # overshoot: how far the crosshair went past the head IN THE FLICK DIRECTION, measured
         # against the head at that instant (following a strafing enemy is not going past it),
@@ -587,6 +659,7 @@ def _duel(tr: list[tuple], kin: Kinematics, clicks: np.ndarray) -> Duel:
         first_shot_on_body=on_body,
         overshoot_deg=over,
         likely_kill=likely_kill,
+        closest_deg=closest,
     )
 
 
