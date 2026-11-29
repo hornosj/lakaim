@@ -20,6 +20,7 @@ which Lakaim evolved from.
 | [0010](0010-kovaaks-names-and-models.md) | KovaaK's names in the catalog, Sonnet 5.5 in the coach (analysis and generation) and playlist maps as knowledge | accepted |
 | [0011](0011-kovaaks-maps-playable-by-approximation.md) | KovaaK's maps run on the site by approximation, and the coach creates variations as recipes | accepted |
 | [0012](0012-moving-cache-and-lean-outputs-in-coach.md) | Moving cache in the coach loop, chat history in a stable window and lean tool outputs | accepted; not published |
-| [0013](0013-demo-account-without-credentials.md) | A visitor without a code enters a shared, empty demo account | accepted; not published |
+| [0013](0013-demo-account-without-credentials.md) | A visitor without a code enters a shared, empty demo account | accepted |
+| [0014](0014-duels-are-enemies-you-reacted-to.md) | A duel is an enemy you reacted to; detection is calibrated on labeled frames | accepted; not published |
 
 The project's current state and timeline are in [../current-state.md](../current-state.md).

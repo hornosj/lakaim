@@ -13,6 +13,7 @@ and the agent are new, built for Fly.io's Hacksgiving 2026.
 [architecture decisions (ADRs)](docs/adr/README.md) ·
 [gamification](docs/design-gamification.md) ·
 [scenario generator](docs/design-generator.md) ·
+[enemy detection](docs/design-detection.md) ·
 [adaptive](docs/design-adaptive.md)
 
 ## How it works

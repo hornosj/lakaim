@@ -32,7 +32,7 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
 | Coach knowledge | 37 curated cards (scenarios, weaknesses, methods) with source and date, a `search_knowledge` tool (in-memory BM25) and roles in the prompt: the data diagnoses, the card gives the method ([design](design-knowledge.md)) | 14 fixed questions with the right card ranked 1st; real read before and after (swapped Grade for Faísca on seeing the player at Celestial); published on the Sprite on Nov 24 (a smoke-test chat through the gateway used search_knowledge) |
 | Coach evals | 10 cases with a planted weakness (`backend/evals/`), automatic checks (map, card, number without a source) and a judge with a rubric; compares with and without cards | round 2: right map 100% with cards vs. 89% without, map score 4.33 vs. 3.94, zero invented numbers, zero empty answers ([design](design-evals.md)) |
 | Adaptive | Faísca with a 2-to-1 staircase; the result is the equilibrium | harness: TS and Python staircases identical trial by trial |
-| Recorder and generator | `lakaim-recorder.exe` driven by the site, duels and a generated scenario with adaptive radius. Since Nov 25 (0.3.0): reopens screen capture after `ACCESS_LOST`, follows the game's monitor, runs the color census and warns live; the site explains why there were 0 duels and serves the `.exe` at `/download/` ([design](design-generator.md)) | real recorder on this machine and a synthetic recording through the whole public path; real match from Nov 25 diagnosed (the screen stopped at 4.7 s of 303 s, Valorant in exclusive fullscreen); 0.3.0 proven on the desktop with simulated drops. Not published yet |
+| Recorder and generator | `lakaim-recorder.exe` driven by the site, duels and a generated scenario with adaptive radius. Since Nov 29: debug frames (0.3.1), Valorant HUD zones, flooded frames, joined outline pieces, sightings and the engagement rule, calibrated on 178 labeled frames of a real deathmatch: duel boxes 100% on an enemy (15/15), 1,115 → 77 duels; recorder 0.3.2 samples every column for far enemies; processing <1 s in the background with a progress bar ([design-detection](design-detection.md), [ADR 0014](adr/0014-duels-are-enemies-you-reacted-to.md)). Since Nov 25 (0.3.0): reopens screen capture after `ACCESS_LOST`, follows the game's monitor, runs the color census and warns live; the site explains why there were 0 duels and serves the `.exe` at `/download/` ([design](design-generator.md)) | real recorder on this machine and a synthetic recording through the whole public path; real match from Nov 25 diagnosed (the screen stopped at 4.7 s of 303 s, Valorant in exclusive fullscreen); 0.3.0 proven on the desktop with simulated drops. Not published yet |
 | Players | personal code, separate folders, owner panel, cap of 30 reads per day for guests | two players on the public site: full isolation, 401 after revoking |
 | Gamification | assessment, Score and star, path, XP, streak, quests, achievements, league by improvement, stars on generated maps, KovaaK's anchor | tests for `game.py` and the routes; screens checked in the browser with harness data |
 | Room and controls | 3D room the size of the target area, fullscreen when the scenario opens, 2 keys per action | room checked in the preview and in the arena; key capture checked |
@@ -45,17 +45,18 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
 
 ## What's missing (by priority)
 
-1. **Record a real Valorant match with recorder 0.3.0, in borderless window
-   mode**, to calibrate detection. The one from Nov 25 (0.2.0, exclusive
-   fullscreen) lost the screen at 4.7 s ([design-generator](design-generator.md), [ADR 0004](adr/0004-matches-recorded-on-pc-driven-by-site.md)).
+1. **Measure recorder 0.3.2 on a new labeled match**: record a deathmatch with
+   debug frames on, label a sample and run `python -m evals.detection.score`. Its
+   denser sampling should recover far enemies (20 of the 23 missed on Nov 29 had
+   no box at all) and may need a new `BUSY_FRAME_CELLS`
+   ([design-detection](design-detection.md)).
 2. **Human test** of three things:
    - the full assessment with the mouse locked;
    - automatic fullscreen;
    - Ctrl as fire.
    Automated browsers refuse pointer lock and fullscreen ([ADR 0008](adr/0008-fullscreen-room-and-two-keys-per-action.md)).
-3. **Publish recorder 0.3.0**: the Dockerfile already builds the `.exe` and the
-   site serves it at `/download/lakaim-recorder.exe`, but the Machine deploy is
-   still missing.
+3. **Publish recorder 0.3.2** with the next Machine deploy: the Dockerfile
+   builds the `.exe` and the site serves it at `/download/lakaim-recorder.exe`.
 4. **Recalibrate the ruler** once there are real players ([ADR 0007](adr/0007-provisional-ruler-and-derived-gamification.md)).
 5. Hacksgiving submission material: short video and text.
 6. **Coach clarity** (the evals' target): cite only the focus numbers in the
