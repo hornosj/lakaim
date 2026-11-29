@@ -27,9 +27,14 @@ export function apiFetch(url: string, init: RequestInit = {}): Promise<Response>
   return api(url, init);
 }
 
+/** the code that goes with every request (stored, or typed in this tab only) */
+export function currentCode(): string {
+  return getCode() || memoryCode;
+}
+
 function api(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  const code = getCode() || memoryCode;
+  const code = currentCode();
   if (code) headers.set("x-lakaim-code", code);
   return fetch(url, { ...init, headers });
 }

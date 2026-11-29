@@ -112,11 +112,13 @@ function Install({ outdated }: { outdated?: string }) {
 interface Build {
   focus: string;
   step: string | null;
+  /** 0..1 of the whole build: upload 0–60%, duels 60–95%, scenario 95–100% */
+  pct: number | null;
   error: string | null;
   result: ProcessResult | null;
   spec: ScenarioSpec | null;
 }
-const IDLE: Build = { focus: "todos", step: null, error: null, result: null, spec: null };
+const IDLE: Build = { focus: "todos", step: null, pct: null, error: null, result: null, spec: null };
 const builds = new Map<string, Build>();
 const buildListeners = new Set<() => void>();
 
@@ -137,7 +139,7 @@ function useBuild(name: string): Build {
 }
 
 function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec): void }) {
-  const { focus, step, error, result, spec } = useBuild(s.name);
+  const { focus, step, pct, error, result, spec } = useBuild(s.name);
   const set = (patch: Partial<Build>) => setBuild(s.name, patch);
   const setFocus = (focus: string) => set({ focus });
   const kb = s.files.reduce((a, f) => a + f.bytes, 0) / 1024;
@@ -146,21 +148,25 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
   async function run() {
     if (builds.get(s.name)?.step) return; // already building (e.g. started before a tab switch)
     const chosen = focus;
-    set({ error: null, spec: null, result: null, step: "uploading the recording…" });
+    set({ error: null, spec: null, result: null, step: "uploading the recording…", pct: 0 });
     try {
-      const id = await uploadSession(s, (step) => set({ step }));
-      set({ step: "finding the duels…" });
-      const r = await processRecording(id);
+      const id = await uploadSession(
+        s,
+        (step) => set({ step }),
+        (frac) => set({ pct: 0.6 * frac }),
+      );
+      set({ step: "finding the duels…", pct: 0.6 });
+      const r = await processRecording(id, (stage, frac) => set({ step: `finding the duels: ${stage}…`, pct: 0.6 + 0.35 * frac }));
       set({ result: r });
       if (r.summary.duels < MIN_DUELS) {
         // without enough duels there's no scenario: the explanation (r.problems) is already on screen
-        set({ step: null });
+        set({ step: null, pct: null });
         return;
       }
-      set({ step: "building the scenario…" });
-      set({ spec: await generateScenario(id, chosen), step: null });
+      set({ step: "building the scenario…", pct: 0.95 });
+      set({ spec: await generateScenario(id, chosen), step: null, pct: null });
     } catch (e) {
-      set({ error: (e as Error).message, step: null });
+      set({ error: (e as Error).message, step: null, pct: null });
     }
   }
 
@@ -185,7 +191,19 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
           Build scenario
         </button>
       </div>
-      {step && <p className="muted small pulse">{step}</p>}
+      {step && (
+        <div className="rec-progress">
+          {pct !== null && (
+            <span className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}>
+              <span className="fill" style={{ width: `${Math.max(3, Math.round(pct * 100))}%` }} />
+            </span>
+          )}
+          <p className="muted small pulse">
+            {step}
+            {pct !== null && ` ${Math.round(pct * 100)}%`}
+          </p>
+        </div>
+      )}
       {error && <p className="error small">{error}</p>}
       {result && (
         <p className="muted small">
@@ -201,7 +219,8 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
           {result.boxes !== undefined && (
             <>
               {" "}
-              · {result.boxes} color boxes, {result.candidates} shaped like a person, {result.dropped_hud} HUD boxes dropped
+              · {result.boxes} color boxes, {result.candidates} shaped like a person,{" "}
+              {result.dropped_static ?? 0} of them on HUD spots (kill feed, health, weapon) dropped
             </>
           )}
         </p>

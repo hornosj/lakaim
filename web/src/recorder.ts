@@ -4,7 +4,7 @@
 // server (which hands them to the Sprite), processes them and builds the scenario.
 
 import type { ScenarioSpec } from "./trainer/catalog";
-import { apiFetch } from "./api";
+import { apiFetch, currentCode } from "./api";
 
 export const RECORDER = "http://127.0.0.1:47800";
 /** the .exe served by the site itself (the Dockerfile builds it from source; the repo is private) */
@@ -91,6 +91,8 @@ export interface ProcessResult {
   id: string;
   summary: DuelSummary;
   dropped_hud: number;
+  /** boxes on screen spots that were HUD in this match (kill feed, health, the weapon in hand) */
+  dropped_static?: number;
   dropped_short: number;
   candidates: number;
   boxes?: number;
@@ -100,8 +102,27 @@ export interface ProcessResult {
   quality?: { screen_s?: number; recording_s?: number; screen_coverage?: number };
 }
 
-/** downloads the recording from the local recorder and uploads it to the server, file by file */
-export async function uploadSession(s: LocalSession, onStep: (msg: string) => void): Promise<string> {
+/** PUT with upload progress (fetch can't report it) */
+function putWithProgress(url: string, body: ArrayBuffer, onBytes: (sent: number) => void): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url);
+    const code = currentCode();
+    if (code) x.setRequestHeader("x-lakaim-code", code);
+    x.upload.onprogress = (e) => onBytes(e.loaded);
+    x.onload = () => resolve(x.status);
+    x.onerror = () => reject(new Error("the upload was interrupted (network)"));
+    x.send(body);
+  });
+}
+
+/** downloads the recording from the local recorder and uploads it to the server, file by file;
+ * `onProgress` gets the fraction of the recording's bytes already sent */
+export async function uploadSession(
+  s: LocalSession,
+  onStep: (msg: string) => void,
+  onProgress: (frac: number) => void = () => {},
+): Promise<string> {
   const created = await apiFetch("/api/recordings", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -109,6 +130,8 @@ export async function uploadSession(s: LocalSession, onStep: (msg: string) => vo
   });
   if (!created.ok) throw new Error(`the server rejected the recording (${created.status})`);
   const { id } = await created.json();
+  const total = s.files.filter((x) => FILES.includes(x.name)).reduce((a, x) => a + x.bytes, 0) || 1;
+  let done = 0;
   for (const f of FILES) {
     if (!s.files.some((x) => x.name === f)) continue;
     onStep(`uploading ${f}…`);
@@ -116,16 +139,38 @@ export async function uploadSession(s: LocalSession, onStep: (msg: string) => vo
       if (!r.ok) throw new Error(`the recorder didn't return ${f}`);
       return r.arrayBuffer();
     });
-    const put = await apiFetch(`/api/recordings/${id}/files/${f}`, { method: "PUT", body: blob });
-    if (!put.ok) throw new Error(`the server rejected ${f} (${put.status})`);
+    const status = await putWithProgress(`/api/recordings/${id}/files/${f}`, blob, (sent) =>
+      onProgress(Math.min(1, (done + sent) / total)),
+    );
+    if (status < 200 || status >= 300) throw new Error(`the server rejected ${f} (${status})`);
+    done += blob.byteLength;
+    onProgress(Math.min(1, done / total));
   }
   return id;
 }
 
-export async function processRecording(id: string): Promise<ProcessResult> {
-  const r = await apiFetch(`/api/recordings/${id}/process`, { method: "POST" });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `processing failed (${r.status})`);
-  return r.json();
+/** Finds the duels. The server works in the background (202) and this polls the
+ * stage until it is done; `onProgress` gets the stage and a 0..1 fraction. */
+export async function processRecording(
+  id: string,
+  onProgress: (stage: string, frac: number) => void = () => {},
+): Promise<ProcessResult> {
+  const url = `/api/recordings/${id}/process`;
+  const fail = async (r: Response) => {
+    throw new Error((await r.json().catch(() => ({}))).detail ?? `processing failed (${r.status})`);
+  };
+  const r = await apiFetch(url, { method: "POST" });
+  if (r.status === 200) return r.json(); // finished right away
+  if (r.status !== 202) return fail(r);
+  for (;;) {
+    await new Promise((ok) => setTimeout(ok, 500));
+    const p = await apiFetch(url);
+    if (!p.ok) return fail(p);
+    const st = await p.json();
+    if (st.status === "error") throw new Error(st.detail ?? "processing failed");
+    onProgress(st.stage ?? "", st.progress ?? 0);
+    if (st.status === "done") return st as ProcessResult;
+  }
 }
 
 export async function generateScenario(id: string, focus: string): Promise<ScenarioSpec> {

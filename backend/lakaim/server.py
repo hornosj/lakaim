@@ -55,6 +55,10 @@ GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
 
 # in tests the coach runs on the same thread, so the result is deterministic
 RUN_COACH_INLINE = False
+# recording processing jobs, per recording folder: {"status", "stage", "progress", "result"|"detail"}
+_process_jobs: dict[str, dict] = {}
+# in tests, POST .../process answers with the result directly (200), as before
+RUN_JOBS_INLINE = False
 
 app = FastAPI(title="Lakaim")
 # the KovaaK's map library is ~500 KB of JSON; ~60 KB compressed
@@ -340,8 +344,38 @@ else:
         (d / name).write_bytes(data)
         return JSONResponse({"ok": True, "bytes": len(data)})
 
+    def _process_result(rid: str, rep: dict) -> dict:
+        return {"id": rid, "summary": rep["summary"], "dropped_hud": rep["dropped_hud"],
+                "dropped_static": rep.get("dropped_static", 0), "dropped_short": rep["dropped_short"],
+                "candidates": rep["candidates"], "boxes": rep["boxes"], "dropped_shape": rep["dropped_shape"],
+                "quality": rep["quality"], "problems": rep["problems"]}
+
+    def _run_process(d: Path, rid: str, job: dict) -> None:
+        def say(stage: str, frac: float) -> None:
+            job.update(stage=stage, progress=round(0.1 + 0.9 * frac, 3))
+
+        try:
+            job.update(stage="reading the recording", progress=0.02)
+            rep = recording.extract(recording.load(d), say).to_dict()
+            (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+            job.update(status="done", stage="done", progress=1.0, result=_process_result(rid, rep))
+        except Exception as e:  # noqa: BLE001 — corrupt parquet, malformed manifest: reported to the player
+            logging.exception("processing %s", rid)
+            job.update(status="error", detail=f"unreadable recording: {type(e).__name__}: {e}")
+
+    def _public(job: dict) -> dict:
+        out = {k: job[k] for k in ("status", "stage", "progress") if k in job}
+        if job["status"] == "done":
+            out.update(job["result"])
+        if job["status"] == "error":
+            out["detail"] = job["detail"]
+        return out
+
     @app.post("/api/recordings/{rid}/process")
     def process_recording(rid: str) -> JSONResponse:
+        """Starts finding the duels in the background (202) and the page polls
+        GET .../process for the stage; a long match takes a while and a silent
+        request would also hit the Machine's forwarding timeout."""
         s = store()
         d = s.recording_dir(rid)
         if d is None:
@@ -349,15 +383,33 @@ else:
         missing = [f for f in ("manifest.json", "mouse.parquet") if not (d / f).exists()]
         if missing:
             raise HTTPException(422, f"missing files: {', '.join(missing)}")
-        try:
-            rep = recording.extract(recording.load(d)).to_dict()
-        except Exception as e:  # noqa: BLE001 — corrupt parquet, malformed manifest: becomes a 422
-            raise HTTPException(422, f"unreadable recording: {type(e).__name__}: {e}") from e
-        (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
-        return JSONResponse({"id": rid, "summary": rep["summary"], "dropped_hud": rep["dropped_hud"],
-                             "dropped_short": rep["dropped_short"], "candidates": rep["candidates"],
-                             "boxes": rep["boxes"], "dropped_shape": rep["dropped_shape"],
-                             "quality": rep["quality"], "problems": rep["problems"]})
+        key = str(d)
+        job = _process_jobs.get(key)
+        if job and job["status"] == "running":
+            return JSONResponse(_public(job), status_code=202)
+        job = {"status": "running", "stage": "starting", "progress": 0.0}
+        _process_jobs[key] = job
+        if RUN_JOBS_INLINE:
+            _run_process(d, rid, job)
+            if job["status"] == "error":
+                raise HTTPException(422, job["detail"])
+            return JSONResponse(job["result"])
+        threading.Thread(target=_run_process, args=(d, rid, job), daemon=True).start()
+        return JSONResponse(_public(job), status_code=202)
+
+    @app.get("/api/recordings/{rid}/process")
+    def process_status(rid: str) -> JSONResponse:
+        s = store()
+        d = s.recording_dir(rid)
+        if d is None:
+            raise HTTPException(404)
+        job = _process_jobs.get(str(d))
+        if job:
+            return JSONResponse(_public(job))
+        duels = s.duels(rid)
+        if duels is None:
+            raise HTTPException(404, "not processed yet")
+        return JSONResponse({"status": "done", "stage": "done", "progress": 1.0, **_process_result(rid, duels)})
 
     @app.get("/api/recordings")
     def list_recordings() -> list[dict]:

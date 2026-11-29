@@ -115,6 +115,13 @@ def generate(duels: list[dict], focus: str = "todos", scores: dict | None = None
     max_yaw = max(abs(o[0]) for o in offsets)
     max_pitch = max(abs(o[1]) for o in offsets)
     box = {"yaw": float(np.clip(max_yaw + 8, 20, 70)), "pitch": float(np.clip(max_pitch + 6, 10, 25))}
+    # the arena is capped (a 103° FOV shows heads up to ~35° above or below the crosshair):
+    # points beyond it are dropped instead of failing the whole scenario
+    inside = [o for o in offsets if abs(o[0]) <= box["yaw"] and abs(o[1]) <= box["pitch"]]
+    if len(inside) < len(offsets):
+        rules.append(f"{len(offsets) - len(inside)} of {len(offsets)} spawn points were beyond the arena "
+                     f"(±{box['yaw']:.0f}° × ±{box['pitch']:.0f}°) and were left out")
+        offsets = inside
 
     accuracy = scores.get("first_shot_on_body_rate")
     if accuracy is not None and accuracy >= 0.8:

@@ -1349,3 +1349,9 @@ a.button-link {
   gap: 6px;
   margin-top: 8px;
 }
+
+.rec-progress {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}

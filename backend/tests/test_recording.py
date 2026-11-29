@@ -186,3 +186,27 @@ def test_box_angles_use_the_screen_width_of_each_frame(tmp_path):
     # 2560 px monitor; screen_stats (as in the old recorder) says 1920
     rep = report(tmp_path, [DUELS[0]], hud=False, width=2560, stats_width=1920)
     assert rep.duels[0].offset_yaw == pytest.approx(14.0, abs=0.3)
+
+
+def test_screen_spots_lit_while_the_camera_turns_are_masked_as_hud():
+    import numpy as np
+
+    from lakaim.recording import _static_mask
+
+    n = 1000
+    t = np.repeat(np.arange(n, dtype=float), 2)  # two boxes per frame
+    x = np.empty(2 * n)
+    y = np.empty(2 * n)
+    x[0::2], y[0::2] = 500.0, -350.0  # kill feed: same spot in every frame
+    x[1::2] = np.linspace(-700, 700, n)  # an enemy sweeping across the screen as the camera turns
+    y[1::2] = 40.0
+    sw = np.full(2 * n, 1920.0)
+    turning = np.full(2 * n, 120.0)
+    drop = _static_mask(t, x, y, sw, turning)
+    assert drop[0::2].all()
+    assert drop[1::2].mean() < 0.05
+    # an enemy held at the crosshair while tracking is never masked
+    x[1::2], y[1::2] = 10.0, -20.0
+    assert not _static_mask(t, x, y, sw, turning)[1::2].any()
+    # with the camera still there is nothing to learn from
+    assert not _static_mask(t, x, y, sw, np.zeros(2 * n)).any()

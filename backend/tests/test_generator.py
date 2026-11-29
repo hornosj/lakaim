@@ -93,3 +93,13 @@ def test_validate_catches_broken_specs(tmp_path):
     spec["spawn"]["offsets"].append([500, 0])
     problems = generator.validate(spec)
     assert any("radius" in p for p in problems) and any("outside the area" in p for p in problems)
+
+
+def test_spawn_points_beyond_the_arena_are_dropped_not_fatal(tmp_path):
+    ds = duels(tmp_path)
+    ds[0] = {**ds[0], "head_offset_pitch": 33.0}  # a head way above the crosshair (stairs), beyond the ±25° cap
+    spec = generator.generate(ds)
+    assert all(abs(o[1]) <= spec["box"]["pitch"] for o in spec["spawn"]["offsets"])
+    assert len(spec["spawn"]["offsets"]) == 2 * len(ds) - 2
+    assert any("beyond the arena" in r for r in spec["source"]["rules"])
+    assert generator.validate(spec) == []

@@ -100,3 +100,23 @@ def test_recorder_download_is_served_without_the_access_code(tmp_path, monkeypat
     r = c.get("/download/lakaim-recorder.exe")
     assert r.status_code == 200 and r.content[:2] == b"MZ"
     assert "attachment" in r.headers["content-disposition"]
+
+
+def test_processing_runs_in_the_background_and_reports_progress(tmp_path, monkeypatch):
+    import time
+
+    c = client(tmp_path, monkeypatch)
+    monkeypatch.setattr(server, "RUN_JOBS_INLINE", False)
+    rid = upload(c, write(tmp_path / "rec", DUELS))
+    assert c.get(f"/api/recordings/{rid}/process").status_code == 404  # not started
+    started = c.post(f"/api/recordings/{rid}/process")
+    assert started.status_code == 202 and started.json()["status"] == "running"
+    for _ in range(200):
+        st = c.get(f"/api/recordings/{rid}/process").json()
+        assert 0.0 <= st["progress"] <= 1.0 and st["stage"]
+        if st["status"] != "running":
+            break
+        time.sleep(0.05)
+    assert st["status"] == "done" and st["summary"]["duels"] == len(DUELS)
+    # the generator reads what the job saved
+    assert c.post(f"/api/recordings/{rid}/generate", json={"focus": "todos"}).status_code == 200

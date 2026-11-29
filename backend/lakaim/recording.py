@@ -17,7 +17,10 @@ Everything on the same QPC clock, so the crosshair (the mouse) and the enemy
    box's angle on screen): an enemy standing still in the world stays right
    there when the camera turns.
 3. HUD: whatever stays still on the SCREEN while the camera turns is interface,
-   not an enemy.
+   not an enemy. Two layers: spots of the screen that keep showing the color
+   while the camera turns are masked for the whole match (kill feed, health,
+   the weapon in hand: they break a world-space track into short pieces that
+   would slip past a per-track check), then the per-track check.
 4. Persistence: a duel lasts at least a few frames.
 """
 
@@ -27,6 +30,7 @@ import json
 import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 
@@ -47,6 +51,15 @@ HEAD_FROM_TOP = 0.09  # the head center sits ~9% of the box height down from the
 HEAD_RADIUS = 0.065  # head radius ≈ 6.5% of the body height
 WINDOW_MS = 1500.0  # how long after appearing we look at the player's response
 OVERSHOOT_AFTER_REACH_MS = 300.0  # overshoot is searched for up to this long after reaching the head
+# Static-HUD mask, learned per match (see _static_mask)
+STATIC_CELLS_X = 80  # the screen is split into 80 columns (24 px at 1920) and square rows
+STATIC_CAMERA_DEG_S = 40.0  # "the camera is turning": faster than this
+STATIC_OCCUPANCY = 0.005  # a cell lit in more than 0.5% of the turning frames is HUD
+STATIC_KEEP_CENTER = 110.0 / 1920.0  # never mask around the crosshair (tracking keeps the enemy there), fraction of width
+STATIC_MIN_FRAMES = 200  # turning frames needed to learn the mask at all
+STATIC_MIN_HITS = 60  # ...and at least this many of them (~0.3 s): short recordings have few turning frames
+
+Progress = Callable[[str, float], None]  # (stage, 0..1 of the whole extraction)
 
 
 @dataclass
@@ -124,6 +137,7 @@ class DuelReport:
     candidates: int = 0  # boxes that passed the shape check
     boxes: int = 0  # boxes of the outline color, before any filter
     dropped_shape: int = 0
+    dropped_static: int = 0  # boxes on screen spots masked as HUD for this match
     dropped_hud: int = 0
     dropped_short: int = 0
     quality: dict = field(default_factory=dict)
@@ -148,7 +162,68 @@ def _pixel_to_deg(px: np.ndarray, width: int, fov_h: float) -> np.ndarray:
     return np.degrees(np.arctan(px / focal))
 
 
-def extract(rec: Recording) -> DuelReport:
+def _static_mask(t: np.ndarray, x: np.ndarray, y: np.ndarray, sw: np.ndarray, cam_speed: np.ndarray) -> np.ndarray:
+    """Which boxes sit on a screen spot that is HUD in this match.
+
+    A real enemy moves on screen when the camera turns; interface (kill feed,
+    health, ability icons, a red weapon skin in hand) stays put. So we count, per
+    screen cell, in how many camera-turning frames it held a box; cells above
+    STATIC_OCCUPANCY (and their neighbors) are masked. The crosshair area is never
+    masked: while tracking, the enemy stays right there as the camera turns.
+    `x`, `y` are pixels relative to the screen center; returns True = drop."""
+    turning = cam_speed > STATIC_CAMERA_DEG_S
+    n_turning = len(np.unique(t[turning]))
+    if n_turning < STATIC_MIN_FRAMES:
+        return np.zeros(len(t), bool)
+    cell = sw / STATIC_CELLS_X
+    gx = np.floor(x / cell).astype(np.int64)
+    gy = np.floor(y / cell).astype(np.int64)
+    span = STATIC_CELLS_X  # enough for any aspect ratio, both signs
+    key = (gy + span) * (4 * span) + (gx + 2 * span)
+    # each (frame, cell) counted once
+    frame_cell = np.unique(np.stack([t[turning], key[turning].astype(float)], 1), axis=0)
+    cells, counts = np.unique(frame_cell[:, 1].astype(np.int64), return_counts=True)
+    hot = set(cells[counts > max(STATIC_OCCUPANCY * n_turning, STATIC_MIN_HITS)].tolist())
+    if not hot:
+        return np.zeros(len(t), bool)
+    hot |= {c + dy * (4 * span) + dx for c in hot for dy in (-1, 0, 1) for dx in (-1, 0, 1)}
+    near_crosshair = np.hypot(x, y) < STATIC_KEEP_CENTER * sw
+    return np.isin(key, np.fromiter(hot, np.int64)) & ~near_crosshair
+
+
+def _link(rows: np.ndarray) -> list[np.ndarray]:
+    """Joins boxes into tracks in WORLD space (columns 6, 7), frame to frame.
+
+    `rows` sorted by time. Only tracks seen in the last LINK_GAP_MS are
+    candidates, so the cost follows the boxes on screen, not the whole match."""
+    tracks: list[list[int]] = []
+    last_t: list[float] = []
+    active: list[int] = []
+    t, wy, wp = rows[:, 0], rows[:, 6], rows[:, 7]
+    for i in range(len(rows)):
+        ti = t[i]
+        active = [a for a in active if ti - last_t[a] <= LINK_GAP_MS]
+        best, best_d = -1, LINK_DEG
+        for a in active:
+            j = tracks[a][-1]
+            if ti <= t[j]:
+                continue
+            d = math.hypot(wy[i] - wy[j], wp[i] - wp[j])
+            if d < best_d:
+                best, best_d = a, d
+        if best < 0:
+            tracks.append([i])
+            last_t.append(ti)
+            active.append(len(tracks) - 1)
+        else:
+            tracks[best].append(i)
+            last_t[best] = ti
+    return [rows[idx] for idx in tracks]
+
+
+def extract(rec: Recording, progress: Progress | None = None) -> DuelReport:
+    say = progress or (lambda stage, frac: None)
+    say("reading the mouse", 0.02)
     man = rec.manifest
     dpc = _deg_per_count(man)
     fov = float(man.get("fov_h") or 103.0)
@@ -165,59 +240,57 @@ def extract(rec: Recording) -> DuelReport:
 
     e = rec.enemies
     rep.boxes = int(len(e))
-    shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * e[:, 8]) if len(e) else np.array([], bool)
-    e = e[shape] if len(e) else e
-    rep.candidates = int(len(e))
-    rep.dropped_shape = rep.boxes - rep.candidates
+    say("finding the HUD", 0.1)
+    if len(e):
+        cam_speed = np.interp(e[:, 0], kin.t, kin.speed)
+        static = _static_mask(e[:, 0], e[:, 2], e[:, 3], e[:, 8], cam_speed)
+        shape = (e[:, 5] >= MIN_ASPECT * e[:, 4]) & (e[:, 4] <= MAX_WIDTH_FRAC * e[:, 8])
+        rep.candidates = int(shape.sum())
+        rep.dropped_shape = rep.boxes - rep.candidates
+        rep.dropped_static = int((shape & static).sum())
+        e = e[shape & ~static]
 
-    # everything in degrees: the box's angle on screen and its position in the world
-    rows = []
-    for t, _k, cx, cy, w, h, top, _cells, sw in e:
-        # the camera AT THE INSTANT of the frame: in a 200°/s flick, a 1 ms mismatch already
-        # shifts the enemy half a degree in the world and invents a side switch
-        cam_y = float(np.interp(t, kin.t, kin.yaw))
-        cam_p = float(np.interp(t, kin.t, kin.pitch))
+    # everything in degrees: the box's angle on screen and its position in the world,
+    # with the camera AT THE INSTANT of the frame: in a 200°/s flick, a 1 ms mismatch
+    # already shifts the enemy half a degree in the world and invents a side switch
+    say("placing the boxes in the world", 0.2)
+    if len(e):
+        t, cx, cy, w, h, top, sw = e[:, 0], e[:, 2], e[:, 3], e[:, 4], e[:, 5], e[:, 6], e[:, 8]
+        cam_y = np.interp(t, kin.t, kin.yaw)
+        cam_p = np.interp(t, kin.t, kin.pitch)
+        focal = (sw / 2.0) / math.tan(math.radians(fov / 2.0))
 
-        def deg(px: float) -> float:
-            return float(_pixel_to_deg(np.array([px]), int(sw), fov)[0])
+        def deg(px: np.ndarray) -> np.ndarray:
+            return np.degrees(np.arctan(px / focal))
 
         ax = deg(cx)
         ay = -deg(cy)  # screen: +y down
-        head_y = top + HEAD_FROM_TOP * h
-        ahead = -deg(head_y)
+        ahead = -deg(top + HEAD_FROM_TOP * h)
         hdeg = deg(cy + h / 2) - deg(cy - h / 2)
         wdeg = deg(cx + w / 2) - deg(cx - w / 2)
-        rows.append((t, ax, ay, ahead, hdeg, wdeg, cam_y + ax, cam_p + ay))
+        rows = np.column_stack([t, ax, ay, ahead, hdeg, wdeg, cam_y + ax, cam_p + ay])
+        rows = rows[np.lexsort(rows.T[::-1])]
+    else:
+        rows = np.zeros((0, 8))
 
-    tracks: list[list[tuple]] = []
-    for r in sorted(rows):
-        best, best_d = None, LINK_DEG
-        for tr in tracks:
-            last = tr[-1]
-            if r[0] - last[0] > LINK_GAP_MS or r[0] <= last[0]:
-                continue
-            d = math.hypot(r[6] - last[6], r[7] - last[7])
-            if d < best_d:
-                best, best_d = tr, d
-        if best is None:
-            tracks.append([r])
-        else:
-            best.append(r)
+    say("following each enemy", 0.3)
+    tracks = _link(rows)
 
-    for tr in tracks:
-        dur = tr[-1][0] - tr[0][0]
+    say("measuring your reactions", 0.6)
+    for n, tr in enumerate(tracks):
+        if n % 200 == 0:
+            say("measuring your reactions", 0.6 + 0.35 * n / max(1, len(tracks)))
+        dur = tr[-1, 0] - tr[0, 0]
         if dur < MIN_TRACK_MS:
             rep.dropped_short += 1
             continue
-        ax = np.array([p[1] for p in tr])
-        ay = np.array([p[2] for p in tr])
-        i0, i1 = kin.index(tr[0][0]), kin.index(tr[-1][0])
+        i0, i1 = kin.index(tr[0, 0]), kin.index(tr[-1, 0])
         cam_moved = float(np.hypot(np.ptp(kin.yaw[i0 : i1 + 1]), np.ptp(kin.pitch[i0 : i1 + 1])))
-        screen_moved = float(np.hypot(np.ptp(ax), np.ptp(ay)))
+        screen_moved = float(np.hypot(np.ptp(tr[:, 1]), np.ptp(tr[:, 2])))
         if cam_moved > HUD_CAMERA_DEG and screen_moved < HUD_SCREEN_DEG:
             rep.dropped_hud += 1
             continue
-        rep.duels.append(_duel(tr, kin, clicks))
+        rep.duels.append(_duel([tuple(float(v) for v in r) for r in tr], kin, clicks))
 
     rep.duels.sort(key=lambda d: d.t_appear_ms)
     rep.quality = {
@@ -230,8 +303,10 @@ def extract(rec: Recording) -> DuelReport:
         "recorder_version": man.get("app_version"),
         **_screen_coverage(rec),
     }
+    say("checking the recording", 0.97)
     rep.problems = diagnose(rec, rep)
     rep.quality["problems"] = rep.problems
+    say("done", 1.0)
     return rep
 
 
@@ -377,13 +452,12 @@ def _duel(tr: list[tuple], kin: Kinematics, clicks: np.ndarray) -> Duel:
     track_t = np.array([p[0] for p in tr])
     head_world_yaw = np.array([p[6] for p in tr])
     head_world_pitch = np.array([p[7] - p[2] + p[3] for p in tr])  # the head in world space
-    for j in range(i_s, i_e + 1):
-        t = kin.t[j]
-        hy = np.interp(t, track_t, head_world_yaw)
-        hp = np.interp(t, track_t, head_world_pitch)
-        if math.hypot(kin.yaw[j] - hy, kin.pitch[j] - hp) <= max(head_r, 0.25):
-            reach = t - t0
-            break
+    tt_all = kin.t[i_s : i_e + 1]
+    gap = np.hypot(kin.yaw[i_s : i_e + 1] - np.interp(tt_all, track_t, head_world_yaw),
+                   kin.pitch[i_s : i_e + 1] - np.interp(tt_all, track_t, head_world_pitch))
+    hit = np.nonzero(gap <= max(head_r, 0.25))[0]
+    if len(hit):
+        reach = float(tt_all[hit[0]] - t0)
     if flick > 0.3 and reach is not None:
         # overshoot: how far the crosshair went past the head IN THE FLICK DIRECTION, measured
         # against the head at that instant (following a strafing enemy is not going past it),
