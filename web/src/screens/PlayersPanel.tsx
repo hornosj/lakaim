@@ -97,6 +97,7 @@ export default function PlayersPanel() {
             <tr key={p.id}>
               <td>
                 {p.name} {p.owner && <small className="muted">(você)</small>}
+                {p.demo && <small className="muted"> (demo: anyone without a code; revoke to turn it off)</small>}
                 {p.revoked && <small className="error"> revogado</small>}
               </td>
               <td className="muted">{p.created}</td>

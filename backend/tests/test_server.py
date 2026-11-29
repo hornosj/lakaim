@@ -29,6 +29,7 @@ def test_access_code_closes_the_api(tmp_path, monkeypatch):
 
     c = client(tmp_path, monkeypatch)
     monkeypatch.setattr(server, "OWNER_CODE_SHA256", players.code_hash("dono"))
+    monkeypatch.setattr(server, "DEMO", False)
     assert c.get("/api/health").status_code == 200
     assert c.get("/api/sessions").status_code == 401
     assert c.get("/api/sessions", headers={"x-lakaim-code": "dono"}).status_code == 200

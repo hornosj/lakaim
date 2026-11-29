@@ -50,6 +50,7 @@ class Player:
     name: str
     owner: bool
     created: str
+    demo: bool = False
 
 
 class Registry:
@@ -84,7 +85,7 @@ class Registry:
         for pid, p in self._load()["players"].items():
             # compara todos, em tempo constante, para não vazar qual prefixo bateu
             if hmac.compare_digest(p["code_sha256"], h) and not p.get("revoked"):
-                found = Player(pid, p["name"], bool(p.get("owner")), p.get("created", ""))
+                found = Player(pid, p["name"], bool(p.get("owner")), p.get("created", ""), bool(p.get("demo")))
         return found
 
     def create(self, name: str, owner: bool = False, code_sha256: str | None = None) -> tuple[Player, str | None]:
@@ -116,6 +117,7 @@ class Registry:
                 "id": pid,
                 "name": p["name"],
                 "owner": bool(p.get("owner")),
+                "demo": bool(p.get("demo")),
                 "revoked": bool(p.get("revoked")),
                 "created": p.get("created"),
                 "sessions": len(list(sessions.iterdir())) if sessions.exists() else 0,
@@ -149,3 +151,29 @@ class Registry:
             if src.exists():
                 shutil.move(str(src), str(dest / item))
         return owner
+
+
+    def ensure_demo(self, name: str = "Demo") -> Player | None:
+        """The shared demo account: whoever opens the site WITHOUT a code lands here
+        (e.g. a hackathon judge), starting empty. It is a regular guest (daily coach
+        cap, no admin) whose code nobody knows: a random one is hashed and thrown
+        away. Revoking it from the Players panel turns the demo off (returns None)."""
+        for pid, p in self._load()["players"].items():
+            if p.get("demo"):
+                return None if p.get("revoked") else Player(pid, p["name"], False, p.get("created", ""), True)
+        with _lock:
+            reg = self._load()
+            pid = "demo"
+            while pid in reg["players"]:
+                pid = f"demo-{secrets.token_hex(2)}"
+            reg["players"][pid] = {
+                "name": name,
+                "code_sha256": code_hash(new_code()),
+                "owner": False,
+                "demo": True,
+                "revoked": False,
+                "created": time.strftime("%Y-%m-%d %H:%M"),
+            }
+            self._save(reg)
+        self.folder(pid).mkdir(parents=True, exist_ok=True)
+        return Player(pid, name, False, reg["players"][pid]["created"], True)

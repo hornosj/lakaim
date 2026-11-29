@@ -38,6 +38,8 @@ export interface Me {
   id: string;
   name: string;
   owner: boolean;
+  /** the shared demo account a visitor without a code lands in */
+  demo?: boolean;
 }
 
 export async function checkAccess(): Promise<{ required: boolean; ok: boolean; player: Me | null }> {
@@ -58,6 +60,7 @@ export interface PlayerRow {
   id: string;
   name: string;
   owner: boolean;
+  demo?: boolean;
   revoked: boolean;
   created: string;
   sessions: number;

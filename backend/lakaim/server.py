@@ -45,6 +45,11 @@ UPSTREAM_TOKEN = os.environ.get("LAKAIM_UPSTREAM_TOKEN", "")
 # desenvolvimento local), o site fica aberto e tudo vai para a raiz de DATA.
 OWNER_CODE_SHA256 = os.environ.get("LAKAIM_OWNER_CODE_SHA256", "")
 OWNER_NAME = os.environ.get("LAKAIM_OWNER_NAME", "Dono")
+# Demo account (players.ensure_demo): a request WITHOUT a code enters a shared,
+# initially empty guest account, so a judge can try the site with no credentials.
+# A wrong code still gets 401. Off with LAKAIM_DEMO=0.
+DEMO = os.environ.get("LAKAIM_DEMO", "1") not in ("", "0", "false", "no")
+DEMO_NAME = os.environ.get("LAKAIM_DEMO_NAME", "Demo")
 # convidados gastam os créditos do Claude do dono: teto de idas ao coach por dia
 GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
 
@@ -135,7 +140,10 @@ def health() -> dict:
 def _resolve(request: Request) -> players.Player | None:
     reg = registry()
     reg.ensure_owner(OWNER_CODE_SHA256, OWNER_NAME)  # idempotente; na 1ª vez herda os dados soltos
-    return reg.resolve(request.headers.get("x-lakaim-code"))
+    code = (request.headers.get("x-lakaim-code") or "").strip()
+    if not code and DEMO:
+        return reg.ensure_demo(DEMO_NAME)
+    return reg.resolve(code)
 
 
 @app.middleware("http")
@@ -149,7 +157,8 @@ async def who_is_playing(request: Request, call_next):
         return JSONResponse({
             "required": True,
             "ok": player is not None,
-            "player": {"id": player.id, "name": player.name, "owner": player.owner} if player else None,
+            "player": {"id": player.id, "name": player.name, "owner": player.owner, "demo": player.demo}
+            if player else None,
         })
     if player is None:
         return JSONResponse({"detail": "código de acesso"}, status_code=401)

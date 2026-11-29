@@ -17,6 +17,7 @@ def site(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "DATA", tmp_path)
     monkeypatch.setattr(server, "OWNER_CODE_SHA256", players.code_hash(OWNER_CODE))
     monkeypatch.setattr(server, "OWNER_NAME", "João")
+    monkeypatch.setattr(server, "DEMO", False)
     return TestClient(server.app)
 
 
@@ -113,3 +114,32 @@ def test_local_dev_without_owner_stays_open(tmp_path, monkeypatch):
     c = TestClient(server.app)
     assert c.get("/api/access").json()["required"] is False
     assert c.get("/api/sessions").status_code == 200
+
+
+@pytest.fixture
+def demo_site(site, monkeypatch):
+    monkeypatch.setattr(server, "DEMO", True)
+    return site
+
+
+def test_no_code_enters_the_empty_demo_account(demo_site):
+    mine = demo_site.post("/api/sessions", content=json.dumps(flick_session(YAWS)), headers=as_(OWNER_CODE)).json()
+    me = demo_site.get("/api/access").json()
+    assert me["ok"] and me["player"]["demo"] is True and me["player"]["owner"] is False
+    assert demo_site.get("/api/sessions").json() == []  # starts empty: the owner's data is not there
+    theirs = demo_site.post("/api/sessions", content=json.dumps(flick_session(YAWS))).json()
+    assert [s["session_id"] for s in demo_site.get("/api/sessions").json()] == [theirs["session_id"]]
+    assert theirs["session_id"] not in [s["session_id"] for s in demo_site.get("/api/sessions", headers=as_(OWNER_CODE)).json()]
+    assert mine["session_id"] != theirs["session_id"]
+
+
+def test_demo_is_a_guest_and_a_wrong_code_is_still_refused(demo_site):
+    assert demo_site.get("/api/sessions", headers=as_("chute")).status_code == 401
+    assert demo_site.get("/api/admin/players").status_code == 403
+    listed = demo_site.get("/api/admin/players", headers=as_(OWNER_CODE)).json()
+    demo = [p for p in listed if p["demo"]]
+    assert len(demo) == 1 and not demo[0]["owner"]
+    # revoking the demo account in the Players panel turns the demo off
+    assert demo_site.post(f"/api/admin/players/{demo[0]['id']}/revoke", headers=as_(OWNER_CODE)).status_code == 200
+    assert demo_site.get("/api/sessions").status_code == 401
+    assert demo_site.get("/api/access").json()["ok"] is False

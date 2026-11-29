@@ -65,7 +65,19 @@ export default function App() {
     forgetCode();
     setMe(null);
     setDraft("");
+    setWrong(false);
     setState("need");
+  }
+
+  // no code = the shared demo account (when the server has it on)
+  async function tryDemo() {
+    forgetCode();
+    const a = await checkAccess();
+    setWrong(!a.ok);
+    if (a.ok) {
+      setMe(a.player);
+      setState("ok");
+    }
   }
 
   if (state === "ok") return <Main me={me} onLogout={logout} />;
@@ -87,6 +99,12 @@ export default function App() {
               </button>
             </div>
             {wrong && <p className="error small">Código errado.</p>}
+            <p className="muted small">
+              No code?{" "}
+              <button type="button" className="link" onClick={tryDemo}>
+                Try the demo account
+              </button>
+            </p>
           </form>
         </main>
       )}
@@ -182,10 +200,10 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
           <span className="tag">seu coach de mira</span>
           {me && (
             <span className="me">
-              {me.name}
+              {me.demo ? "Demo account" : me.name}
               {me.owner && <small className="muted"> · dono</small>}
               <button className="link" onClick={onLogout}>
-                sair
+                {me.demo ? "sign in with a code" : "sair"}
               </button>
             </span>
           )}

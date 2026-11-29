@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Roda DENTRO do Sprite: troca o código, instala as dependências e (re)cria o
 # serviço do Lakaim na porta 8080. Os dados do jogador (LAKAIM_DATA) ficam.
-#   bash setup.sh <tarball> <id do connector anthropic> [sha256 do código do dono] [nome do dono]
+#   bash setup.sh <tarball> <id do connector anthropic> [sha256 do código do dono] [nome do dono] [demo 1|0]
 # O dono é quem gerencia os códigos dos jogadores; o Sprite recebe só o HASH do código dele.
 set -euo pipefail
 TARBALL="${1:?tarball}"
 CONN="${2:?id do connector}"
 OWNER_SHA="${3:-}"
 OWNER_NAME="${4:-Dono}"
+DEMO="${5:-1}"  # 1 = visitors without a code enter the shared demo account
 APP=/home/sprite/lakaim
 DATA=/home/sprite/lakaim-data
 
@@ -27,7 +28,7 @@ sprite-env services create lakaim \
   --cmd "$APP/backend/.venv/bin/python" \
   --args "-m,uvicorn,lakaim.server:app,--host,0.0.0.0,--port,8080" \
   --dir "$APP/backend" \
-  --env "LAKAIM_ANTHROPIC_CONNECTION=$CONN,LAKAIM_DATA=$DATA,LAKAIM_WEB=$APP/web/dist,LAKAIM_OWNER_CODE_SHA256=$OWNER_SHA,LAKAIM_OWNER_NAME=$OWNER_NAME" \
+  --env "LAKAIM_ANTHROPIC_CONNECTION=$CONN,LAKAIM_DATA=$DATA,LAKAIM_WEB=$APP/web/dist,LAKAIM_OWNER_CODE_SHA256=$OWNER_SHA,LAKAIM_OWNER_NAME=$OWNER_NAME,LAKAIM_DEMO=$DEMO" \
   --http-port 8080 \
   --no-stream
 

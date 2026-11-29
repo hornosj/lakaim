@@ -11,7 +11,9 @@ param(
   [Parameter(Mandatory)] [string] $Connection,
   [string] $SpriteExe = "$env:USERPROFILE\bin\sprite.exe",
   # o dono dos códigos: lido da variável de usuário LAKAIM_ACCESS_CODE; o Sprite recebe só o sha256
-  [string] $OwnerName = "Dono"
+  [string] $OwnerName = "Dono",
+  # by default a visitor without a code enters the shared demo account; -NoDemo turns it off
+  [switch] $NoDemo
 )
 # "Continue": no PowerShell 5.1 o stderr de um programa nativo (o sprite manda
 # progresso por lá) vira erro fatal com "Stop". Decidimos pelo $LASTEXITCODE.
@@ -42,6 +44,6 @@ if (-not $ownerSha) { Write-Warning "sem LAKAIM_ACCESS_CODE: o Sprite sobe SEM j
 
 # acorda o Sprite antes do envio: frio, ele demora e o upload estoura o tempo
 & $SpriteExe exec -s $Sprite -- true | Out-Null
-& $SpriteExe exec -s $Sprite --file "${tgz}:/tmp/lakaim.tgz" --file "sprite/setup.sh:/tmp/lakaim-setup.sh" -- bash /tmp/lakaim-setup.sh /tmp/lakaim.tgz $Connection $ownerSha $OwnerName
+& $SpriteExe exec -s $Sprite --file "${tgz}:/tmp/lakaim.tgz" --file "sprite/setup.sh:/tmp/lakaim-setup.sh" -- bash /tmp/lakaim-setup.sh /tmp/lakaim.tgz $Connection $ownerSha $OwnerName $(if ($NoDemo) { "0" } else { "1" })
 if ($LASTEXITCODE -ne 0) { throw "setup no Sprite falhou" }
 & $SpriteExe url -s $Sprite
