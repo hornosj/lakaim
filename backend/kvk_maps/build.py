@@ -1,16 +1,16 @@
-"""Classifica os mapas do KovaaK's das playlists do dono no esquema do Lakaim.
+"""Classifies the KovaaK's maps from the owner's playlists into Lakaim's schema.
 
-Entrada: fonte/scenarios.json (os cenários das playlists inscritas, com o que a
-API pública do KovaaK's devolve: descrição, tags, tipo de mira, jogadas).
-Saída: lakaim/coach/kovaaks_maps.json (um registro por mapa, que o
-search_knowledge lê como cartões kind="mapa").
+Input: fonte/scenarios.json (the scenarios from the subscribed playlists, with what
+the public KovaaK's API returns: description, tags, aim type, plays).
+Output: lakaim/coach/kovaaks_maps.json (one record per map, which
+search_knowledge reads as kind="mapa" cards).
 
-O Claude classifica em lotes com saída estruturada: os enums abaixo são o
-vocabulário fechado do esquema (nada de categoria inventada).
+Claude classifies in batches with structured output: the enums below are the
+schema's closed vocabulary (no made-up categories).
 
     cd backend
-    .venv/Scripts/python -m kvk_maps.build            # classifica o que falta
-    .venv/Scripts/python -m kvk_maps.build --force    # reclassifica tudo
+    .venv/Scripts/python -m kvk_maps.build            # classifies what is missing
+    .venv/Scripts/python -m kvk_maps.build --force    # reclassifies everything
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ CACHE = HERE / "fonte" / "classificacao.json"
 MODEL = "claude-sonnet-5-5"
 BATCH = 25
 
-# ------------------------------------------------------------- o esquema
+# ------------------------------------------------------------- the schema
 
 CATEGORIES = {
     "Clicking": ["Dynamic Clicking", "Static Clicking", "Linear Clicking"],
@@ -44,9 +44,9 @@ CATEGORIES = {
 }
 SUBCATEGORIES = [s for subs in CATEGORIES.values() for s in subs]
 SKILLS = [
-    "flick", "micro-ajuste", "velocidade", "precisão", "reação", "leitura de strafe", "suavidade", "reatividade",
-    "controle de braço", "troca de alvo", "estabilidade", "vertical", "headshot", "crosshair placement",
-    "movimento do jogador", "timing", "percepção",
+    "flick", "micro-adjustment", "speed", "precision", "reaction", "strafe reading", "smoothness", "reactivity",
+    "arm control", "target switching", "stability", "vertical", "headshot", "crosshair placement",
+    "player movement", "timing", "perception",
 ]
 SIZES = ["tiny", "small", "medium", "large", "mixed", "unknown"]
 MOTIONS = ["static", "strafe", "linear", "smooth", "erratic", "bounce", "3d", "mixed", "unknown"]
@@ -89,22 +89,22 @@ SCHEMA = {
 }
 
 SYSTEM = """\
-Você classifica cenários (mapas) do KovaaK's FPS Aim Trainer no esquema do Lakaim, um coach de mira. Para cada mapa você recebe o nome exato, a descrição do autor, as tags, o tipo de mira da API do KovaaK's e os nomes das playlists em que ele aparece. Use o seu conhecimento da comunidade do KovaaK's (Voltaic, Aimerz, Revosect, criadores como Matty, Pasu, Popcorn, vox, Floating Heads, Air Angelic, PGT, TacFPS etc.) e as pistas do nome (Small, Micro, Reload, Strafe, Bounce, TS = target switch, Static, Smooth, Reactive, Click, Track, 1wXts = 1 wall X targets, Pokeball, Valorant).
+You classify scenarios (maps) from KovaaK's FPS Aim Trainer into the schema of Lakaim, an aim coach. For each map you get the exact name, the author's description, the tags, the aim type from the KovaaK's API and the names of the playlists it appears in. Use your knowledge of the KovaaK's community (Voltaic, Aimerz, Revosect, creators like Matty, Pasu, Popcorn, vox, Floating Heads, Air Angelic, PGT, TacFPS etc.) and the clues in the name (Small, Micro, Reload, Strafe, Bounce, TS = target switch, Static, Smooth, Reactive, Click, Track, 1wXts = 1 wall X targets, Pokeball, Valorant).
 
-## Categorias (as do benchmark Voltaic do KovaaK's)
-- Clicking: Dynamic Clicking (alvo se mexendo, clicar no timing: Pasu, Popcorn), Static Clicking (alvos parados: 1wXts, ww5t, Pokeball, Tile Frenzy), Linear Clicking (trajetória previsível/linear: Frogtagon, Floating Heads).
-- Tracking (segurar): Precise Tracking (alvo pequeno, suavidade: PGT, Snake Track, Smoothbot), Reactive Tracking (mudanças bruscas de direção: Aether, Ground, Air Angelic, Pasu Track), Control Tracking (alvo grande/movimentos amplos de braço: Raw Control, Controlsphere).
-- Switching (trocar de alvo): Speed Switching (alvos parados/rápidos de matar: DotTS, EddieTS, voxTS), Evasive Switching (alvos que fogem: FlyTS, DriftTS, AvasiveTS), Stability Switching (alvos previsíveis exigindo estabilidade: ControlTS, Penta Bounce).
-- Movement: Movement Aiming (o JOGADOR se move: counterstrafe, strafe aim, movimentação tipo Valorant/Apex).
-- Other: Other (warm-up genérico, testes, cenários que não treinam mira de forma reconhecível).
+## Categories (those of the Voltaic KovaaK's benchmark)
+- Clicking: Dynamic Clicking (moving target, click on timing: Pasu, Popcorn), Static Clicking (static targets: 1wXts, ww5t, Pokeball, Tile Frenzy), Linear Clicking (predictable/linear path: Frogtagon, Floating Heads).
+- Tracking (holding): Precise Tracking (small target, smoothness: PGT, Snake Track, Smoothbot), Reactive Tracking (abrupt direction changes: Aether, Ground, Air Angelic, Pasu Track), Control Tracking (large target/wide arm movements: Raw Control, Controlsphere).
+- Switching (switching targets): Speed Switching (static/quick-to-kill targets: DotTS, EddieTS, voxTS), Evasive Switching (targets that run away: FlyTS, DriftTS, AvasiveTS), Stability Switching (predictable targets demanding stability: ControlTS, Penta Bounce).
+- Movement: Movement Aiming (the PLAYER moves: counterstrafe, strafe aim, Valorant/Apex-style movement).
+- Other: Other (generic warm-up, tests, scenarios that do not train aim in a recognizable way).
 
-## Campos
-- skills: 1 a 4 do vocabulário. weaknesses: as fraquezas do Lakaim que o mapa ajuda a corrigir (0 a 3): overshoot (passa do alvo), correcoes (micro-ajustes demais/fica curto), antecipacao (chuta antes de ver), direcao (sai torto), reacao (lento para reagir), tempo-ate-abate (demora a matar), tracking-atras, tracking-a-frente, suavidade (tracking tremido), realinhar (viradas de direção), troca-lenta (troca de alvo), aproveitamento (segura fora do alvo), mira-baixa (crosshair placement), chegada-lenta-partida, overshoot-partida.
-- lakaim_family: o cenário do Lakaim mais parecido (faisca=VT Pasu dynamic, grade=VT 1w4ts static, trilho=VT Frogtagon linear, fio=VT PGT precise, vespa=VT Aether reactive, orbita=VT Raw Control control, relampago=VT DotTS speed TS, esquiva=VT FlyTS evasive TS, ricochete=VT Penta Bounce stability TS) ou null se nenhum serve (Movement, Other).
-- difficulty: pelo nome e pela descrição (Easy/Novice → Novice; Hard/Advanced/Small/Micro/Tiny tendem a subir). valorant: quanto o mapa transfere para o Valorant (headshot, microflick, strafe de inimigo, crosshair placement = high).
-- summary: UMA frase em português do Brasil dizendo o que o mapa treina e como (sem copiar a descrição do autor).
-- confidence: alta se nome/descrição/tags deixam claro; media se inferido do nome; baixa se é um nome opaco (ex.: "jane test", "vib 3 1of1").
-Devolva exatamente um item por mapa recebido, com o mesmo `name`.
+## Fields
+- skills: 1 to 4 from the vocabulary. weaknesses: the Lakaim weaknesses the map helps fix (0 to 3): overshoot (goes past the target), correcoes (too many micro-adjustments/falls short), antecipacao (guesses before seeing), direcao (starts off in the wrong direction), reacao (slow to react), tempo-ate-abate (slow to kill), tracking-atras, tracking-a-frente, suavidade (shaky tracking), realinhar (direction reversals), troca-lenta (target switching), aproveitamento (holds fire off the target), mira-baixa (crosshair placement), chegada-lenta-partida, overshoot-partida.
+- lakaim_family: the most similar Lakaim scenario (faisca=VT Pasu dynamic, grade=VT 1w4ts static, trilho=VT Frogtagon linear, fio=VT PGT precise, vespa=VT Aether reactive, orbita=VT Raw Control control, relampago=VT DotTS speed TS, esquiva=VT FlyTS evasive TS, ricochete=VT Penta Bounce stability TS) or null if none fits (Movement, Other).
+- difficulty: from the name and the description (Easy/Novice → Novice; Hard/Advanced/Small/Micro/Tiny tend to go up). valorant: how much the map transfers to Valorant (headshot, microflick, enemy strafe, crosshair placement = high).
+- summary: ONE sentence in English saying what the map trains and how (without copying the author's description).
+- confidence: alta if the name/description/tags make it clear; media if inferred from the name; baixa if the name is opaque (e.g. "jane test", "vib 3 1of1").
+Return exactly one item per map received, with the same `name`.
 """
 
 
@@ -133,7 +133,7 @@ def classify(client, batch: list[dict]) -> list[dict]:
         messages=[{"role": "user", "content": json.dumps(items, ensure_ascii=False)}],
     )
     if resp.stop_reason not in ("end_turn", "stop_sequence"):
-        raise RuntimeError(f"lote parou em {resp.stop_reason}")
+        raise RuntimeError(f"batch stopped with {resp.stop_reason}")
     out = json.loads("".join(b.text for b in resp.content if b.type == "text"))["maps"]
     return out
 
@@ -150,16 +150,16 @@ def main(argv: list[str] | None = None) -> int:
     if todo:
         client = llm.make_client()
         if client is None:
-            print("sem credencial: defina CLAUDE_API_KEY", file=sys.stderr)
+            print("no credentials: set CLAUDE_API_KEY", file=sys.stderr)
             return 2
         batches = [todo[i:i + BATCH] for i in range(0, len(todo), BATCH)]
-        print(f"classificando {len(todo)} mapas em {len(batches)} lotes com {MODEL}", flush=True)
+        print(f"classifying {len(todo)} maps in {len(batches)} batches with {MODEL}", flush=True)
 
         def run(b):
             try:
                 return classify(client, b)
-            except Exception as e:  # noqa: BLE001 — o lote volta para a próxima rodada
-                print(f"  lote falhou: {e}", flush=True)
+            except Exception as e:  # noqa: BLE001 — the batch is retried on the next run
+                print(f"  batch failed: {e}", flush=True)
                 return []
 
         with ThreadPoolExecutor(args.workers) as pool:
@@ -196,19 +196,19 @@ def main(argv: list[str] | None = None) -> int:
             "confidence": c["confidence"],
         })
     seen: dict[str, int] = {}
-    for m in maps:  # ids únicos mesmo com nomes que viram o mesmo slug
+    for m in maps:  # unique ids even when names collapse to the same slug
         n = seen.get(m["id"], 0)
         seen[m["id"]] = n + 1
         if n:
             m["id"] = f"{m['id']}-{n + 1}"
     OUT.write_text(json.dumps({
         "version": date.today().isoformat(),
-        "about": "Mapas do KovaaK's das playlists inscritas do dono, classificados no esquema do Lakaim "
-                 "(categorias do benchmark Voltaic + Movement/Other). Gerado por backend/kvk_maps/build.py.",
+        "about": "KovaaK's maps from the owner's subscribed playlists, classified into Lakaim's schema "
+                 "(Voltaic benchmark categories + Movement/Other). Generated by backend/kvk_maps/build.py.",
         "schema": {"categories": CATEGORIES, "skills": SKILLS, "weaknesses": WEAKNESSES, "levels": LEVELS},
         "maps": maps,
     }, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"mapas: {len(maps)} -> {OUT}; sem classificação: {len(missing)}")
+    print(f"maps: {len(maps)} -> {OUT}; unclassified: {len(missing)}")
     return 0
 
 

@@ -1,7 +1,7 @@
-"""Busca, na API pública do webapp do KovaaK's, as playlists inscritas do dono
-(nomes e ids lidos da página logada) e guarda os cenários de cada uma.
+"""Fetches the owner's subscribed playlists from the public KovaaK's webapp API
+(names and ids read from the logged-in page) and stores each one's scenarios.
 
-uso: python -I kvk_fetch_playlists.py <pasta com names.tsv e ids.txt>
+usage: python -I kvk_fetch_playlists.py <folder with names.tsv and ids.txt>
 """
 
 import json
@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BASE = "https://kovaaks.com/webapp-backend"
-UA = "lakaim/0.1 (treino pessoal de mira)"
+UA = "lakaim/0.1 (personal aim training)"
 folder = Path(sys.argv[1])
 
 ids = {}
@@ -72,5 +72,5 @@ for i, name, subs in rows:
 (folder / "playlists.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 ok = sum(1 for o in out if o["scenarios"])
 uniq = {s["name"] for o in out for s in o["scenarios"]}
-print(f"playlists com cenários: {ok}/{len(out)}; cenários únicos: {len(uniq)}")
-print("sem dados:", [o["index"] for o in out if not o["scenarios"]])
+print(f"playlists with scenarios: {ok}/{len(out)}; unique scenarios: {len(uniq)}")
+print("no data:", [o["index"] for o in out if not o["scenarios"]])

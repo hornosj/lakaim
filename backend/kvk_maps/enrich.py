@@ -1,8 +1,8 @@
-"""Junta os cenários das playlists inscritas (playlists.json + misses.tsv) e
-enriquece cada um com a API pública do KovaaK's: leaderboardId, jogadas,
-descrição, autores, tags, tipo de mira e data.
+"""Merges the scenarios from the subscribed playlists (playlists.json + misses.tsv)
+and enriches each one with the public KovaaK's API: leaderboardId, plays,
+description, authors, tags, aim type and date.
 
-uso: python -I kvk_enrich.py <pasta kvk-playlists>
+usage: python -I kvk_enrich.py <kvk-playlists folder>
 """
 
 import json
@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BASE = "https://kovaaks.com/webapp-backend"
-UA = "lakaim/0.1 (treino pessoal de mira)"
+UA = "lakaim/0.1 (personal aim training)"
 folder = Path(sys.argv[1])
 
 playlists = json.loads((folder / "playlists.json").read_text(encoding="utf-8"))
@@ -68,7 +68,7 @@ def enrich(name: str) -> tuple[str, dict]:
 
 
 names = sorted(by_name)
-print(f"cenários únicos: {len(names)}", flush=True)
+print(f"unique scenarios: {len(names)}", flush=True)
 with ThreadPoolExecutor(6) as pool:
     done = 0
     for name, extra in pool.map(enrich, names):
@@ -80,4 +80,4 @@ with ThreadPoolExecutor(6) as pool:
 rows = [{"name": n, **by_name[n]} for n in names]
 (folder / "scenarios.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
 found = sum(1 for r in rows if r.get("leaderboardId"))
-print(f"com leaderboard: {found}/{len(rows)}; com descrição: {sum(1 for r in rows if r.get('description'))}; com tags: {sum(1 for r in rows if r.get('tags'))}")
+print(f"with leaderboard: {found}/{len(rows)}; with description: {sum(1 for r in rows if r.get('description'))}; with tags: {sum(1 for r in rows if r.get('tags'))}")

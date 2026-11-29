@@ -37,13 +37,13 @@ The sources are in `backend/kvk_maps/fonte/`: `playlists.json`,
 | Field | Values |
 |---|---|
 | `category` / `subcategory` | **Clicking**: Dynamic / Static / Linear Clicking; **Tracking**: Precise / Reactive / Control Tracking; **Switching**: Speed / Evasive / Stability Switching; **Movement**: Movement Aiming; **Other**: Other |
-| `skills` | closed vocabulary: flick, `micro-ajuste` (micro-adjustment), `velocidade` (speed), `precisão` (precision), `reação` (reaction), `leitura de strafe` (strafe reading), `suavidade` (smoothness), `reatividade` (reactivity), `controle de braço` (arm control), `troca de alvo` (target switching), `estabilidade` (stability), vertical, headshot, crosshair placement, `movimento do jogador` (player movement), timing, `percepção` (perception) |
+| `skills` | closed vocabulary: flick, micro-adjustment, speed, precision, reaction, strafe reading, smoothness, reactivity, arm control, target switching, stability, vertical, headshot, crosshair placement, player movement, timing, perception (Portuguese labels until 2026-11-29) |
 | `target` | `size` (tiny…large, mixed), `motion` (static, strafe, linear, smooth, erratic, bounce, 3d, mixed), `count` (1, 2-3, 4+) |
 | `difficulty` | Novice, Intermediate, Advanced, Expert (estimated) |
 | `valorant` | high, medium, low (how much it transfers) |
 | `weaknesses` | ids of the coach's weakness cards (`overshoot`, `correcoes`, `realinhar`…) |
 | `lakaim_family` | the most similar Lakaim scenario (`faisca` = VT Pasu…), or `null` |
-| `summary`, `confidence` | a one-sentence summary in Portuguese and the confidence (`alta`, `média` or `baixa`: high, medium, low) |
+| `summary`, `confidence` | a one-sentence summary in English (Portuguese until 2026-11-29) and the confidence (`alta`, `média` or `baixa`: high, medium, low) |
 | `playlists`, `plays`, `authors`, `leaderboardId`, `kovaaks_tags` | what came from KovaaK's |
 
 The categories are those of the Voltaic S5 benchmark, the same ones the Lakaim
