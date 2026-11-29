@@ -28,6 +28,8 @@ from lakaim.coach import llm
 
 HERE = Path(__file__).parent
 SRC = HERE / "fonte" / "scenarios.json"
+# maps the owner removed (not on the Workshop, gone from KovaaK's): never listed again
+EXCLUDED = HERE / "fonte" / "excluded.json"
 OUT = HERE.parent / "lakaim" / "coach" / "kovaaks_maps.json"
 CACHE = HERE / "fonte" / "classificacao.json"
 MODEL = "claude-sonnet-5-5"
@@ -145,6 +147,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     src = json.loads(SRC.read_text(encoding="utf-8"))
+    if EXCLUDED.exists():
+        gone = set(json.loads(EXCLUDED.read_text(encoding="utf-8"))["names"])
+        src = [m for m in src if m["name"] not in gone]
     cache: dict[str, dict] = {} if args.force or not CACHE.exists() else json.loads(CACHE.read_text(encoding="utf-8"))
     todo = [m for m in src if m["name"] not in cache]
     if todo:

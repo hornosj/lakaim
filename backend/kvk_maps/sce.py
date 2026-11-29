@@ -618,13 +618,18 @@ def workshop_ids(cache_bin: Path, names: list[str]) -> dict[str, int]:
     data = cache_bin.read_bytes()
     out: dict[str, int] = {}
     for n in names:
-        b = n.encode("utf-8") + b"\0"
-        pat = struct.pack("<I", len(b)) + b
-        for m in re.finditer(re.escape(pat), data):
-            p = m.start()
-            i = struct.unpack("<Q", data[p - 18 : p - 10])[0]
-            if 10**8 < i < 10**10:
-                out[n] = i
+        # the KovaaK's name and the Workshop title can differ in their edge spaces
+        # ("VT SmallFlicks Valorant " vs "...Valorant"; "Midrange ..." vs " Midrange ...")
+        for variant in dict.fromkeys([n, n.strip(), " " + n.strip()]):
+            b = variant.encode("utf-8") + b"\0"
+            pat = struct.pack("<I", len(b)) + b
+            for m in re.finditer(re.escape(pat), data):
+                p = m.start()
+                i = struct.unpack("<Q", data[p - 18 : p - 10])[0]
+                if 10**8 < i < 10**10:
+                    out[n] = i
+                    break
+            if n in out:
                 break
     return out
 

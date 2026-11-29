@@ -84,7 +84,8 @@ test", "vib 3 1of1") come out with low confidence.
 
 ## The real maps (.sce), since 2026-11-29
 
-731 of the 749 maps have a Steam Workshop id, and their `.sce` files run as the
+735 of the 736 maps have a Steam Workshop id (the 13 Haeyoday "HYD" maps, gone from the
+Workshop and from KovaaK's, were removed: `fonte/excluded.json`), and their `.sce` files run as the
 real map in a 3D engine (`web/src/trainer/sce.ts`): same room, spawns, bots,
 weapon and scoring. See [ADR 0014](adr/0014-kovaaks-maps-from-their-sce.md).
 
