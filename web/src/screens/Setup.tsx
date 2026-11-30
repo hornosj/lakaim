@@ -159,10 +159,17 @@ function Scenarios({ valid, onStart }: { valid: boolean; onStart(id: ScenarioId,
               <button key={g.id} className="scenario adaptive" disabled={!valid} onClick={() => onStart(g.id, g)}>
                 <strong>{g.name}</strong>
                 <span>{g.blurb}</span>
-                <em>
-                  {g.motion.kind === "static" ? "static target" : `strafe at ${"speed" in g.motion ? Math.round(g.motion.speed) : 0}°/s`} ·
-                  {g.radiusDeg.toFixed(2)}° head · {g.source?.created_at}
-                </em>
+                {g.phases?.length ? (
+                  <em>
+                    {g.phases.length === 1 ? "1 phase" : `${g.phases.length} phases`}:{" "}
+                    {g.phases.map((p) => `${p.name} (${Math.round(p.durationMs / 1000)} s)`).join(" → ")} · {g.source?.created_at}
+                  </em>
+                ) : (
+                  <em>
+                    {g.motion.kind === "static" ? "static target" : `strafe at ${"speed" in g.motion ? Math.round(g.motion.speed) : 0}°/s`} ·
+                    {g.radiusDeg.toFixed(2)}° head · {g.source?.created_at}
+                  </em>
+                )}
               </button>
             ))}
           </div>
