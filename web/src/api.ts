@@ -148,7 +148,7 @@ export interface PhaseResult {
   targets: number;
   score: Record<string, number | null> | null;
   expired?: number;
-  adaptive?: { equilibrium: number | null } | null;
+  adaptive?: { equilibrium: number | null; param?: string; final?: number | null } | null;
 }
 
 export interface Analysis {

@@ -62,19 +62,26 @@ def test_the_agent_stands_like_a_valorant_agent():
     ch = next(iter(b.sce["profiles"].values()))["char"]
     head_y = ch["height"] + ch["headRadius"] + ch["headOffset"]
     assert ch["shape"] == "Humanoid"
-    assert abs(head_y / 1.3 - 165) < 40  # a beginner-ish level scales it a little; the head near eye height
+    assert abs(head_y - scenes.EYE_Y) < 1  # the head at the player's eye height
     # the duel distance comes from the head's angular size in the match (6-25 m)
     assert 600 <= CTX.distance <= 2500
-    assert abs(b.meta["radiusDeg"] - math.degrees(math.atan2(scenes.AGENT_HEAD_R * 1.3, CTX.distance))) < 0.01
+    # the compiled agent is the real one; the level sets where the adaptive scale starts
+    # (the bots spread from 0.8 to 1.25 × the duel distance)
+    lo, hi = (math.degrees(math.atan2(scenes.AGENT_HEAD_R, CTX.distance * k)) for k in (1.3, 0.8))
+    assert lo <= b.meta["radiusDeg"] <= hi
+    assert b.meta["adaptive"]["param"] == "scale" and b.meta["adaptive"]["start"] == CTX.start_scale
     w = b.sce["player"]["weapon"]
     assert w["damage"] * w["headMult"] >= ch["health"] > w["damage"] * 3  # one tap to the head, 4 to the body
 
 
-def test_the_level_scales_size_and_speed():
+def test_the_deathmatch_level_sets_where_the_difficulty_starts():
     beg = scenes.compile_scene({"layout": "open", "behavior": "adad"}, scenes.SceneCtx(level=0.0))
     eli = scenes.compile_scene({"layout": "open", "behavior": "adad"}, scenes.SceneCtx(level=1.0))
-    assert beg.meta["radiusDeg"] > eli.meta["radiusDeg"] * 1.4
-    assert beg.meta["motion"]["speed"] < eli.meta["motion"]["speed"]
+    assert beg.meta["adaptive"]["start"] > eli.meta["adaptive"]["start"] + 0.8
+    assert beg.estimate["at_start"]["beginner"] > eli.estimate["at_start"]["beginner"]
+    # a bad last drill starts the next one easier
+    worse = scenes.SceneCtx(level=0.5, start_shift=0.4).start_scale
+    assert worse > scenes.SceneCtx(level=0.5).start_scale
 
 
 def test_wide_swings_start_toward_the_gap():
@@ -127,7 +134,7 @@ def test_a_plan_with_a_free_scene_closes_the_drill():
     ]}
     spec = composer.compose(duels(), plan, level=0.7)
     last = spec["phases"][-1]
-    assert last["scene"]["map"]["brushes"] and last["block"] == "scene:boxes/crouch_spam/agent"
+    assert last["scene"]["map"]["brushes"] and last["block"].startswith("scene:crouch_spam/agent:")
     assert last["scene"]["timelimit"] == 25.0 and last["durationMs"] == 25000
     assert "crouch" in spec["source"]["rules"][-1].lower()
     assert not composer.validate(spec)
@@ -135,8 +142,9 @@ def test_a_plan_with_a_free_scene_closes_the_drill():
 
 def test_two_alike_phases_are_refused():
     plan = {"phases": [
-        {"block": "micro_static", "technique": "braking", "why": "a", "seconds": 25},
-        {"block": "duel_brake", "technique": "micro", "why": "b", "seconds": 25},
+        {"block": "micro_static", "technique": "braking", "why": "a", "seconds": 20},
+        {"block": "duel_brake", "technique": "micro", "why": "b", "seconds": 20},
+        {"block": "adad_duel", "technique": "strafe_follow", "why": "c", "seconds": 20},
     ]}
     with pytest.raises(composer.PlanError, match="same target and motion"):
         composer.compose(duels(), plan)
@@ -189,3 +197,111 @@ def test_floor_tiles_only_show_their_top():
     m = scenes.compile_scene({"layout": "open", "behavior": "still"}, CTX).sce
     tiles = [b for b in m["map"]["brushes"] if max(v[1] for v in b["v"]) == 0 and min(v[1] for v in b["v"]) == -20]
     assert tiles and all(sum(f[-1] != -2 for f in b["f"]) == 1 for b in tiles)
+
+
+# ---------------------------------------------------------------- drawn plans (ADR 0019)
+
+FACADE = {
+    "structures": [
+        {"id": "F", "type": "wall", "x": 0, "z": 14, "w": 12, "h": 5,
+         "openings": [{"x": -3.5, "y": 1.2, "w": 1.2, "h": 0.9}, {"x": 0.5, "y": 2.8, "w": 1.0, "h": 0.8},
+                      {"x": 4.0, "y": 0, "w": 1.4, "h": 2.4}]},
+        {"id": "C", "type": "crate", "x": -2, "z": 9, "w": 1.4, "h": 1.0},
+        {"id": "P", "type": "platform", "x": 7, "z": 11, "w": 3, "h": 2.2},
+    ],
+    "groups": [
+        {"model": "head", "behavior": "still", "count": 1, "from": {"opening": "F", "index": 1}},
+        {"model": "agent", "behavior": "jiggle", "count": 1, "from": {"edge": "C", "side": "right"}},
+        {"model": "agent", "behavior": "crouch_spam", "count": 1, "from": {"on": "P"}},
+    ],
+    "headshot_only": True,
+}
+
+
+def test_a_drawn_plan_compiles_with_every_anchor():
+    b = scenes.compile_scene(FACADE, CTX)
+    m = b.sce
+    # the facade is cut around its openings: no brush covers the window's centre
+    cx, cy, z = 0.5 * 100, (2.8 + 0.4) * 100, 14 * 100 + 15
+    assert not any(min(v[0] for v in br["v"]) < cx < max(v[0] for v in br["v"]) and
+                   min(v[1] for v in br["v"]) < cy < max(v[1] for v in br["v"]) and
+                   min(v[2] for v in br["v"]) <= z <= max(v[2] for v in br["v"]) for br in m["map"]["brushes"])
+    assert len(m["slots"]) == 3 and len(m["profiles"]) >= 3
+    assert {"vertical", "placement", "reaction", "switching"} <= set(scenes.trains(FACADE))
+    assert scenes.is_transfer(FACADE) and scenes.moving_agents(FACADE)
+    assert b.meta["adaptive"]["param"] == "scale"
+
+
+@pytest.mark.parametrize("change, why", [
+    (lambda p: p["groups"][1]["from"].update(edge="Z"), "no structure 'Z'"),
+    (lambda p: p["groups"][0]["from"].update(index=7), "openings (index"),
+    (lambda p: p["groups"].append({"behavior": "wide_swing", "from": {"area": [-2, 2, 8, 10]}}), "needs cover"),
+    (lambda p: p["structures"].append({"id": "X", "type": "crate", "x": 0, "z": 0.5}), "z"),
+    (lambda p: p["structures"].append({"id": "B", "type": "wall", "x": 0, "z": 4, "w": 30, "h": 6}), "never visible"),
+])
+def test_a_bad_drawing_is_refused_with_the_reason(change, why):
+    import copy
+
+    plan = copy.deepcopy(FACADE)
+    change(plan)
+    problems = scenes.check(plan, CTX)
+    assert any(why in p for p in problems), problems
+
+
+def test_generators_draw_a_different_plan_every_time():
+    for style in scenes.STYLES:
+        if style == "open":
+            continue
+        hashes = {scenes.geometry_hash(scenes.generate(style, CTX, __import__("random").Random(s))) for s in range(8)}
+        assert len(hashes) >= 6, style
+        for d in scenes.propose(style, CTX, n=3, seed=5):
+            assert not scenes.check(d["plan"], CTX) and "P" in d["top_view"]
+
+
+def test_preview_shows_the_drawing_and_the_difficulty():
+    out = scenes.preview(FACADE, CTX)
+    assert out["ok"] and "#" in out["top_view"] and len(out["groups"]) == 3
+    e = out["expected_success"]
+    assert e["easiest"]["beginner"] > e["at_start"]["beginner"] >= e["hardest"]["beginner"]
+    assert e["at_start"]["good"] >= e["at_start"]["beginner"]
+    bad = scenes.preview({**FACADE, "groups": [{"behavior": "still", "from": {"behind": "nope"}}]}, CTX)
+    assert not bad["ok"] and bad["problems"]
+
+
+def test_the_closing_phase_needs_moving_agents():
+    plan = {"phases": [
+        {"block": "micro_static", "technique": "braking", "why": "a", "seconds": 25},
+        {"scene": {"structures": FACADE["structures"], "groups": [FACADE["groups"][0]]}, "technique": "vertical",
+         "why": "b", "seconds": 25},
+    ]}
+    with pytest.raises(composer.PlanError, match="MOVE"):
+        composer.compose(duels(), plan)
+    plan["phases"][1]["scene"] = FACADE
+    spec = composer.compose(duels(), plan, level=0.7)
+    assert spec["phases"][1]["plan"]["groups"] and spec["phases"][1]["adaptive"]["start"] < 1.5
+
+
+def test_scene_blocks_draw_a_new_place_each_drill():
+    plan = {"phases": [{"block": "wide_swings", "technique": "reaction", "why": "a", "seconds": 40}]}
+    hashes = {scenes.geometry_hash(composer.compose(duels(), plan)["phases"][0]["plan"]) for _ in range(5)}
+    assert len(hashes) >= 4
+
+
+def test_recent_results_move_the_start():
+    from lakaim import skill
+
+    assert skill.start_shift({"finals": [2.2, 2.0, 2.4]}, 1.5) > 0.2  # they ended much bigger: start easier
+    assert skill.start_shift({"finals": [0.9, 0.8]}, 1.5) < -0.2
+    assert skill.start_shift({"rates": [0.3, 0.4]}, 1.5) > 0.3
+    assert skill.start_shift({}, 1.5) == 0.0
+
+
+def test_deathmatch_outcomes_raise_the_level():
+    from lakaim import skill
+
+    rows = [{"technique": "braking", "gap": 0.6, "confidence": "high"}]
+    ds = [{"flick_deg": 5, "likely_kill": True, "reaction_ms": 190, "first_shot_on_body": True} for _ in range(12)]
+    ds[0]["likely_kill"] = False
+    weak = [{**d, "likely_kill": False, "reaction_ms": 320, "first_shot_on_body": False} for d in ds]
+    assert skill.profile(ds, rows)["level"] > skill.profile(weak, rows)["level"] + 0.4
+    assert skill.profile(ds, rows)["deathmatch_level"] == 1.0

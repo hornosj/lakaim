@@ -83,15 +83,16 @@ class Ctx:
     reaction_ms: float
     flick_deg: float  # median distance from the crosshair to the head at the appearance
     offsets: list  # duel angles relative to the crosshair, mirrored: [[yaw, pitch], ...]
-    level: float = 0.5  # lakaim.skill: 0 = beginner, 1 = elite (scales the scenes)
+    level: float = 0.5  # lakaim.skill: 0 = beginner, 1 = elite (from the deathmatch; scales the scenes)
+    start_shift: float = 0.0  # the scenes start bigger (+) or smaller (-) after the player's last drills
 
     def scene_ctx(self) -> scenes.SceneCtx:
         return scenes.SceneCtx(head_r=self.head_r, strafe_speed=self.strafe_speed, switch_ms=self.switch_ms,
                                reaction_ms=self.reaction_ms, flick_deg=self.flick_deg, offsets=self.offsets,
-                               level=self.level)
+                               level=self.level, start_shift=self.start_shift)
 
 
-def context(duels: list[dict], level: float = 0.5) -> Ctx:
+def context(duels: list[dict], level: float = 0.5, start_shift: float = 0.0) -> Ctx:
     ds = [d for d in duels if d.get("flick_deg") is not None]
     med = lambda k, default: float(np.median([d[k] for d in ds if d.get(k) is not None])) if any(d.get(k) is not None for d in ds) else default  # noqa: E731
     seg = [d["duration_ms"] / (d["enemy_reversals"] + 0.5) for d in ds if d.get("enemy_reversals")]
@@ -109,6 +110,7 @@ def context(duels: list[dict], level: float = 0.5) -> Ctx:
         flick_deg=float(np.clip(med("flick_deg", 5.0), 1.5, 25.0)),
         offsets=offsets,
         level=float(np.clip(level, 0.0, 1.0)),
+        start_shift=float(np.clip(start_shift, -0.6, 0.8)),
     )
 
 
@@ -155,24 +157,24 @@ BLOCKS: tuple[Block, ...] = (
           lambda c: _phase("Head height", "click", max(0.45, 1.6 * c.head_r), {"kind": "static"}, (18, 14), targets=2,
                            sep=7.0, accuracyWeighted=True)),
     Block("head_line", "heads that appear for a moment along one horizontal line at head height, close to the crosshair",
-          ("placement", "vertical", "reaction"), ("static", "timed_targets"), True,
+          ("placement", "vertical", "reaction"), ("static", "timed_targets"), False,
           lambda c: _phase("On the head line", "click", max(0.45, 1.5 * c.head_r), {"kind": "static"}, (25, 1.5), sep=3.0,
                            lifetimeMs=int(np.clip(3.0 * c.reaction_ms, 600, 1200)),
                            spawn={"kind": "offsets", "offsets": [[o[0], 0.0] for o in c.offsets if abs(o[0]) <= 23] or [[4, 0], [-4, 0]], "jitterDeg": 1.0})),
     Block("strafe_heads", "heads at the angles of your duels, strafing at your enemies' speed and rhythm; size adapts toward the real head",
-          ("strafe_follow", "shot_timing", "placement"), ("strafe", "head_hitbox"), True,
+          ("strafe_follow", "shot_timing", "placement"), ("strafe", "head_hitbox"), False,
           lambda c: {**_phase("Your duels", "click", c.head_r,
                               {"kind": "strafe", "speed": round(c.strafe_speed, 1), "minMs": int(max(200, 0.6 * c.switch_ms)),
                                "maxMs": int(min(2500, 1.4 * c.switch_ms)), "bob": 0}, (35, 14),
                               spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5}),
                      "adaptive": _adaptive_radius(c.head_r)}),
     Block("duel_flicks", "still heads at the angles of your duels that vanish after about 3× your reaction; misses cut the score",
-          ("shot_timing", "reaction", "placement", "commit", "flick_start"), ("static", "timed_targets", "head_hitbox"), True,
+          ("shot_timing", "reaction", "placement", "commit", "flick_start"), ("static", "timed_targets", "head_hitbox"), False,
           lambda c: _phase("Your angles, fast", "click", max(0.45, 1.8 * c.head_r), {"kind": "static"}, (35, 14),
                            lifetimeMs=int(np.clip(3.0 * c.reaction_ms, 600, 1200)), accuracyWeighted=True,
                            spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5})),
     Block("strafe_track", "hold the fire on one head strafing faster than your enemies, with short side switches",
-          ("strafe_follow", "smooth_tracking", "grip"), ("strafe", "tracking_score"), True,
+          ("strafe_follow", "smooth_tracking", "grip"), ("strafe", "tracking_score"), False,
           lambda c: _phase("Ride the strafe", "track", max(0.7, 2.5 * c.head_r),
                            {"kind": "strafe", "speed": round(min(60.0, 1.5 * c.strafe_speed + 8), 1),
                             "minMs": int(max(200, 0.5 * c.switch_ms)), "maxMs": int(min(1600, 1.1 * c.switch_ms)), "bob": 1.0},
@@ -205,28 +207,56 @@ BLOCKS: tuple[Block, ...] = (
           lambda c: _phase("Glide between them", "hold-kill", max(0.5, 1.6 * c.head_r), {"kind": "static"}, (22, 9),
                            targets=5, hp_ms=120, sep=5.0)),
     Block("duel_brake", "small still heads at the angles of your duels where only the head counts and misses cut the score: stop on it",
-          ("braking", "micro", "shot_timing", "vertical"), ("static", "head_hitbox", "accuracy_score", "tiny_target"), True,
+          ("braking", "micro", "shot_timing", "vertical"), ("static", "head_hitbox", "accuracy_score", "tiny_target"), False,
           lambda c: _phase("Stop on their heads", "click", max(0.35, 1.4 * c.head_r), {"kind": "static"}, (35, 14),
                            accuracyWeighted=True,
                            spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.0})),
     Block("peek_switch", "two heads at the angles of your duels at once, each dying with a short hold: take one, glide to the other",
-          ("switching", "grip", "commit"), ("multi_hit", "multiple_targets", "head_hitbox"), True,
+          ("switching", "grip", "commit"), ("multi_hit", "multiple_targets", "head_hitbox"), False,
           lambda c: _phase("Two peekers", "hold-kill", max(0.5, 1.6 * c.head_r), {"kind": "static"}, (35, 14), targets=2,
                            hp_ms=150, sep=4.0,
                            spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5})),
 )
 
 
+def with_seed(scene: dict) -> dict:
+    """A layout-style scene (a block recipe, or the agent's {layout, ...}) gets a fresh seed,
+    so its generator draws a different plan every time; a drawn plan is kept as it is."""
+    if "structures" in scene or "groups" in scene or "seed" in scene:
+        return scene
+    import random
+
+    return {**scene, "seed": random.randrange(1 << 30)}
+
+
 def scene_phase(c: Ctx, scene: dict, name: str) -> dict:
-    """A phase built from a scene (humanoids, walls): the compiled map and what the analysis reads."""
-    built = scenes.compile_scene(scene, c.scene_ctx())
-    return {"name": t(name, NAME_PT.get(name, name)), **built.meta, "scene": built.sce, "rule": built.rules}
+    """A phase built from a scene (humanoids, walls): the compiled map and what the analysis reads.
+    Refused when even its easiest adaptive end is unplayable for a beginner (scenes.playable)."""
+    # a generated (seeded) layout that comes out unplayable or blocked is drawn again
+    seeded = "seed" in scene and "structures" not in scene and "groups" not in scene
+    tries = 8 if seeded else 1
+    for k in range(tries):
+        sc = {**scene, "seed": scene["seed"] + 7919 * k} if seeded and k else scene
+        try:
+            built = scenes.compile_scene(sc, c.scene_ctx())
+        except scenes.SceneError:
+            if k == tries - 1:
+                raise
+            continue
+        bad = scenes.playable(built)
+        if not bad:
+            break
+        if k == tries - 1:
+            raise scenes.SceneError("; ".join(bad))
+    return {"name": t(name, NAME_PT.get(name, name)), **built.meta, "scene": built.sce, "rule": built.rules,
+            "plan": built.plan, "estimate": built.estimate}
 
 
 def _scene_block(id: str, name: str, what: str, scene: dict) -> Block:
     return Block(id, what, scenes.trains(scene), (f"layout:{scene['layout']}", f"behavior:{scene['behavior']}",
                                                   f"model:{scene.get('model', 'agent')}"),
-                 scenes.is_transfer(scene), lambda c, sc=scene, n=name: scene_phase(c, sc, n), scene)
+                 scenes.is_transfer(scene) and scenes.moving_agents(scene),
+                 lambda c, sc=scene, n=name: scene_phase(c, with_seed(sc), n), scene)
 
 
 # Scene recipes from docs/research/scenario-archetypes.md (F, G): Valorant-like agents in a layout.
@@ -237,7 +267,8 @@ SCENE_BLOCKS: tuple[Block, ...] = (
     _scene_block("wall_jiggle", "Jiggle at the edge", "one agent jiggle-peeks from a wall edge: short fast peeks; "
                  "only shoot when the head is out", {"layout": "cover_edge", "behavior": "jiggle", "bots": 1}),
     _scene_block("adad_duel", "ADAD duel", "one agent strafing A-D-A-D in the open at your enemies' speed; only "
-                 "headshots count", {"layout": "open", "behavior": "adad", "bots": 1, "headshot_only": True}),
+                 "headshots count and misses cut the score", {"layout": "open", "behavior": "adad", "bots": 1, "headshot_only": True,
+                                                  "scoring": "accuracy"}),
     _scene_block("crouch_duel", "Crouch spam", "agents strafe behind chest-high crates and crouch at random: the head "
                  "drops", {"layout": "boxes", "behavior": "crouch_spam", "bots": 2}),
     _scene_block("window_pop", "Window pops", "heads pop up in windows at different heights for a moment",
@@ -251,6 +282,9 @@ SCENE_BLOCKS: tuple[Block, ...] = (
                                                     "interaction": "track"}),
     _scene_block("dm_crowd", "Mini deathmatch", "three agents strafing over a yard with crates, near and far: pick, "
                  "kill, next", {"layout": "arena", "behavior": "adad", "bots": 3}),
+    _scene_block("stair_strafers", "Strafers on the stairs", "agents strafing on platforms at different heights: "
+                 "flick to the right height and catch the strafe", {"layout": "heights", "behavior": "adad", "bots": 2,
+                                                                    "headshot_only": True}),
     _scene_block("distance_ladder", "Distance ladder", "still heads down a hallway from near to far; misses cut the "
                  "score", {"layout": "corridor", "behavior": "still", "bots": 2, "headshot_only": True,
                            "scoring": "accuracy"}),
@@ -259,7 +293,7 @@ NAME_PT.update({"Wide swings": "Wide swings", "Jiggle at the edge": "Jiggle na q
                 "Crouch spam": "Agacha-agacha", "Window pops": "Janelas", "Stairs": "Escadaria",
                 "Ball frenzy": "Frenesi de bolas", "Behind the pillars": "Atrás das pilastras",
                 "Mini deathmatch": "Mini deathmatch", "Distance ladder": "Escada de distância",
-                "Your scene": "Sua cena"})
+                "Strafers on the stairs": "Strafe na escadaria", "Your scene": "Sua cena"})
 WHAT_PT.update({
     "wide_swings": "2–3 agentes fazem wide swing por uma abertura entre duas paredes na distância dos seus duelos: saem correndo, param e voltam",
     "wall_jiggle": "um agente faz jiggle peek na quina de uma parede: atire só quando a cabeça estiver para fora",
@@ -271,6 +305,7 @@ WHAT_PT.update({
     "pillar_runner": "segure o tiro num agente correndo atrás de pilastras: pegue-o de novo em cada vão",
     "dm_crowd": "três agentes em strafe num pátio com caixas, perto e longe: escolha, mate, próximo",
     "distance_ladder": "cabeças paradas num corredor, de perto a longe; errar reduz os pontos",
+    "stair_strafers": "agentes em strafe em plataformas de alturas diferentes: o flick chega na altura certa e pega o strafe; só headshot",
 })
 BLOCKS = BLOCKS + SCENE_BLOCKS
 BY_ID = {b.id: b for b in BLOCKS}
@@ -314,7 +349,8 @@ def targets(gaps: list[dict] | None) -> list[str]:
 
 
 def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
-            recording_ids: list[str] | None = None, gaps: list[dict] | None = None, level: float = 0.5) -> dict:
+            recording_ids: list[str] | None = None, gaps: list[dict] | None = None, level: float = 0.5,
+            start_shift: float = 0.0, require_drawing: bool = False) -> dict:
     """Builds the composed ScenarioSpec from the agent's plan, or raises PlanError
     explaining what to change. plan = {name, blurb, phases: [{block, technique, why,
     inspired_by, seconds}]}. `gaps` (techniques.diagnose rows): the plan must follow
@@ -333,11 +369,16 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
             problems.append(f"{off} are not among this player's gaps; use only {allowed}, biggest first")
         if len(phases) > len(allowed):
             problems.append(f"only {len(allowed)} gap(s) deserve a phase ({allowed}): use at most {len(allowed)} phase(s)")
+    if require_drawing and phases and not any(
+            isinstance(p.get("scene"), dict) and ("structures" in p["scene"] or "groups" in p["scene"]) for p in phases):
+        problems.append("draw at least one phase yourself: a scene with your own structures and groups (start from "
+                        "propose_layouts if you like, then change it, and check it with preview_scene)")
     if not (1 <= len(phases) <= MAX_PHASES):
         problems.append(f"the drill has 1 to {MAX_PHASES} phases (got {len(phases)})")
     for p in phases:
         if p.get("scene") is not None:
-            sc = p["scene"] if isinstance(p["scene"], dict) else {}
+            sc = with_seed(p["scene"] if isinstance(p["scene"], dict) else {})
+            p["scene"] = sc
             bad = scenes.check(sc)
             if bad:
                 problems.append(f"scene: {'; '.join(bad)}")
@@ -356,13 +397,14 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
         problems.append(f"the drill lasts at most {MAX_TOTAL_S} s (got {sum(secs)})")
     last = phases[-1] if phases else {}
     if isinstance(last.get("scene"), dict):
-        last_transfer = scenes.is_transfer(last["scene"])
+        last_transfer = scenes.is_transfer(last["scene"]) and scenes.moving_agents(last["scene"])
     else:
         last_transfer = bool(phases) and ids[-1] in BY_ID and BY_ID[ids[-1]].transfer
     if len(phases) > 1 and not last_transfer:
         transfer = [b.id for b in BLOCKS if b.transfer]
-        problems.append("the last phase brings it back to the game: use a transfer block "
-                        f"({', '.join(transfer)}) or a scene with agents that you click")
+        problems.append("the last phase brings it back to the game: Valorant-like agents that MOVE (adad, wide_swing, "
+                        "jiggle, crouch_spam, strafe_jump, run_through, approach) and that you click — your own scene "
+                        f"or a transfer block ({', '.join(transfer)})")
     for p in phases:
         if isinstance(p.get("scene"), dict):
             tr = scenes.trains(p["scene"])
@@ -391,7 +433,7 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
     if len(ds) < 4:
         raise PlanError(f"too few duels ({len(ds)}); record a longer match")
 
-    ctx = context(ds, level)
+    ctx = context(ds, level, start_shift)
     built, rules = [], []
     for p, s in zip(phases, secs):
         if isinstance(p.get("scene"), dict):
@@ -403,9 +445,13 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
             bid = p["block"]
         else:
             b = BY_ID[p["block"]]
-            ph = b.build(ctx)
-            ph.pop("rule", None)
-            what = t(b.what, WHAT_PT.get(b.id, b.what))
+            try:
+                ph = b.build(ctx)
+            except scenes.SceneError as e:
+                raise PlanError(f"{b.id}: {e}") from e
+            # a scene block's geometry is drawn anew each time: its rule describes this one
+            what = ph.pop("rule", None) if b.scene else None
+            what = what or t(b.what, WHAT_PT.get(b.id, b.what))
             bid = b.id
         if ph.get("scene"):
             ph["scene"]["timelimit"] = float(s)

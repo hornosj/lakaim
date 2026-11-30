@@ -16,6 +16,7 @@
 import { type Appearance, lighten, withAlpha } from "./appearance";
 import type { Interaction, ScenarioSpec } from "./catalog";
 import type { FrameEvents, LiveTarget, Scenario } from "./scenarios";
+import { startStaircase, stepStaircase, type StaircaseState } from "./staircase";
 import type { TargetRecord } from "./types";
 import { type Camera, type Vec3, forward, project, projectPoly, projectSeg, radiusForAngle, wallPoint } from "./world";
 
@@ -183,6 +184,9 @@ export interface SceMap {
     botSpawns: (number | { box?: number[][]; only?: string[] })[][];
   };
   notes: string[];
+  // a Lakaim scene's adaptive scale (backend/lakaim/scenes.py): speed = clamp(a - b·(scale - c), d, a),
+  // lifetime × (e + f·scale)
+  adapt?: { speed: [number, number, number, number]; life: [number, number] };
   // a Lakaim scene (backend/lakaim/scenes.py), not a Workshop map: floors drawn first,
   // and the enemies' outline color (Valorant's highlight), if any
   lakaim?: boolean;
@@ -458,6 +462,7 @@ interface Bot {
   ghost: Set<Brush>; // brushes it spawned inside (skeet under the floor): ignored until it leaves them
   crouch: boolean;
   strafed: boolean; // has it strafed yet (firstDir applies to the first strafe only)
+  trial: { value: number; spawn: number; missed: boolean; closed: boolean } | null; // adaptive scenes
 }
 
 interface SlotState {
@@ -547,6 +552,66 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   let bots: Bot[] = [];
   const slots: SlotState[] = m.slots.map(() => ({ next: 0, deaths: 0, respawnAt: null, done: false }));
   let nextId = 1;
+  // ----- adaptive scale (Lakaim scenes, ADR 0019): each new bot is the staircase value
+  // wide (head, body) and proportionally slower and longer-lived; a bot is a trial: killed,
+  // with no miss on it, within trialTimeoutMs = success (the same rule as the spheres)
+  const ad = m.lakaim && spec.adaptive && spec.adaptive.param === "scale" ? spec.adaptive : null;
+  let stair: StaircaseState | null = ad ? startStaircase(ad) : null;
+  const adaptTrace: [number, number, number][] = [];
+  const [sa, sb, sc0, sd] = m.adapt?.speed ?? [1.3, 0.4, 0.8, 0.6];
+  const [le, lf] = m.adapt?.life ?? [0.7, 0.3];
+  const speedMult = (k: number) => Math.max(sd, Math.min(sa, sa - sb * (k - sc0)));
+  const lifeMult = (k: number) => le + lf * k;
+
+  function scaled(p: SceProfile, k: number): SceProfile {
+    const c = p.char;
+    const hr = c.headRadius * k;
+    const char: SceChar = {
+      ...c,
+      radius: c.shape === "Spheroid" ? c.radius * k : c.radius * k,
+      height: c.shape === "Spheroid" ? c.height * k : c.height,
+      headRadius: hr,
+      // the head grows around its centre (it stays at head height, in its window)
+      headOffset: c.headOffset - (hr - c.headRadius),
+      speed: c.speed * speedMult(k),
+      life: c.life ? c.life * lifeMult(k) : c.life,
+    };
+    const sm = speedMult(k);
+    const dodges = p.dodges.map((d) => ({
+      ...d,
+      // the same strafe distance, a slower rhythm: an easier peek stays out longer
+      lrTime: [d.lrTime[0] / sm, d.lrTime[1] / sm] as [number, number],
+      pause: [d.pause[0] / sm, d.pause[1] / sm] as [number, number],
+    }));
+    return { ...p, char, dodges };
+  }
+
+  function closeTrial(b: Bot, t: number, killed: boolean) {
+    if (!ad || !stair || !b.trial || b.trial.closed) return;
+    b.trial.closed = true;
+    const ok = killed && !b.trial.missed && t - b.trial.spawn <= ad.trialTimeoutMs;
+    // the staircase's value at this step (with several bots at once, the bot itself may have
+    // been born a step earlier): the analysis replays the staircase from these rows
+    adaptTrace.push([Math.round(t * 1000) / 1000, stair.value, ok ? 1 : 0]);
+    stair = stepStaircase(ad, stair, ok);
+  }
+
+  /** a shot that killed nothing: the bot nearest to the crosshair takes the miss */
+  function blameMiss(cam: Camera) {
+    if (!ad) return;
+    const f = forward(cam);
+    let best: Bot | null = null;
+    let bestCos = -2;
+    for (const b of bots) {
+      const p = aimPoint(b);
+      const c = dot(f, p) / (len(p) || 1);
+      if (c > bestCos) {
+        bestCos = c;
+        best = b;
+      }
+    }
+    if (best?.trial) best.trial.missed = true;
+  }
   let last = 0;
   let shots = 0;
   let hits = 0;
@@ -637,8 +702,10 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     const names = slot.profiles;
     const name = slot.random ? names[Math.floor(Math.random() * names.length)] : names[st.next % names.length];
     st.next++;
-    const profile = m.profiles[name];
-    if (!profile) return;
+    const base = m.profiles[name];
+    if (!base) return;
+    const k = stair ? stair.value : 1;
+    const profile = stair ? scaled(base, k) : base;
     const ch = profile.char;
     // PermittedCharacterProfiles names the CHARACTER profile (KovaaK's ignores case)
     const who = [name, ch.name].map((x) => x.trim().toLowerCase());
@@ -711,6 +778,7 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       ghost: new Set(),
       crouch: false,
       strafed: false,
+      trial: stair ? { value: k, spawn: t, missed: false, closed: false } : null,
     };
     // Reflex spawns sit at, or a little inside, the floor: the game pushes the body up
     // onto it. Only a body buried deep (skeet under the floor) ignores the brush until
@@ -729,6 +797,7 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   }
 
   function remove(b: Bot, t: number, killed: boolean) {
+    closeTrial(b, t, killed);
     b.live.rec.end_ms = t;
     b.live.rec.killed = killed;
     record(b, t, true);
@@ -1038,9 +1107,15 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   function shoot(t: number, cam: Camera): number {
     shots++;
     const hit = trace(cam);
-    if (!hit) return -1;
+    if (!hit) {
+      if (!w.auto) blameMiss(cam); // a beam off target is not a miss: tracking trials count kills in time
+      return -1;
+    }
     const part = hit.head && w.headshot ? w.headMult : hit.legs ? (w.legMult ?? 1) * (w.bodyMult ?? 1) : (w.bodyMult ?? 1);
-    if (part <= 0) return -1; // only headshots count: a body hit is a miss
+    if (part <= 0) {
+      if (hit.bot.trial && !w.auto) hit.bot.trial.missed = true;
+      return -1; // only headshots count: a body hit is a miss
+    }
     hits++;
     const b = hit.bot;
     const ch = b.profile.char;
@@ -1312,6 +1387,8 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       holdingNow = holding;
       const dt = (dtMs / 1000) * ts;
       for (const b of [...bots]) {
+        // too slow on this one: a failed trial (the bot stays)
+        if (ad && b.trial && !b.trial.closed && t - b.trial.spawn > ad.trialTimeoutMs) closeTrial(b, t, false);
         if (t >= b.dieAt) {
           remove(b, t, false); // self destruct: gone without a kill
           continue;
@@ -1363,7 +1440,7 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     },
     records: () => all,
     path: () => path,
-    trace: () => [],
+    trace: () => adaptTrace,
     draw,
     over: () => ended,
     // for scripts/sce-debug.ts: what a ray at `cam` meets, walls ignored, and the wall in front

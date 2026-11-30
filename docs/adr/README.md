@@ -26,5 +26,6 @@ which Lakaim evolved from.
 | [0016](0016-train-the-missing-technique-not-the-game.md) | Train the missing technique, not a copy of the game: technique measures per duel, gaps and (planned) a composer | accepted; steps 1–5 in the code |
 | [0017](0017-an-account-per-browser-for-visitors.md) | An account of its own per browser for visitors without a code (the demo account becomes the fallback) | accepted; not published |
 | [0018](0018-scenes-with-humanoid-agents-and-research-backed-variety.md) | Scenes with humanoid agents (walls, windows, crates, wide swings, jiggles), the player's level and bottleneck, variety enforced in code and research as knowledge; the player's own Valorant crosshair | accepted; published |
+| [0019](0019-the-generator-draws-its-scenes-and-difficulty-adapts.md) | The generator draws its scenes (structures + groups, drafts and previews); layouts are generators; difficulty starts from the deathmatch, adapts bot by bot and is gated for beginners | accepted; published |
 
 The project's current state and timeline are in [../current-state.md](../current-state.md).

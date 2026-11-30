@@ -30,6 +30,8 @@ const PERCENT = new Set(["acerto", "tempo_na_mira", "mira_no_alvo", "disparo", "
 const paramUnit = (): Record<string, { label: string; unit: string }> => ({
   speed: { label: t("Target speed", "Velocidade do alvo"), unit: "°/s" },
   radius: { label: t("Target size (radius)", "Tamanho do alvo (raio)"), unit: "°" },
+  // scenes (ADR 0019): 1 = the real Valorant agent; 2 = twice as wide and slower; 0.8 = smaller and faster
+  scale: { label: t("Bot size (1 = real agent)", "Tamanho dos bots (1 = agente real)"), unit: "×" },
 });
 
 const scoreLabels = (): Record<string, string> => ({
@@ -83,7 +85,17 @@ function phaseResult(p: PhaseResult): string {
       ),
     );
   if (typeof p.expired === "number" && p.expired > 0) parts.push(t(`${p.expired} got away`, `${p.expired} escaparam`));
-  if (p.adaptive?.equilibrium != null)
+  if (p.adaptive?.param === "scale") {
+    // a scene: where the bots ended (1× = the real agent) and how many were clean kills
+    const v = p.adaptive.equilibrium ?? p.adaptive.final;
+    if (v != null)
+      parts.push(
+        t(
+          `bots ${v.toFixed(2)}× the real size${p.adaptive.equilibrium != null ? " (settled)" : ""}`,
+          `bots com ${v.toFixed(2)}× o tamanho real${p.adaptive.equilibrium != null ? " (assentou)" : ""}`,
+        ),
+      );
+  } else if (p.adaptive?.equilibrium != null)
     parts.push(t(`settled at ${p.adaptive.equilibrium.toFixed(2)}°`, `assentou em ${p.adaptive.equilibrium.toFixed(2)}°`));
   return parts.join(" · ") || "—";
 }

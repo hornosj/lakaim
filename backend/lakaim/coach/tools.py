@@ -260,6 +260,24 @@ def _technique(store: Store, recording_id: str) -> dict | None:
     return duels.get("technique") or techniques.diagnose(duels["duels"], duels.get("hold"))
 
 
+def _scene_ctx(store: Store, recording_id: str):
+    """The scene context for this player and match: the duel numbers, the deathmatch level and
+    where the difficulty starts after their last drills."""
+    from .. import composer, skill
+
+    duels = store.duels(recording_id)
+    if duels is None:
+        return None, None
+    diag = _technique(store, recording_id) or {}
+    prof = skill.profile(duels["duels"], diag.get("techniques"))
+    ds = [d for d in duels["duels"] if d.get("flick_deg") is not None]
+    base = composer.context(ds or duels["duels"], prof["level"]) if ds else composer.context([], prof["level"])
+    res = skill.recent_results(store)
+    shift = skill.start_shift(res, base.scene_ctx().start_scale)
+    ctx = composer.context(ds, prof["level"], shift) if ds else base
+    return ctx, {"profile": prof, "results": res, "shift": shift}
+
+
 def get_technique_gaps(store: Store, recording_id: str) -> dict:
     """HOW the hand moved in the match's duels: a gap 0-1 per technique (worst first),
     with the numbers behind it and how to execute each one (ADR 0016)."""
@@ -287,9 +305,17 @@ def get_technique_gaps(store: Store, recording_id: str) -> dict:
     # (live run of 2026-11-30: drill_ideas was never called); drill_ideas gives more
     ideas = [{"id": i["id"], "what": i["what"], "trains": i["trains"], "build": i["build"], "cue": i.get("cue", "")}
              for i in knowledge.drill_ideas(targets, prof["bottleneck"], k=4)]
+    ctx, extra = _scene_ctx(store, recording_id)
+    difficulty = {"deathmatch_level": prof.get("deathmatch_level"), "technique_level": prof.get("technique_level"),
+                  "level": prof["level"], "scene_start_scale": ctx.scene_ctx().start_scale if ctx else None,
+                  "shift_from_last_drills": extra["shift"] if extra else 0.0,
+                  "note": "scenes adapt bot by bot toward ~70% success (scale 0.8 = smaller/faster than the game, "
+                          "1 = the real agent, 2.4 = twice as wide and slower); they START at scene_start_scale"}
     return _round({"recording_id": recording_id, "gaps": rows, "notes": diag.get("notes", []),
                    "drill_targets": targets,
                    "skill": prof,
+                   "difficulty": difficulty,
+                   "last_results": (extra or {}).get("results", {}).get("phases", [])[:8],
                    "ideas": ideas,
                    "recent_drills": composer.recent_blocks(recent),
                    "bounds": diag.get("bounds"),
@@ -346,8 +372,10 @@ def compose_scenario(store: Store, recording_id: str, phases: list, name: str = 
 
         diag = _technique(store, recording_id) or {}
         level = skill.profile(duels["duels"], diag.get("techniques"))["level"]
+        _, extra = _scene_ctx(store, recording_id)
         spec = composer.compose(duels["duels"], {"name": name, "blurb": blurb, "phases": phases}, recent=recent,
-                                recording_ids=[recording_id], gaps=diag.get("techniques"), level=level)
+                                recording_ids=[recording_id], gaps=diag.get("techniques"), level=level,
+                                start_shift=(extra or {}).get("shift", 0.0), require_drawing=True)
     except composer.PlanError as e:
         return {"error": f"plan rejected: {e}"}
     problems = composer.validate(spec)
@@ -365,7 +393,8 @@ def compose_scenario(store: Store, recording_id: str, phases: list, name: str = 
         "scenario_id": spec["id"],
         "phases": [{"name": p["name"], "block": p["block"], "technique": p["technique"], "seconds": p["durationMs"] // 1000,
                     "radius_deg": p["radiusDeg"], "motion": p["motion"]["kind"],
-                    **({"bots": p["targets"], "scene": True} if p.get("scene") else {}),
+                    **({"bots": p["targets"], "scene": True, "start_scale": (p.get("adaptive") or {}).get("start"),
+                        "expected_success": (p.get("estimate") or {}).get("at_start")} if p.get("scene") else {}),
                     **({"lifetime_ms": p["lifetimeMs"]} if p.get("lifetimeMs") else {})} for p in spec["phases"]],
         "rules": spec["source"]["rules"],
         "note": "the scenario already shows up for the player under Scenarios -> Made for you",
@@ -379,6 +408,42 @@ def drill_ideas(store: Store, techniques: list | None = None, bottleneck: str | 
 
     return {"ideas": knowledge.drill_ideas(techniques or [], bottleneck, k=max(2, min(int(k), 10))),
             "principles": knowledge.DRILL_PRINCIPLES}
+
+
+def propose_layouts(store: Store, recording_id: str, style: str, n: int = 3) -> dict:
+    """The GENERATOR AGENT's tool: n different procedurally drawn plans in a style, at this
+    player's duel distance, each with its top view: drafts to edit, not to copy."""
+    from .. import scenes
+
+    ctx, _ = _scene_ctx(store, recording_id)
+    if ctx is None:
+        return {"error": f"recording {recording_id} does not exist or has not been processed"}
+    if style not in scenes.STYLES:
+        return {"error": f"style must be one of {', '.join(scenes.STYLES)}"}
+    return {"drafts": scenes.propose(style, ctx.scene_ctx(), n=max(1, min(int(n), 4))),
+            "note": "edit them: move, resize, add or remove structures and openings, change the groups and where "
+                    "they come from; then preview_scene"}
+
+
+def preview_scene(store: Store, recording_id: str, scene: dict) -> dict:
+    """The GENERATOR AGENT's tool: validates a scene and shows it (top view, what each group
+    exposes, the expected success of simulated players) before composing."""
+    from .. import scenes
+
+    ctx, _ = _scene_ctx(store, recording_id)
+    if ctx is None:
+        return {"error": f"recording {recording_id} does not exist or has not been processed"}
+    try:
+        out = scenes.preview(scene, ctx.scene_ctx())
+    except scenes.SceneError as e:
+        return {"ok": False, "problems": [str(e)]}
+    if out.get("ok"):
+        b = scenes.compile_scene(scene, ctx.scene_ctx())
+        bad = scenes.playable(b)
+        if bad:
+            out["ok"] = False
+            out["problems"] = bad
+    return _round(out, 2)
 
 
 def create_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:
@@ -702,9 +767,48 @@ FIND_MAPS_SCHEMA: dict = {
                              "k": {"type": "integer", "description": "how many (3-12, default 8)"}}, ["recording_id"]),
 }
 
+STRUCTURE_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "string"},
+        "type": {"type": "string", "enum": ["wall", "crate", "pillar", "platform"]},
+        "axis": {"type": "string", "enum": ["x", "z"], "description": "wall: x faces you (default), z is a side wall"},
+        "x": {"type": "number", "description": "centre, metres (+ right)"},
+        "z": {"type": "number", "description": "front face, metres in front of you (side wall: where it starts)"},
+        "w": {"type": "number"}, "h": {"type": "number"}, "d": {"type": "number"},
+        "openings": {"type": "array", "items": {
+            "type": "object", "properties": {"x": {"type": "number", "description": "centre relative to the wall's centre"},
+                                             "y": {"type": "number", "description": "bottom height"},
+                                             "w": {"type": "number"}, "h": {"type": "number"}},
+            "required": ["x", "y", "w", "h"], "additionalProperties": False}},
+    },
+    "required": ["id", "type", "x", "z"],
+    "additionalProperties": False,
+}
+GROUP_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "model": {"type": "string", "enum": ["agent", "head", "ball"]},
+        "behavior": {"type": "string", "enum": ["still", "adad", "wide_swing", "run_through", "jiggle", "crouch_spam",
+                                                "strafe_jump", "bounce", "approach"]},
+        "count": {"type": "integer", "description": "at once (all groups together: 1-6)"},
+        "from": {"type": "object", "description": "one of: {edge: id, side: left|right}, {behind: id}, "
+                 "{opening: wall id, index?: i}, {on: platform id}, {area: [x0, x1, z0, z1]}",
+                 "properties": {"edge": {"type": "string"}, "side": {"type": "string", "enum": ["left", "right"]},
+                                "behind": {"type": "string"}, "opening": {"type": "string"},
+                                "index": {"type": "integer"}, "on": {"type": "string"},
+                                "area": {"type": "array", "items": {"type": "number"}}},
+                 "additionalProperties": False},
+    },
+    "required": ["behavior", "from"],
+    "additionalProperties": False,
+}
 SCENE_PROPS: dict = {
+    "structures": {"type": "array", "items": STRUCTURE_SCHEMA, "description": "your drawing (metres)"},
+    "groups": {"type": "array", "items": GROUP_SCHEMA, "description": "who is there and where they come from (1-4)"},
     "layout": {"type": "string", "enum": ["open", "doorway", "cover_edge", "windows", "boxes", "pillars", "heights",
-                                          "arena", "corridor"]},
+                                          "arena", "corridor"],
+               "description": "shortcut instead of drawing: a generated plan in this style (then behavior/model/bots)"},
     "model": {"type": "string", "enum": ["agent", "head", "ball"], "description": "default agent (a Valorant-like humanoid)"},
     "behavior": {"type": "string", "enum": ["still", "adad", "wide_swing", "run_through", "jiggle", "crouch_spam",
                                             "strafe_jump", "bounce", "approach"]},
@@ -714,8 +818,8 @@ SCENE_PROPS: dict = {
     "headshot_only": {"type": "boolean"},
     "lifetime_ms": {"type": "integer", "description": "400-4000: each bot vanishes (time pressure)"},
     "distance_m": {"type": "number", "description": "4-45; omit to use the player's duel distance"},
-    "speed_scale": {"type": "number", "description": "0.5-1.5; omit to use the player's level"},
-    "size_scale": {"type": "number", "description": "0.6-2.5; omit to use the player's level"},
+    "speed_scale": {"type": "number", "description": "0.5-1.5; usually omit (the difficulty adapts)"},
+    "size_scale": {"type": "number", "description": "0.6-2.5, multiplies the bots' width; usually omit (the difficulty adapts)"},
 }
 
 DRILL_IDEAS_SCHEMA: dict = {
@@ -729,6 +833,26 @@ DRILL_IDEAS_SCHEMA: dict = {
         "bottleneck": {"type": "string", "enum": ["speed", "precision", "both", "balanced"]},
         "k": {"type": "integer", "description": "how many (2-10, default 6)"},
     }, []),
+}
+
+PROPOSE_SCHEMA: dict = {
+    "name": "propose_layouts",
+    "description": "Draws 1-4 DIFFERENT plans in a style (facade with windows, a yard of crates, a street with gaps, "
+    "pillars, platforms, a corridor, ...) at this player's duel distance, each with an ASCII top view. Drafts for you "
+    "to edit into your own drawing.",
+    "input_schema": _schema({"recording_id": {"type": "string"},
+                             "style": {"type": "string", "enum": ["open", "doorway", "cover_edge", "windows", "boxes",
+                                                                  "pillars", "heights", "arena", "corridor"]},
+                             "n": {"type": "integer"}}, ["recording_id", "style"]),
+}
+
+PREVIEW_SCHEMA: dict = {
+    "name": "preview_scene",
+    "description": "Checks a scene you drew and shows it: problems to fix, or the top view, each group's distance, "
+    "angles, head size, speed, how much of the time its head is visible, and the expected success of simulated "
+    "beginner/average/good players at the start, the easiest and the hardest end of the adaptive difficulty.",
+    "input_schema": _schema({"recording_id": {"type": "string"},
+                             "scene": _schema(SCENE_PROPS, [])}, ["recording_id", "scene"]),
 }
 
 COMPOSE_SCHEMA: dict = {
@@ -750,8 +874,9 @@ COMPOSE_SCHEMA: dict = {
                 "items": _schema(
                     {
                         "block": {"type": "string", "description": "a block id; omit it when you describe a scene"},
-                        "scene": _schema(SCENE_PROPS, ["layout", "behavior"]) | {
-                            "description": "instead of a block: your own scene (humanoid agents, walls, scenery)"},
+                        "scene": _schema(SCENE_PROPS, []) | {
+                            "description": "instead of a block: your own scene — a drawn plan {structures, groups, ...} "
+                            "(preferred) or a style shortcut {layout, behavior, model, bots}"},
                         "name": {"type": "string", "description": "a short name for a scene phase (optional)"},
                         "technique": {"type": "string"},
                         "why": {"type": "string", "description": "the player's number that led to this phase, one sentence"},
@@ -768,7 +893,7 @@ COMPOSE_SCHEMA: dict = {
 
 # the map generator agent: reads matches and creates the scenario (composed, or the single-phase one)
 GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps")] + [
-    FIND_MAPS_SCHEMA, DRILL_IDEAS_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
+    FIND_MAPS_SCHEMA, DRILL_IDEAS_SCHEMA, PROPOSE_SCHEMA, PREVIEW_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
 
 HANDLERS: dict[str, Callable[..., dict]] = {
     "list_sessions": list_sessions,
@@ -783,6 +908,8 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "find_maps": find_maps,
     "compose_scenario": compose_scenario,
     "drill_ideas": drill_ideas,
+    "propose_layouts": propose_layouts,
+    "preview_scene": preview_scene,
     "get_progress": get_progress,
     "search_knowledge": search_knowledge,
     "create_map_variant": create_map_variant,

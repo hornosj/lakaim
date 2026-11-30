@@ -273,7 +273,7 @@ def analyze_phases(session: dict, kin: Kinematics) -> list[dict]:
         pspec = {**spec, **ph, "phases": None, "adaptive": ph.get("adaptive")}
         sub["spec"] = pspec
         res = analyze_spec(sub, kk, movement_bouts(kk), dur) if len(kk.t) > 10 else {}
-        row = {"phase": k + 1, "name": ph.get("name"), "technique": ph.get("technique"), "why": ph.get("why"),
+        row = {"phase": k + 1, "name": ph.get("name"), "block": ph.get("block"), "technique": ph.get("technique"), "why": ph.get("why"),
                "interaction": ph["interaction"], "start_ms": t0, "duration_ms": dur,
                "targets": len(sub["targets"]), "score": res.get("score"), "summary": res.get("summary"),
                "rates": res.get("rates")}

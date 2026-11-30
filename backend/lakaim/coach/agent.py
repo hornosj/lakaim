@@ -20,6 +20,7 @@ from .tools import TOOLS, run_tool
 log = logging.getLogger("lakaim.coach")
 
 MAX_TURNS = 10  # cap on round trips to the model per request (cost and time)
+GEN_MAX_TURNS = 18  # the generator: gaps, drafts, previews, compose and the explanation
 MAX_TOKENS = 16000
 EFFORT = os.environ.get("LAKAIM_EFFORT", "medium")
 CHAT_HISTORY = 12  # cap on previous messages sent back to the model
@@ -109,7 +110,8 @@ def _with_tail_cache(messages: list[dict]) -> list[dict]:
 
 
 def run(store: Store, messages: list[dict], client=None, *, model: str | None = None,
-        tools: list[dict] | None = None, system: str | None = None, effort: str | None = None) -> Result:
+        tools: list[dict] | None = None, system: str | None = None, effort: str | None = None,
+        max_turns: int | None = None) -> Result:
     """The loop. By default it is the analysis coach (llm.MODEL, the coach's prompt and
     tools); the map generator agent passes its own model, prompt and tools."""
     client = client if client is not None else llm.make_client()
@@ -119,7 +121,8 @@ def run(store: Store, messages: list[dict], client=None, *, model: str | None = 
     said = ""  # the last text the model wrote, even alongside a tool call
     asked_again = False
     m = model or llm.MODEL
-    for _ in range(MAX_TURNS):
+    max_turns = max_turns or MAX_TURNS  # read at call time (tests patch MAX_TURNS)
+    for _ in range(max_turns):
         res.turns += 1
         resp = client.messages.create(
             model=m,
@@ -159,7 +162,7 @@ def run(store: Store, messages: list[dict], client=None, *, model: str | None = 
         # (empty by default): if the model drafted the answer and then called
         # `remember`, the last round trip arrives with no text. Ask for the answer
         # once, only appending to the history (preserved thinking requires that).
-        if not text and not said and not asked_again and res.turns < MAX_TURNS:
+        if not text and not said and not asked_again and res.turns < max_turns:
             asked_again = True
             messages.append({"role": "assistant", "content": resp.content})
             messages.append({"role": "user", "content": ASK_FINAL})
@@ -260,7 +263,8 @@ def generate_map(store: Store, recording_id: str, request: str = "", client=None
     m = model or llm.GEN_MODEL
     task = prompts.GEN_TASK.format(recording_id=recording_id, request=request.strip() or "(no specific request)")
     msgs: list[dict] = [{"role": "user", "content": task}]
-    res = run(store, msgs, client, model=m, tools=GEN_TOOLS, system=prompts.GEN_SYSTEM)
+    # the generator draws and previews its scenes before composing: more round trips than the coach
+    res = run(store, msgs, client, model=m, tools=GEN_TOOLS, system=prompts.GEN_SYSTEM, max_turns=GEN_MAX_TURNS)
     created = [b for msg in msgs if msg["role"] == "user" and isinstance(msg["content"], list)
                for b in msg["content"] if isinstance(b, dict) and b.get("type") == "tool_result"]
     spec = None

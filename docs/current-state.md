@@ -59,6 +59,14 @@ bottleneck; variety rules in the composer; research docs distilled into a
 `drill_ideas` tool; the player's Valorant crosshair (profile code, or recorder
 0.3.5 `GET /crosshair`). 245 tests; the bot plays every scene.
 
+## The generator draws (2026-11-30, published)
+
+[ADR 0019](adr/0019-the-generator-draws-its-scenes-and-difficulty-adapts.md): the agent draws
+its scenes (structures with openings, crates, pillars, platforms; groups anchored at edges,
+windows, behind cover, on platforms) with `propose_layouts` and `preview_scene`; layouts are
+generators; each scene adapts bot by bot from a start set by the deathmatch level and the
+last drills; a beginner gate; open tabs reload after a deploy.
+
 ## What's missing (by priority)
 
 0. **Composer follow-ups** (ADR 0016): an eval of diversity across players with

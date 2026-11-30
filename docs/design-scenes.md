@@ -1,6 +1,8 @@
 # Scenes: humanoid agents, walls and scenery
 
-Status: published 2026-11-30 (`78ff79b`). Decision:
+Status: published 2026-11-30. Since [ADR 0019](adr/0019-the-generator-draws-its-scenes-and-difficulty-adapts.md)
+a scene is a **plan the agent draws** (`structures` + `groups`, below); the `{layout, ...}`
+form still works and is drawn by a generator, differently every time. Decision:
 [ADR 0018](adr/0018-scenes-with-humanoid-agents-and-research-backed-variety.md).
 Research behind it: [aim-training-theory](research/aim-training-theory.md),
 [scenario-archetypes](research/scenario-archetypes.md),
@@ -17,7 +19,33 @@ recording ─► technique gaps (techniques.py) + level and bottleneck (skill.py
           ─► browser: phasedScenario runs a scene phase on sce.ts (humanoids, brushes)
 ```
 
-## A scene
+## A drawn plan (ADR 0019)
+
+```json
+{"structures": [
+   {"id": "F", "type": "wall", "x": 0, "z": 14, "w": 12, "h": 5,
+    "openings": [{"x": -3.5, "y": 1.2, "w": 1.2, "h": 0.9}, {"x": 4.0, "y": 0, "w": 1.4, "h": 2.4}]},
+   {"id": "C", "type": "crate", "x": -2, "z": 9, "w": 1.4, "h": 1.0},
+   {"id": "P", "type": "platform", "x": 7, "z": 11, "w": 3, "h": 2.2}],
+ "groups": [
+   {"model": "head", "behavior": "still", "count": 1, "from": {"opening": "F", "index": 0}},
+   {"model": "agent", "behavior": "jiggle", "count": 1, "from": {"edge": "C", "side": "right"}},
+   {"model": "agent", "behavior": "crouch_spam", "count": 1, "from": {"on": "P"}}],
+ "headshot_only": true}
+```
+
+Metres; the player at x 0, z 0, looking along +z. Anchors: `edge` (+ side), `behind`,
+`opening` (+ index), `on` (a platform), `area` ([x0, x1, z0, z1]). `scenes.layout` checks it
+(ray tests: every group's head must be visible from the player at some position),
+`scenes.preview` shows it (ASCII top view, per-group distance/angles/head/speed/visibility,
+expected success of simulated players), `scenes.propose` draws drafts per style.
+
+Difficulty: the phase's `adaptive` is a staircase on `scale` (the engine scales each new
+bot's width, head, speed, strafe rhythm and lifetime), starting at
+`1 + (1 − level) + start_shift` — the level from the deathmatch (`skill.profile`), the shift
+from the scale the player ended at on recent scene phases (`skill.recent_results`).
+
+## The legacy form
 
 ```json
 {"layout": "doorway", "behavior": "wide_swing", "model": "agent", "bots": 2,

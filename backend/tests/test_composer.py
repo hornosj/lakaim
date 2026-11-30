@@ -15,7 +15,7 @@ PLAN = {"name": "Arrive, then fire", "blurb": "confirm before firing", "phases":
     {"block": "micro_static", "technique": "shot_timing", "why": "most first shots left before reaching the head", "seconds": 20},
     {"block": "timed_flicks", "technique": "reaction", "why": "reaction above 250 ms", "seconds": 20,
      "inspired_by": "Cooler TAF"},
-    {"block": "strafe_heads", "technique": "strafe_follow", "why": "2° behind a strafing head", "seconds": 20},
+    {"block": "adad_duel", "technique": "strafe_follow", "why": "2° behind a strafing head", "seconds": 20},
 ]}
 
 
@@ -37,13 +37,14 @@ def test_a_plan_becomes_three_phases_with_the_match_numbers(rec):
     _, _, rep = rec
     spec = composer.compose(rep["duels"], PLAN, recording_ids=["r1"])
     assert composer.validate(spec) == []
-    assert [p["block"] for p in spec["phases"]] == ["micro_static", "timed_flicks", "strafe_heads"]
+    assert [p["block"] for p in spec["phases"]] == ["micro_static", "timed_flicks", "adad_duel"]
     assert spec["durationMs"] == 60000 and sum(p["durationMs"] for p in spec["phases"]) == 60000
     micro, timed, transfer = spec["phases"]
     assert micro["accuracyWeighted"] and micro["spawnNear"]["minDeg"] == 2.0
     assert 450 <= timed["lifetimeMs"] <= 900
-    assert transfer["motion"]["kind"] == "strafe" and transfer["adaptive"]["param"] == "radius"
-    assert transfer["spawn"]["offsets"]  # the duel angles
+    # the closing phase: Valorant-like agents that move, on the adaptive scale
+    assert transfer["motion"]["kind"] == "strafe" and transfer["adaptive"]["param"] == "scale"
+    assert transfer["scene"]["map"]["botSpawns"]
     # the room fits every phase
     assert spec["box"]["yaw"] >= max(p["box"]["yaw"] for p in spec["phases"])
     assert timed["inspired_by"] == "Cooler TAF"
@@ -52,7 +53,7 @@ def test_a_plan_becomes_three_phases_with_the_match_numbers(rec):
 @pytest.mark.parametrize("change, msg", [
     (lambda p: p["phases"].clear(), "1 to 3 phases"),
     (lambda p: p["phases"].append(dict(p["phases"][0], block="vertical_heads", technique="vertical")), "1 to 3 phases"),
-    (lambda p: p["phases"].reverse(), "transfer block"),
+    (lambda p: p["phases"].reverse(), "brings it back to the game"),
     (lambda p: p["phases"][0].update(block="nope"), "unknown blocks"),
     (lambda p: p["phases"][1].update(block="micro_static"), "each block only once"),
     (lambda p: p["phases"][0].update(seconds=40), "each lasts 10–30 s"),
@@ -76,11 +77,11 @@ def test_one_or_two_phases_when_the_data_calls_for_it(rec):
     assert composer.validate(spec) == []
     two = {"name": "Two", "phases": [
         {"block": "vertical_heads", "technique": "vertical", "why": "height error 1.5°", "seconds": 30},
-        {"block": "strafe_heads", "technique": "strafe_follow", "why": "2° behind", "seconds": 30}]}
+        {"block": "adad_duel", "technique": "strafe_follow", "why": "2° behind", "seconds": 30}]}
     assert len(composer.compose(rep["duels"], two)["phases"]) == 2
     # with two phases the last one brings it back to the game
     two["phases"].reverse()
-    with pytest.raises(composer.PlanError, match="transfer block"):
+    with pytest.raises(composer.PlanError, match="brings it back to the game"):
         composer.compose(rep["duels"], two)
     # one phase of 20 s is too short to settle anything
     one["phases"][0]["seconds"] = 20
@@ -88,18 +89,32 @@ def test_one_or_two_phases_when_the_data_calls_for_it(rec):
         composer.compose(rep["duels"], one)
 
 
+def drawn(block_id: str) -> dict:
+    """A scene block's recipe as a DRAWN plan (structures + groups), as the agent sends it."""
+    from lakaim import scenes
+
+    return scenes.normalize({**composer.BY_ID[block_id].scene, "seed": 1}, scenes.SceneCtx())
+
+
 def plan_for(targets: list[str], n: int = 2, skip: tuple = ()) -> dict:
     """A valid plan for these drill targets: an opening block for the first, then
-    closing (transfer) blocks for the next ones, as the agent is told to do."""
+    closing (transfer) blocks for the next ones, as the agent is told to do; the closing
+    phase (or the only one) is a drawn scene, as compose_scenario requires."""
     phases, used = [], set(skip)
+    k = min(n, len(targets))
     for i, tech in enumerate(targets[:n]):
-        last = i == min(n, len(targets)) - 1 and i > 0
-        # the closing phase prefers a scene (agents): two tiny still spheres in a row are refused
+        last = i == k - 1
         pool = sorted(composer.BLOCKS, key=lambda b: not (last and b.scene))
-        block = next(b.id for b in pool
-                     if tech in b.trains and b.id not in used and (b.transfer or not last))
+        cands = [b.id for b in pool if tech in b.trains and b.id not in used and (b.transfer or not last or k == 1)
+                 and (not last or b.scene)]
+        cands = cands or [b.id for b in pool if tech in b.trains and b.id not in used and (not last or b.scene)]
+        block = cands[0]
         used.add(block)
-        phases.append({"block": block, "technique": tech, "why": f"{tech} gap", "seconds": 30 if n == 2 else 20})
+        ph = {"block": block, "technique": tech, "why": f"{tech} gap", "seconds": 30 if n == 2 else 20}
+        if last:
+            ph = {"scene": drawn(block), "name": block, "technique": tech, "why": f"{tech} gap",
+                  "seconds": ph["seconds"] if k > 1 else 40}
+        phases.append(ph)
     return {"name": "Mine", "phases": phases}
 
 
@@ -126,15 +141,15 @@ def test_a_plan_that_ignores_the_players_gaps_is_refused(rec):
     assert composer.targets(gaps) == ["grip", "commit", "shot_timing"]
     generic = {"phases": [
         {"block": "micro_static", "technique": "shot_timing", "why": "x", "seconds": 30},
-        {"block": "strafe_heads", "technique": "strafe_follow", "why": "x", "seconds": 30}]}
+        {"block": "adad_duel", "technique": "strafe_follow", "why": "x", "seconds": 30}]}
     with pytest.raises(composer.PlanError) as e:
         composer.compose(rep["duels"], generic, gaps=gaps)
     assert "biggest gap: 'grip'" in str(e.value) and "not among this player's gaps" in str(e.value)
     mine = {"phases": [
         {"block": "hold_tiny", "technique": "grip", "why": "jitter 0.11°", "seconds": 30},
-        {"block": "peek_switch", "technique": "commit", "why": "68% stop short", "seconds": 30}]}
+        {"block": "wide_swings", "technique": "commit", "why": "68% stop short", "seconds": 30}]}
     spec = composer.compose(rep["duels"], mine, gaps=gaps)
-    assert [p["block"] for p in spec["phases"]] == ["hold_tiny", "peek_switch"]
+    assert [p["block"] for p in spec["phases"]] == ["hold_tiny", "wide_swings"]
     # more phases than gaps worth one
     with pytest.raises(composer.PlanError, match="at most 1 phase"):
         composer.compose(rep["duels"], mine, gaps=gaps[:1])
@@ -150,12 +165,12 @@ def test_two_players_with_different_gaps_cannot_get_the_same_drill(rec):
         composer.compose(rep["duels"], plan_a, gaps=b)
 
 
-def test_every_technique_but_arm_control_has_a_closing_block():
+def test_every_technique_has_a_closing_scene_block():
     from lakaim import techniques
 
     for t in techniques.TECHNIQUES:
         closing = [b.id for b in composer.BLOCKS if t.id in b.trains and b.transfer]
-        assert closing or t.id == "arm_control", t.id
+        assert closing, t.id
 
 
 def test_gaps_and_maps_tools_read_the_recording(rec):
@@ -200,6 +215,31 @@ def test_a_drill_generated_in_portuguese_reads_in_portuguese(rec):
         spec = composer.compose(rep["duels"], PLAN)
     finally:
         i18n.LANG.reset(tok)
-    assert [p["name"] for p in spec["phases"]] == ["Pare no alvo", "Sumiu se esperar", "Seus duelos"]
+    assert [p["name"] for p in spec["phases"]] == ["Pare no alvo", "Sumiu se esperar", "Duelo ADAD"]
     assert "timing do tiro" in spec["source"]["rules"][0]
     assert composer.compose(rep["duels"], json.loads(json.dumps(PLAN)), recent=[])["phases"][0]["name"] == "Stop on it"
+
+
+def test_the_agent_can_draw_preview_and_compose_a_scene(rec):
+    store, rid, _ = rec
+    drafts = tools.propose_layouts(store, rid, "windows", n=2)["drafts"]
+    assert drafts and "top_view" in drafts[0]
+    plan = drafts[0]["plan"]
+    plan["structures"].append({"id": "K", "type": "crate", "x": 2.0, "z": 6.0, "w": 1.2, "h": 1.0})
+    plan["groups"].append({"model": "agent", "behavior": "jiggle", "count": 1, "from": {"edge": "K", "side": "left"}})
+    out = tools.preview_scene(store, rid, plan)
+    assert out["ok"], out
+    gaps = tools.get_technique_gaps(store, rid)
+    assert gaps["difficulty"]["scene_start_scale"] and "last_results" in gaps
+    targets = gaps["drill_targets"]
+    trains = set(__import__("lakaim.scenes", fromlist=["x"]).trains(plan))
+    tech = next((t for t in targets if t in trains), None)
+    if tech is None:
+        pytest.skip(f"the synthetic gaps {targets} are not trained by this drawing")
+    res = tools.compose_scenario(store, rid, name="Drawn", phases=[
+        {"scene": plan, "name": "Facade", "technique": tech, "why": "from the gaps", "seconds": 40}])
+    if "error" in res and "first phase attacks" in res["error"]:
+        pytest.skip(res["error"])
+    assert "scenario_id" in res, res
+    ph = store.generated()[0]["phases"][0]
+    assert ph["scene"]["outline"] and ph["adaptive"]["param"] == "scale"

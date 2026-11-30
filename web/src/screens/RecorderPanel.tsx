@@ -14,6 +14,7 @@ import {
 import type { ScenarioSpec } from "../trainer/catalog";
 import type { Settings } from "../trainer/types";
 import { t } from "../i18n";
+import { whileWorking } from "../freshness";
 
 // The tables below are built at render time, so they follow the current language.
 function focusOptions(): { id: string; label: string }[] {
@@ -207,6 +208,11 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
 
   async function run() {
     if (builds.get(s.name)?.step) return; // already building (e.g. started before a tab switch)
+    // the site does not reload itself for a new version while this runs (freshness.ts)
+    return whileWorking(build);
+  }
+
+  async function build() {
     const chosen = focus;
     set({ error: null, spec: null, result: null, step: t("uploading the recording…", "enviando a gravação…"), pct: 0 });
     try {

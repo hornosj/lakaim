@@ -103,6 +103,7 @@ function play(id: string, spec?: ScenarioSpec) {
     clicks,
     targets: sc.records(),
     target_path: sc.path(),
+    adaptive_trace: sc.trace(),
   };
 }
 
