@@ -275,7 +275,10 @@ def get_technique_gaps(store: Store, recording_id: str) -> dict:
                      "evidence": [f"{e['label']}: {e['value']}{e['unit']} (good {e['good']}, poor {e['poor']}, n={e['n']})"
                                   for e in r["evidence"]],
                      "cue": card["cue"], "mistake": card["mistake"]})
+    from .. import composer
+
     return _round({"recording_id": recording_id, "gaps": rows, "notes": diag.get("notes", []),
+                   "drill_targets": composer.targets(diag["techniques"]),
                    "bounds": diag.get("bounds"),
                    "note": "gap 0 = fine, 1 = the weakest; attack the top gaps with high or medium confidence"}, 2)
 
@@ -324,8 +327,9 @@ def compose_scenario(store: Store, recording_id: str, phases: list, name: str = 
     recent = [s for s in reversed(store.generated()) if s.get("phases")]
     phases = [dict(ph, inspired_by=_map_name(ph.get("inspired_by"))) for ph in phases]
     try:
+        diag = _technique(store, recording_id) or {}
         spec = composer.compose(duels["duels"], {"name": name, "blurb": blurb, "phases": phases}, recent=recent,
-                                recording_ids=[recording_id])
+                                recording_ids=[recording_id], gaps=diag.get("techniques"))
     except composer.PlanError as e:
         return {"error": f"plan rejected: {e}"}
     problems = composer.validate(spec)

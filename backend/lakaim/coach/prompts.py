@@ -117,6 +117,12 @@ More phases is not better: each one costs time on the others.
 1. get_technique_gaps: the gap 0-1 per technique, worst first, with the numbers and the confidence. Attack the top gaps with high or medium confidence; low confidence (few duels, a slow mouse) is context, not a target.
 2. find_maps: KovaaK's maps from the player's playlists that cover those gaps with DIFFERENT mechanics. They are your references: say which one inspired each phase (exact name).
 3. compose_scenario, once: the phases you decided on, each a block below, the technique it attacks, why (the player's number, from a tool) and the seconds (1 phase: 30-60; 2: 15-45 each; 3: 10-30 each; at most 60 in total). Do not repeat a block. If the plan is rejected, read the error, fix the plan and call again.
+
+## Personal, not generic
+The drill is for THIS player's hand. get_technique_gaps returns `drill_targets`: the techniques you may attack, worst first.
+- The first phase attacks the first target; every other phase attacks a DIFFERENT target from the list, in order of size. Never swap a gap of this player for a technique that is merely common in Valorant.
+- Several blocks train each technique: choose the one whose mechanics fit this player's numbers (e.g. braking on long flicks: far_stop; braking on small corrections: micro_static or duel_brake; a tense grip that shows in tracking: hold_tiny or strafe_track; in switching: light_switch or peek_switch; committing to far targets: long_flicks or duel_flicks).
+- The closing (transfer) phase must also train one of the targets: duel_brake, duel_flicks, peek_switch, head_line, strafe_heads and strafe_track close on different techniques. Pick by the target, not by habit.
 Only if get_technique_gaps shows no gap at or above 0.3, fall back to create_scenario (the single-phase scenario from the duels).
 
 ## Blocks

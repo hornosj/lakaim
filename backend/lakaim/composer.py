@@ -36,6 +36,9 @@ NAME_PT = {
     "Head height": "Altura da cabeça", "On the head line": "Na linha da cabeça", "Your duels": "Seus duelos",
     "Your angles, fast": "Seus ângulos, rápido", "Ride the strafe": "Cole no strafe", "Read the turn": "Leia a virada",
     "Light hand": "Mão leve", "Across the wall": "De ponta a ponta",
+    "Long flick, hard stop": "Flick longo, parada seca", "Hold it lightly": "Segure leve",
+    "All the way across": "De um lado ao outro", "Glide between them": "Deslize entre eles",
+    "Stop on their heads": "Pare na cabeça deles", "Two peekers": "Dois no peek",
 }
 WHAT_PT = {
     "micro_static": "um alvo minúsculo parado num anel de 2–8° em volta da mira; errar reduz os pontos",
@@ -49,6 +52,12 @@ WHAT_PT = {
     "reactive_track": "segure o tiro num alvo que muda de direção de repente",
     "smooth_small": "segure o tiro num alvo pequeno deslizando em curvas lentas: um movimento contínuo e leve",
     "wide_switch": "três alvos distantes que precisam de um tiro segurado curto: chegue em cada um de uma vez",
+    "far_stop": "um alvo pequeno parado a 25–40°: o flick longo tem que parar exatamente nele; errar reduz os pontos",
+    "hold_tiny": "segure o tiro num alvo minúsculo que quase não se mexe: fique nele com a mão solta, sem apertar",
+    "long_flicks": "um alvo que pula de um lado ao outro da parede e some se você hesitar: cubra a distância de uma vez",
+    "light_switch": "cinco alvos pequenos parados que morrem com um tiro segurado curto: deslize de um para o outro sem apertar",
+    "duel_brake": "cabeças pequenas paradas nos ângulos dos seus duelos, onde só a cabeça conta e errar reduz os pontos: pare nela",
+    "peek_switch": "duas cabeças nos ângulos dos seus duelos ao mesmo tempo, cada uma morre com um tiro segurado curto: pegue uma e deslize para a outra",
 }
 TECH_PT = {
     "reaction": "reação", "flick_start": "início do flick", "braking": "frenagem", "commit": "comprometer o flick",
@@ -150,12 +159,12 @@ BLOCKS: tuple[Block, ...] = (
                               spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5}),
                      "adaptive": _adaptive_radius(c.head_r)}),
     Block("duel_flicks", "still heads at the angles of your duels that vanish after about 3× your reaction; misses cut the score",
-          ("shot_timing", "reaction", "placement"), ("static", "timed_targets", "head_hitbox"), True,
+          ("shot_timing", "reaction", "placement", "commit", "flick_start"), ("static", "timed_targets", "head_hitbox"), True,
           lambda c: _phase("Your angles, fast", "click", max(0.45, 1.8 * c.head_r), {"kind": "static"}, (35, 14),
                            lifetimeMs=int(np.clip(3.0 * c.reaction_ms, 600, 1200)), accuracyWeighted=True,
                            spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5})),
     Block("strafe_track", "hold the fire on one head strafing faster than your enemies, with short side switches",
-          ("strafe_follow", "smooth_tracking"), ("strafe", "tracking_score"), True,
+          ("strafe_follow", "smooth_tracking", "grip"), ("strafe", "tracking_score"), True,
           lambda c: _phase("Ride the strafe", "track", max(0.7, 2.5 * c.head_r),
                            {"kind": "strafe", "speed": round(min(60.0, 1.5 * c.strafe_speed + 8), 1),
                             "minMs": int(max(200, 0.5 * c.switch_ms)), "maxMs": int(min(1600, 1.1 * c.switch_ms)), "bob": 1.0},
@@ -171,6 +180,32 @@ BLOCKS: tuple[Block, ...] = (
           ("switching", "arm_control", "commit"), ("multi_hit", "wide_spread", "multiple_targets"), False,
           lambda c: _phase("Across the wall", "hold-kill", 1.0, {"kind": "static"}, (45, 12), targets=3, hp_ms=180,
                            sep=18.0)),
+    Block("far_stop", "one small still target 25–40° away: the long flick has to stop exactly on it; misses cut the score",
+          ("braking", "commit", "arm_control"), ("static", "wide_spread", "accuracy_score"), False,
+          lambda c: _phase("Long flick, hard stop", "click", max(0.5, 1.8 * c.head_r), {"kind": "static"}, (40, 12),
+                           sep=24.0, accuracyWeighted=True)),
+    Block("hold_tiny", "hold the fire on a tiny target that barely drifts: stay on it with a loose hand, no squeezing",
+          ("grip", "micro"), ("tracking_score", "tiny_target"), False,
+          lambda c: _phase("Hold it lightly", "track", max(0.35, 1.3 * c.head_r), {"kind": "smooth", "speed": 3.0, "turn": 60},
+                           (10, 6))),
+    Block("long_flicks", "one target that jumps across the wall and vanishes if you hesitate: cover the distance in one go",
+          ("commit", "flick_start", "arm_control", "reaction"), ("static", "timed_targets", "wide_spread"), False,
+          lambda c: _phase("All the way across", "click", max(0.6, 2.0 * c.head_r), {"kind": "static"}, (40, 10), sep=30.0,
+                           lifetimeMs=int(np.clip(3.0 * c.reaction_ms, 700, 1300)))),
+    Block("light_switch", "five small still targets that die with a short hold: glide from one to the next without squeezing",
+          ("grip", "switching", "micro"), ("multi_hit", "multiple_targets", "tight_cluster"), False,
+          lambda c: _phase("Glide between them", "hold-kill", max(0.5, 1.6 * c.head_r), {"kind": "static"}, (22, 9),
+                           targets=5, hp_ms=120, sep=5.0)),
+    Block("duel_brake", "small still heads at the angles of your duels where only the head counts and misses cut the score: stop on it",
+          ("braking", "micro", "shot_timing", "vertical"), ("static", "head_hitbox", "accuracy_score", "tiny_target"), True,
+          lambda c: _phase("Stop on their heads", "click", max(0.35, 1.4 * c.head_r), {"kind": "static"}, (35, 14),
+                           accuracyWeighted=True,
+                           spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.0})),
+    Block("peek_switch", "two heads at the angles of your duels at once, each dying with a short hold: take one, glide to the other",
+          ("switching", "grip", "commit"), ("multi_hit", "multiple_targets", "head_hitbox"), True,
+          lambda c: _phase("Two peekers", "hold-kill", max(0.5, 1.6 * c.head_r), {"kind": "static"}, (35, 14), targets=2,
+                           hp_ms=150, sep=4.0,
+                           spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5})),
 )
 BY_ID = {b.id: b for b in BLOCKS}
 
@@ -183,13 +218,36 @@ class PlanError(ValueError):
     pass
 
 
+def targets(gaps: list[dict] | None) -> list[str]:
+    """The techniques a drill may attack, worst first: the player's gaps at or above 0.3
+    with high or medium confidence (or, if none, the top three at or above 0.2)."""
+    rows = sorted(gaps or [], key=lambda r: -r["gap"])
+    out = [r["technique"] for r in rows if r["gap"] >= 0.3 and r.get("confidence") != "low"]
+    if not out:
+        out = [r["technique"] for r in rows if r["gap"] >= 0.2][:3]
+    return out[:MAX_PHASES + 1]
+
+
 def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
-            recording_ids: list[str] | None = None) -> dict:
+            recording_ids: list[str] | None = None, gaps: list[dict] | None = None) -> dict:
     """Builds the composed ScenarioSpec from the agent's plan, or raises PlanError
     explaining what to change. plan = {name, blurb, phases: [{block, technique, why,
-    inspired_by, seconds}]}."""
+    inspired_by, seconds}]}. `gaps` (techniques.diagnose rows): the plan must follow
+    THIS player's gaps, so two players with different hands get different drills."""
     phases = plan.get("phases") or []
     problems = []
+    allowed = targets(gaps) if gaps is not None else []
+    if allowed:
+        techs = [p.get("technique") for p in phases]
+        if phases and techs[0] != allowed[0]:
+            problems.append(f"the first phase attacks the player's biggest gap: {allowed[0]!r} (got {techs[0]!r})")
+        if len(set(techs)) != len(techs):
+            problems.append("each phase attacks a different technique")
+        off = [x for x in techs if x not in allowed]
+        if off:
+            problems.append(f"{off} are not among this player's gaps; use only {allowed}, biggest first")
+        if len(phases) > len(allowed):
+            problems.append(f"only {len(allowed)} gap(s) deserve a phase ({allowed}): use at most {len(allowed)} phase(s)")
     if not (1 <= len(phases) <= MAX_PHASES):
         problems.append(f"the drill has 1 to {MAX_PHASES} phases (got {len(phases)})")
     ids = [p.get("block") for p in phases]

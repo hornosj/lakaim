@@ -167,8 +167,12 @@ def test_build_scenario_goes_through_the_generator_agent(tmp_path, monkeypatch):
 
     def fake_generate_map(store, recording_id, request="", client=None, model=None):
         seen["request"] = request
+        from lakaim import composer
+
+        top = tools.get_technique_gaps(store, recording_id)["drill_targets"][0]
+        block = next(b.id for b in composer.BLOCKS if top in b.trains)
         out = tools.compose_scenario(store, recording_id, name="Arrive, then fire", phases=[
-            {"block": "micro_static", "technique": "shot_timing", "why": "first shots before the head", "seconds": 60}])
+            {"block": block, "technique": top, "why": "the biggest gap", "seconds": 60}])
         return agent.MapResult(text="One phase: shot timing.", spec=out["created"], model="fake", turns=1)
 
     monkeypatch.setattr(agent, "generate_map", fake_generate_map)
