@@ -44,7 +44,17 @@ export interface ScenarioSpec {
   source?: { recordings: string[]; duels: number; focus: string; focus_duels: number; rules: string[]; created_at: string };
   // a KovaaK's map (from the player's playlists) running on Lakaim's engine: an
   // APPROXIMATION from the map's classification, with the rules written out (kvkMaps.ts)
-  origin?: { kind: "kovaaks"; map: string; mapId: string; rules: string[]; variant?: string };
+  // `sce`: the map's Workshop id when its .sce is known: the engine runs the real map (sce.ts)
+  // `tweak`: a coach variant's scales applied to the real map
+  origin?: {
+    kind: "kovaaks";
+    map: string;
+    mapId: string;
+    rules: string[];
+    variant?: string;
+    sce?: string;
+    tweak?: { radius: number; speed: number; targets: number | null };
+  };
   durationMs: number;
   interaction: Interaction;
   targets: number; // how many at once

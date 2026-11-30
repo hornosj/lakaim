@@ -200,9 +200,10 @@ export function runSession(
     const fov = settings.fovH;
     const dpr = window.devicePixelRatio || 1;
 
-    drawScene(ctx, look, cam, w, h, fov, room, dpr);
+    if (scenario.draw) scenario.draw(ctx, look, cam, w, h, fov, dpr, phase === "live");
+    else drawScene(ctx, look, cam, w, h, fov, room, dpr);
 
-    if (phase === "live") {
+    if (phase === "live" && !scenario.draw) {
       const tracky = scenario.interaction !== "click";
       for (const t of scenario.targets()) {
         const p = project(t.pos, cam, w, h, fov);
@@ -271,8 +272,8 @@ export function runSession(
         lastSpawnId = newest;
         sounds.spawn();
       }
-      if (t >= scenario.durationMs) {
-        finish(true);
+      if (t >= scenario.durationMs || scenario.over?.(t)) {
+        finish(true, Math.min(t, scenario.durationMs));
         return;
       }
     }
@@ -280,7 +281,7 @@ export function runSession(
     raf = requestAnimationFrame(loop);
   }
 
-  function finish(completed: boolean) {
+  function finish(completed: boolean, endMs?: number) {
     if (phase === "done") return;
     const wasLive = phase === "live";
     phase = "done";
@@ -290,7 +291,7 @@ export function runSession(
       cb.onAbort("The session was interrupted (the mouse lock was released). Start again.");
       return;
     }
-    const duration = scenario.durationMs;
+    const duration = Math.round(endMs ?? scenario.durationMs);
     scenario.finish(duration);
     cb.onDone({
       schema: 1,

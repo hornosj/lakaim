@@ -17765,40 +17765,6 @@
    "confidence": "media"
   },
   {
-   "id": "mapa:tile-frenzy-hyd-big",
-   "name": "Tile frenzy HYD BIG",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 87431,
-   "plays": 160530,
-   "playlists": [
-    "1 haeyoday"
-   ],
-   "kovaaks_tags": [],
-   "category": "Clicking",
-   "subcategory": "Static Clicking",
-   "skills": [
-    "micro-adjustment",
-    "precision",
-    "speed"
-   ],
-   "target": {
-    "size": "tiny",
-    "motion": "static",
-    "count": "4+"
-   },
-   "difficulty": "Intermediate",
-   "valorant": "high",
-   "weaknesses": [
-    "correcoes",
-    "tempo-ate-abate"
-   ],
-   "lakaim_family": "grade",
-   "summary": "Tile Frenzy with the player far away, demanding minimal mouse movements and precise micro-adjustments.",
-   "confidence": "alta"
-  },
-  {
    "id": "mapa:valswingsconstant-extra-small-slower-smoothness",
    "name": "ValSwingsConstant Extra Small Slower Smoothness",
    "authors": [
@@ -21002,40 +20968,6 @@
    "confidence": "media"
   },
   {
-   "id": "mapa:horizontal-taf-small-hyd",
-   "name": "Horizontal TAF small HYD",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 87529,
-   "plays": 53058,
-   "playlists": [
-    "1 haeyoday"
-   ],
-   "kovaaks_tags": [],
-   "category": "Clicking",
-   "subcategory": "Static Clicking",
-   "skills": [
-    "flick",
-    "precision",
-    "headshot"
-   ],
-   "target": {
-    "size": "small",
-    "motion": "static",
-    "count": "2-3"
-   },
-   "difficulty": "Advanced",
-   "valorant": "high",
-   "weaknesses": [
-    "overshoot",
-    "correcoes"
-   ],
-   "lakaim_family": "grade",
-   "summary": "Trains short horizontal flicks between small targets, prioritizing consistent acquisition over maximum speed.",
-   "confidence": "media"
-  },
-  {
    "id": "mapa:vt-siniclick-reflex-3-click-265ms-regen",
    "name": "VT SiniClick Reflex 3-Click 265ms Regen",
    "authors": [
@@ -21180,42 +21112,6 @@
    "lakaim_family": "vespa",
    "summary": "Tracking a thin, distant target through long strafes, training strafe reading and smoothness.",
    "confidence": "media"
-  },
-  {
-   "id": "mapa:hyd-taf-jango-wide-speed",
-   "name": "HYD TAF JANGO WIDE SPEED",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 94914,
-   "plays": 47934,
-   "playlists": [
-    "1 haeyoday"
-   ],
-   "kovaaks_tags": [],
-   "category": "Clicking",
-   "subcategory": "Static Clicking",
-   "skills": [
-    "headshot",
-    "flick",
-    "reaction",
-    "speed"
-   ],
-   "target": {
-    "size": "small",
-    "motion": "static",
-    "count": "2-3"
-   },
-   "difficulty": "Advanced",
-   "valorant": "high",
-   "weaknesses": [
-    "reacao",
-    "overshoot",
-    "tempo-ate-abate"
-   ],
-   "lakaim_family": "grade",
-   "summary": "With the crosshair on the two-colored bot, quickly click both targets as soon as the other appears, training wide, fast head flicks.",
-   "confidence": "alta"
   },
   {
    "id": "mapa:frog-house-smooth",
@@ -24523,41 +24419,6 @@
    "confidence": "media"
   },
   {
-   "id": "mapa:hyd-mov-1",
-   "name": "HYD MOV 1",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 98270,
-   "plays": 17360,
-   "playlists": [
-    "Haeyoday HYD"
-   ],
-   "kovaaks_tags": [],
-   "category": "Movement",
-   "subcategory": "Movement Aiming",
-   "skills": [
-    "player movement",
-    "strafe reading",
-    "smoothness"
-   ],
-   "target": {
-    "size": "medium",
-    "motion": "strafe",
-    "count": "1"
-   },
-   "difficulty": "Advanced",
-   "valorant": "high",
-   "weaknesses": [
-    "aproveitamento",
-    "suavidade",
-    "realinhar"
-   ],
-   "lakaim_family": null,
-   "summary": "Close-range combat against a strafing bot, scoring player movement only when moving opposite to it.",
-   "confidence": "alta"
-  },
-  {
    "id": "mapa:onyx-v12",
    "name": "onyx-v12",
    "authors": [
@@ -25329,41 +25190,6 @@
    "confidence": "baixa"
   },
   {
-   "id": "mapa:hyd-mov-2",
-   "name": "HYD mov 2",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 98271,
-   "plays": 11632,
-   "playlists": [
-    "Haeyoday HYD"
-   ],
-   "kovaaks_tags": [],
-   "category": "Movement",
-   "subcategory": "Movement Aiming",
-   "skills": [
-    "player movement",
-    "strafe reading",
-    "smoothness"
-   ],
-   "target": {
-    "size": "medium",
-    "motion": "strafe",
-    "count": "1"
-   },
-   "difficulty": "Advanced",
-   "valorant": "high",
-   "weaknesses": [
-    "aproveitamento",
-    "suavidade",
-    "realinhar"
-   ],
-   "lakaim_family": null,
-   "summary": "Close-range combat against a strafing bot, scoring movement only when mirroring the enemy's strafe.",
-   "confidence": "alta"
-  },
-  {
    "id": "mapa:hyperscape-vt-dodge-easy",
    "name": "Hyperscape VT Dodge Easy",
    "authors": [
@@ -25567,41 +25393,6 @@
    "confidence": "alta"
   },
   {
-   "id": "mapa:hyd-mov-5",
-   "name": "HYD MOV 5",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 98276,
-   "plays": 10056,
-   "playlists": [
-    "Haeyoday HYD"
-   ],
-   "kovaaks_tags": [],
-   "category": "Movement",
-   "subcategory": "Movement Aiming",
-   "skills": [
-    "player movement",
-    "strafe reading",
-    "smoothness"
-   ],
-   "target": {
-    "size": "medium",
-    "motion": "strafe",
-    "count": "1"
-   },
-   "difficulty": "Advanced",
-   "valorant": "medium",
-   "weaknesses": [
-    "aproveitamento",
-    "suavidade",
-    "realinhar"
-   ],
-   "lakaim_family": null,
-   "summary": "Another variation of Apex Legends strafing, training tracking while the player moves.",
-   "confidence": "alta"
-  },
-  {
    "id": "mapa:dynamic-micro-hell",
    "name": "✦ Dynamic Micro Hell",
    "authors": [
@@ -25635,41 +25426,6 @@
    ],
    "lakaim_family": "faisca",
    "summary": "Alternates three phases of dynamic clicking with small targets, training micro-adjustments and timing under constant variation.",
-   "confidence": "alta"
-  },
-  {
-   "id": "mapa:hyd-mov-3",
-   "name": "HYD MOV 3",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 98272,
-   "plays": 9864,
-   "playlists": [
-    "Haeyoday HYD"
-   ],
-   "kovaaks_tags": [],
-   "category": "Movement",
-   "subcategory": "Movement Aiming",
-   "skills": [
-    "player movement",
-    "strafe reading",
-    "smoothness"
-   ],
-   "target": {
-    "size": "medium",
-    "motion": "strafe",
-    "count": "1"
-   },
-   "difficulty": "Advanced",
-   "valorant": "high",
-   "weaknesses": [
-    "aproveitamento",
-    "suavidade",
-    "realinhar"
-   ],
-   "lakaim_family": null,
-   "summary": "Close-range combat against a strafing bot, scoring movement only when mirroring the enemy's strafe while aiming.",
    "confidence": "alta"
   },
   {
@@ -25933,42 +25689,6 @@
    "confidence": "media"
   },
   {
-   "id": "mapa:hyd-mov-7",
-   "name": "HYD MOV 7",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 98278,
-   "plays": 8782,
-   "playlists": [
-    "Haeyoday HYD"
-   ],
-   "kovaaks_tags": [],
-   "category": "Movement",
-   "subcategory": "Movement Aiming",
-   "skills": [
-    "player movement",
-    "strafe reading",
-    "perception",
-    "reactivity"
-   ],
-   "target": {
-    "size": "medium",
-    "motion": "strafe",
-    "count": "4+"
-   },
-   "difficulty": "Advanced",
-   "valorant": "medium",
-   "weaknesses": [
-    "aproveitamento",
-    "realinhar",
-    "reacao"
-   ],
-   "lakaim_family": null,
-   "summary": "Track several strafing bots while dodging their attacks, combining tracking with defensive movement.",
-   "confidence": "alta"
-  },
-  {
    "id": "mapa:smoothbot-pauer-lg56-aimgod",
    "name": "Smoothbot Pauer LG56 AIMGOD",
    "authors": [
@@ -26011,41 +25731,6 @@
    ],
    "lakaim_family": "orbita",
    "summary": "Tracking an air bot with smoother direction changes, focused on wide horizontal and oblique angles.",
-   "confidence": "alta"
-  },
-  {
-   "id": "mapa:hyd-mov-6",
-   "name": "HYD MOV 6",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 98277,
-   "plays": 8368,
-   "playlists": [
-    "Haeyoday HYD"
-   ],
-   "kovaaks_tags": [],
-   "category": "Movement",
-   "subcategory": "Movement Aiming",
-   "skills": [
-    "player movement",
-    "strafe reading",
-    "smoothness"
-   ],
-   "target": {
-    "size": "medium",
-    "motion": "strafe",
-    "count": "1"
-   },
-   "difficulty": "Intermediate",
-   "valorant": "high",
-   "weaknesses": [
-    "aproveitamento",
-    "suavidade",
-    "realinhar"
-   ],
-   "lakaim_family": null,
-   "summary": "Track targets while moving opposite to them, training holding your aim with your body in motion.",
    "confidence": "alta"
   },
   {
@@ -26924,41 +26609,6 @@
    "confidence": "media"
   },
   {
-   "id": "mapa:jango-faster-taf-hyd-fix",
-   "name": "Jango FASTER TAF HYD fix",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 148014,
-   "plays": 5068,
-   "playlists": [
-    "haeyoday hyd full playlist all scenarios you cant hide from me"
-   ],
-   "kovaaks_tags": [],
-   "category": "Clicking",
-   "subcategory": "Static Clicking",
-   "skills": [
-    "flick",
-    "headshot",
-    "speed",
-    "precision"
-   ],
-   "target": {
-    "size": "small",
-    "motion": "static",
-    "count": "2-3"
-   },
-   "difficulty": "Advanced",
-   "valorant": "high",
-   "weaknesses": [
-    "overshoot",
-    "tempo-ate-abate"
-   ],
-   "lakaim_family": "grade",
-   "summary": "Faster version of the sequential head-clicking drill after the second bot appears.",
-   "confidence": "alta"
-  },
-  {
    "id": "mapa:vt-preciseorb-advanced-extra-small-lg56-aimgod",
    "name": "VT PreciseOrb Advanced EXTRA Small LG56 AIMGOD",
    "authors": [
@@ -27215,41 +26865,6 @@
    ],
    "lakaim_family": "vespa",
    "summary": "Tracking a smaller, faster invincible bot that jumps very high, training reactive vertical aim.",
-   "confidence": "alta"
-  },
-  {
-   "id": "mapa:jango-taf-3-targets-hyd",
-   "name": "JANGO TAF 3 TARGETS HYD",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 94915,
-   "plays": 4022,
-   "playlists": [
-    "1 haeyoday"
-   ],
-   "kovaaks_tags": [],
-   "category": "Clicking",
-   "subcategory": "Static Clicking",
-   "skills": [
-    "flick",
-    "headshot",
-    "precision",
-    "target switching"
-   ],
-   "target": {
-    "size": "small",
-    "motion": "static",
-    "count": "2-3"
-   },
-   "difficulty": "Intermediate",
-   "valorant": "high",
-   "weaknesses": [
-    "overshoot",
-    "tempo-ate-abate"
-   ],
-   "lakaim_family": "grade",
-   "summary": "With the crosshair on the starting bot, wait for the others to appear and hit heads in quick sequence.",
    "confidence": "alta"
   },
   {
@@ -28305,41 +27920,6 @@
    "confidence": "baixa"
   },
   {
-   "id": "mapa:hyd-far-trackstop",
-   "name": "HYD FAR TRACKSTOP",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 88907,
-   "plays": 1246,
-   "playlists": [
-    "ALL HAEYODAY SCENS"
-   ],
-   "kovaaks_tags": [],
-   "category": "Clicking",
-   "subcategory": "Dynamic Clicking",
-   "skills": [
-    "precision",
-    "timing",
-    "strafe reading"
-   ],
-   "target": {
-    "size": "small",
-    "motion": "strafe",
-    "count": "1"
-   },
-   "difficulty": "Advanced",
-   "valorant": "high",
-   "weaknesses": [
-    "antecipacao",
-    "correcoes",
-    "tempo-ate-abate"
-   ],
-   "lakaim_family": "faisca",
-   "summary": "Distant 4-health bot that strafes, demanding precise clicks timed to its stops to kill it.",
-   "confidence": "baixa"
-  },
-  {
    "id": "mapa:pm-circleswitch-easy",
    "name": "pM circleSwitch Easy",
    "authors": [
@@ -29254,40 +28834,6 @@
    "lakaim_family": "vespa",
    "summary": "Easier version of smoothed air tracking, with a larger target for training following direction changes.",
    "confidence": "alta"
-  },
-  {
-   "id": "mapa:jango-taf-hyd-test",
-   "name": "Jango TAF HYD test",
-   "authors": [
-    ""
-   ],
-   "leaderboardId": 113876,
-   "plays": 48,
-   "playlists": [
-    "ALL HAEYODAY SCENS"
-   ],
-   "kovaaks_tags": [],
-   "category": "Clicking",
-   "subcategory": "Static Clicking",
-   "skills": [
-    "flick",
-    "headshot",
-    "precision"
-   ],
-   "target": {
-    "size": "small",
-    "motion": "static",
-    "count": "2-3"
-   },
-   "difficulty": "Intermediate",
-   "valorant": "high",
-   "weaknesses": [
-    "overshoot",
-    "tempo-ate-abate"
-   ],
-   "lakaim_family": "grade",
-   "summary": "Trains fast clicks on the heads of static bots that appear after you hold the crosshair on the first.",
-   "confidence": "media"
   },
   {
    "id": "mapa:midrange-fast-strafes-invincible-headshot-jump-2",

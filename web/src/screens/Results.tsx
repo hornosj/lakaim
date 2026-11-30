@@ -114,7 +114,9 @@ export default function Results({
         {analysis.spec?.origin && (
           <details className="map-rules">
             <summary className="muted small">
-              An approximation of {analysis.spec.origin.map} in the Lakaim engine: the score isn't comparable to KovaaK's
+              {analysis.spec.origin.sce
+                ? `${analysis.spec.origin.map}, from its KovaaK's file: you don't walk here, and the score isn't comparable to KovaaK's`
+                : `An approximation of ${analysis.spec.origin.map} in the Lakaim engine: the score isn't comparable to KovaaK's`}
             </summary>
             <ul className="small muted">
               {analysis.spec.origin.rules.map((r) => (

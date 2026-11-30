@@ -23,6 +23,8 @@ from .. import names
 
 CARDS_PATH = Path(__file__).with_name("cards.json")
 MAPS_PATH = Path(__file__).with_name("kovaaks_maps.json")
+# each map's real definition (.sce from the Steam Workshop), compacted by kvk_maps/sce.py
+SCE_DIR = Path(__file__).with_name("kovaaks_sce")
 KINDS = ("cenario", "fraqueza", "metodo", "mapa")
 FILTER_ORDER = {"fraqueza": 0, "cenario": 1, "metodo": 2, "mapa": 3}  # filter-only search: the remedy first
 
@@ -111,10 +113,31 @@ def raw_maps() -> dict:
     return json.loads(MAPS_PATH.read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def sce_index() -> dict:
+    """map id -> summary of its .sce (count, size, motion, interaction, Workshop id)."""
+    p = SCE_DIR / "index.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
 def maps_payload() -> dict:
-    """What the site's Maps tab receives: the version and the maps (the site turns each one into a scenario)."""
+    """What the site's Maps tab receives: the version and the maps (the site turns each one into a scenario).
+
+    A map whose .sce is known carries `sce` (its summary): the site then runs the real map."""
     data = raw_maps()
-    return {"version": data.get("version"), "maps": data.get("maps", [])}
+    idx = sce_index()
+    maps = [{**m, "sce": idx[m["id"]]} if m["id"] in idx else m for m in data.get("maps", [])]
+    return {"version": data.get("version"), "maps": maps}
+
+
+def sce_bytes(workshop_id: str) -> bytes | None:
+    """The compacted .sce of a map (JSON), by its Workshop id."""
+    import gzip
+
+    if not re.fullmatch(r"\d{5,12}", workshop_id or ""):
+        return None
+    p = SCE_DIR / f"{workshop_id}.json.gz"
+    return gzip.decompress(p.read_bytes()) if p.exists() else None
 
 
 def find_map(ref: str) -> dict | None:
