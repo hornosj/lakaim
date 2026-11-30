@@ -120,3 +120,14 @@ def test_every_block_builds_a_valid_phase(rec):
         spec = {"durationMs": 20000, "phases": [{**ph, "durationMs": 20000}]}
         assert composer.validate(spec) == [], b.id
         assert set(b.trains) <= {t.id for t in __import__("lakaim.techniques", fromlist=["x"]).TECHNIQUES}
+
+
+def test_inspired_by_is_a_real_map_name(rec):
+    store, rid, _ = rec
+    plan = json.loads(json.dumps(PLAN))
+    plan["phases"][0]["inspired_by"] = "Counterstafing Floating Heads Hard"  # misspelled by the model
+    plan["phases"][1]["inspired_by"] = "a map that does not exist"
+    tools.compose_scenario(store, rid, **plan)
+    ph = store.generated()[0]["phases"]
+    assert ph[0]["inspired_by"] == "Counterstrafing Floating Heads Hard"
+    assert ph[1]["inspired_by"] == ""

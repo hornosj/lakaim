@@ -268,6 +268,23 @@ def find_maps(store: Store, recording_id: str, k: int = 8) -> dict:
     return _round({"gaps_used": gaps, "maps": maps}, 2)
 
 
+def _map_name(ref: str | None) -> str:
+    """The exact KovaaK's map name for an `inspired_by`: the model may misspell it
+    ("Counterstafing"); the closest real name is kept, and an unknown one is dropped."""
+    import difflib
+
+    from . import knowledge
+
+    if not (ref or "").strip():
+        return ""
+    m = knowledge.find_map(ref)
+    if m:
+        return m["name"].strip()
+    names = [x["name"].strip() for x in knowledge.raw_maps().get("maps", [])]
+    close = difflib.get_close_matches(ref.strip(), names, n=1, cutoff=0.85)
+    return close[0] if close else ""
+
+
 def compose_scenario(store: Store, recording_id: str, phases: list, name: str = "", blurb: str = "") -> dict:
     """The GENERATOR AGENT's tool: builds the 3-phase drill from the chosen blocks; the
     numbers come from the duels (composer.py). On a bad plan it says what to change."""
@@ -277,6 +294,7 @@ def compose_scenario(store: Store, recording_id: str, phases: list, name: str = 
     if duels is None:
         return {"error": f"recording {recording_id} does not exist or has not been processed"}
     recent = [s for s in reversed(store.generated()) if s.get("phases")]
+    phases = [dict(ph, inspired_by=_map_name(ph.get("inspired_by"))) for ph in phases]
     try:
         spec = composer.compose(duels["duels"], {"name": name, "blurb": blurb, "phases": phases}, recent=recent,
                                 recording_ids=[recording_id])

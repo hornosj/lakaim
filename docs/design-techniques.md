@@ -1,6 +1,6 @@
 # Techniques: from a recording to the drill that trains it
 
-Status: steps 1–5 in the code (2026-11-29), on the `techniques` branch; the generator agent's prompt is new and has not run against the real model yet. The
+Status: steps 1–5 in the code (2026-11-29), on the `techniques` branch; the generator agent ran live once (below). Not published. The
 decision is [ADR 0016](adr/0016-train-the-missing-technique-not-the-game.md).
 
 ## The flow (target)
@@ -142,6 +142,42 @@ the flag: `HKCU\Control Panel\Mouse\RawMouseThrottleEnabled = 0` and sign out.
   player's last 5 composed drills (novelty).
 - `create_scenario` (the single-phase scenario) stays as the fallback when no
   gap reaches 0.3.
+
+## Classification v2: the owner's labels (2026-11-29)
+
+The owner labeled 30 maps blind (`backend/evals/techniques_labels.json`). Version 1 missed two things:
+- **grip**: the owner picked it in 17 of 30 maps, and the model put it in its top 3 for only 6. For the owner, grip means
+  **fluidity**: a loose hand on small targets, in fast switching and in tracking, not tracking alone.
+- **braking and strafe following** were overrated: on small-target clicking the owner says micro.
+
+Version 2 redefines grip, adds that calibration and five of the owner's labels as examples to the prompt, and asks for an
+ordered top 3 with no ties. It runs through the subscription (`claude -p`, ~3k tokens of context per call; US$ 3.37
+list-price equivalent, not billed).
+
+| Held-out maps (25, not shown as examples) | v1 (API) | v2 |
+|---|---|---|
+| owner's picks in the model's top 3 (no ties) | 41% | **53%** |
+| owner's first pick weighted ≥ 2 | 52% | **68%** |
+
+Random top 3: 23%. Run `python -m evals.techniques_agreement`.
+
+## Phases: 1 to 3, decided from the data
+
+The composer accepts 1 to 3 phases (one dominant gap or a weak recording: one focused phase of 30–60 s; two gaps:
+isolate, then transfer, 15–45 s each; three distinct gaps: 10–30 s each). With more than one phase the last is a
+transfer block. The agent says why it chose that many.
+
+## Live run (2026-11-29, the 20:47 match)
+
+The generator agent (Sonnet 5.5, API, 3 turns, US$ 0.03) called `get_technique_gaps`, `find_maps` and
+`compose_scenario`. It chose three phases of 20 s because five gaps were high and close together:
+- "Stop on it" (`micro_static`, shot timing): 72% of first shots before reaching the head, at 72°/s;
+- "Head height" (`vertical_heads`): a height error of 1.48° at the end of the flick;
+- "Your duels" (`strafe_heads`, strafe following): 2.2° behind a moving head.
+
+It cited "VT 1w1ts Advanced" and "Counterstrafing Floating Heads Hard" as inspirations and warned that the mouse was at
+125 Hz. It misspelled a map name, so `compose_scenario` now snaps `inspired_by` to the closest real map name or drops it.
+The bot played the drill: 55, 40 and 48 kills across the three phases, each analyzed on its own.
 
 ## Next steps
 
