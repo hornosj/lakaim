@@ -102,57 +102,19 @@ def test_recorder_download_is_served_without_the_access_code(tmp_path, monkeypat
     assert "attachment" in r.headers["content-disposition"]
 
 
-def test_processing_runs_in_the_background_and_reports_progress(tmp_path, monkeypatch):
-    import time
-
+def test_processing_runs_in_a_child_process_inside_the_request(tmp_path, monkeypatch):
+    """Production: the request itself runs the analysis (a Sprite freezes background
+    work between requests) in a process of its own, with no time limit, and answers
+    the result."""
     c = client(tmp_path, monkeypatch)
     monkeypatch.setattr(server, "RUN_JOBS_INLINE", False)
     rid = upload(c, write(tmp_path / "rec", DUELS))
-    assert c.get(f"/api/recordings/{rid}/process").status_code == 404  # not started
-    started = c.post(f"/api/recordings/{rid}/process")
-    assert started.status_code == 202 and started.json()["status"] == "running"
-    for _ in range(200):
-        st = c.get(f"/api/recordings/{rid}/process").json()
-        assert 0.0 <= st["progress"] <= 1.0 and st["stage"]
-        if st["status"] != "running":
-            break
-        time.sleep(0.05)
-    assert st["status"] == "done" and st["summary"]["duels"] == len(DUELS)
-    # the generator reads what the job saved
+    r = c.post(f"/api/recordings/{rid}/process")
+    assert r.status_code == 200 and r.json()["summary"]["duels"] == len(DUELS)
+    assert c.get(f"/api/recordings/{rid}/process").json()["status"] == "done"
+    assert not hasattr(server, "PROCESS_TIMEOUT_S")  # the analysis always runs to the end
+    # the generator reads what the analysis saved
     assert c.post(f"/api/recordings/{rid}/generate", json={"focus": "todos"}).status_code == 200
-
-
-def test_processing_runs_in_a_child_process_and_reports_progress(tmp_path, monkeypatch):
-    """Production: each recording is analyzed in a process of its own (process_job.py),
-    with a time limit, and the page polls for the stage."""
-    import time
-
-    c = client(tmp_path, monkeypatch)
-    monkeypatch.setattr(server, "RUN_JOBS_INLINE", False)
-    rid = upload(c, write(tmp_path / "rec", DUELS))
-    assert c.post(f"/api/recordings/{rid}/process").status_code == 202
-    for _ in range(300):
-        st = c.get(f"/api/recordings/{rid}/process").json()
-        if st["status"] != "running":
-            break
-        time.sleep(0.1)
-    assert st["status"] == "done" and st["summary"]["duels"] == len(DUELS)
-
-
-def test_a_child_that_hangs_is_killed_and_reported(tmp_path, monkeypatch):
-    import time
-
-    c = client(tmp_path, monkeypatch)
-    monkeypatch.setattr(server, "RUN_JOBS_INLINE", False)
-    monkeypatch.setattr(server, "PROCESS_TIMEOUT_S", 0.01)
-    rid = upload(c, write(tmp_path / "rec", DUELS))
-    c.post(f"/api/recordings/{rid}/process")
-    for _ in range(300):
-        st = c.get(f"/api/recordings/{rid}/process").json()
-        if st["status"] != "running":
-            break
-        time.sleep(0.1)
-    assert st["status"] == "error" and "analysis stopped" in st["detail"]
 
 
 def test_build_scenario_goes_through_the_generator_agent(tmp_path, monkeypatch):

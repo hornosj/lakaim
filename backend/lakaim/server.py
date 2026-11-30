@@ -56,7 +56,6 @@ DEMO = os.environ.get("LAKAIM_DEMO", "1") not in ("", "0", "false", "no")
 DEMO_NAME = os.environ.get("LAKAIM_DEMO_NAME", "Demo")
 # guests spend the owner's Claude credits: cap on coach calls per day
 GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
-PROCESS_TIMEOUT_S = float(os.environ.get("LAKAIM_PROCESS_TIMEOUT_S", "240"))
 # what the focus picked on the Recorder page asks of the generator agent ("todos" = the agent decides)
 GEN_REQUEST = {
     "lentos": "Focus on the duels where the crosshair took the longest to reach the head.",
@@ -435,35 +434,29 @@ else:
                 logging.exception("processing %s", rid)
                 job.update(status="error", detail=f"unreadable recording: {type(e).__name__}: {e}")
             return
-        # A process of its own per recording (process_job.py): a thread of this long-lived
-        # server hung for good in production; a child can be killed after PROCESS_TIMEOUT_S.
+        # A process of its own per recording (process_job.py), with no time limit: it always
+        # runs to the end. It runs INSIDE the request (process_recording) because a Sprite
+        # freezes its processes between requests: work left in the background barely moved
+        # (2026-11-30: a 3.5 s analysis took minutes or never ended while the page polled).
         proc = subprocess.Popen([sys.executable, "-m", "lakaim.process_job", str(d)], stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
-        timer = threading.Timer(PROCESS_TIMEOUT_S, proc.kill)
-        timer.start()
         error = None
-        try:
-            for line in proc.stdout:  # type: ignore[union-attr]
-                try:
-                    msg = json.loads(line)
-                except ValueError:
-                    continue
-                if "stage" in msg:
-                    say(msg["stage"], float(msg.get("frac") or 0))
-                elif "error" in msg:
-                    error = msg["error"]
-            code = proc.wait()
-        finally:
-            timer.cancel()
+        for line in proc.stdout:  # type: ignore[union-attr]
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            if "stage" in msg:
+                say(msg["stage"], float(msg.get("frac") or 0))
+            elif "error" in msg:
+                error = msg["error"]
+        code = proc.wait()
         if code == 0 and (d / "duels.json").exists():
             rep = json.loads((d / "duels.json").read_text(encoding="utf-8"))
             job.update(status="done", stage="done", progress=1.0, result=_process_result(rid, rep))
-        elif error:
-            job.update(status="error", detail=f"unreadable recording: {error}")
         else:
-            logging.error("processing %s: exit %s (timeout %ss)", rid, code, PROCESS_TIMEOUT_S)
-            job.update(status="error", detail=f"the analysis stopped (more than {PROCESS_TIMEOUT_S:.0f} s or it crashed): "
-                                              "try again; if it repeats, tell Lakaim with this recording")
+            logging.error("processing %s: exit %s: %s", rid, code, error)
+            job.update(status="error", detail=f"unreadable recording: {error or f'the analysis process exited with {code}'}")
 
     def _public(job: dict) -> dict:
         out = {k: job[k] for k in ("status", "stage", "progress") if k in job}
@@ -475,9 +468,10 @@ else:
 
     @app.post("/api/recordings/{rid}/process")
     def process_recording(rid: str) -> JSONResponse:
-        """Starts finding the duels in the background (202) and the page polls
-        GET .../process for the stage; a long match takes a while and a silent
-        request would also hit the Machine's forwarding timeout."""
+        """Finds the duels and answers when done (200), in the request itself: a Sprite
+        freezes its processes between requests, so work left in the background crawled.
+        The analysis takes a few seconds awake. A second POST while one runs answers 202
+        and the page polls GET .../process."""
         s = store()
         d = s.recording_dir(rid)
         if d is None:
@@ -491,13 +485,10 @@ else:
             return JSONResponse(_public(job), status_code=202)
         job = {"status": "running", "stage": "starting", "progress": 0.0}
         _process_jobs[key] = job
-        if RUN_JOBS_INLINE:
-            _run_process(d, rid, job)
-            if job["status"] == "error":
-                raise HTTPException(422, job["detail"])
-            return JSONResponse(job["result"])
-        threading.Thread(target=_run_process, args=(d, rid, job), daemon=True).start()
-        return JSONResponse(_public(job), status_code=202)
+        _run_process(d, rid, job)
+        if job["status"] == "error":
+            raise HTTPException(422, job["detail"])
+        return JSONResponse(job["result"])
 
     @app.get("/api/recordings/{rid}/process")
     def process_status(rid: str) -> JSONResponse:

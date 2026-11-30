@@ -80,12 +80,13 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
 
 ## Known issues
 
-- **An analysis thread hung for good in production** (2026-11-30): 31 threads
-  waiting on locks, no CPU, while the same recording took 2.7 s in a fresh process
-  on the same Sprite. Not reproduced elsewhere; the cause is unknown. Each
-  recording is now analyzed in a child process killed after 240 s
-  (`lakaim/process_job.py`).
-
+- **A Sprite freezes its processes between requests** (found 2026-11-30). Work left
+  in the background only moves while a request is active: an analysis that takes
+  3.5 s looked hung (threads waiting, no CPU) or took minutes while the page polled.
+  A background counter proved it: a 0.4 s step took 6.95 s and the log stopped until
+  the next exec. The recording analysis now runs inside the request that asks for it,
+  in a child process, with no time limit. The coach's read after a session still runs
+  in a background thread and is woken by the page's polls: slower than it should be.
 - **Harness with the current simulated players** (with prediction and tremor):
   in adaptive Faísca, beginner and intermediate overlap. For example, the
   beginner's seed 5 settles at 20.8°/s, above the worst intermediate (13.6°/s).

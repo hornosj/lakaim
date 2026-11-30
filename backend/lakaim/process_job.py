@@ -1,11 +1,11 @@
 """Finds the duels of one recording in a process of its own (server._run_process).
 
-The server used to run recording.extract in a thread of its long-lived process. On
-2026-11-30 one such thread hung for good in production (31 threads waiting on locks,
-no CPU), while the same recording took 2.7 s in a fresh process on the same Sprite.
-A child process per recording isolates whatever state the server accumulated, and
-the parent can kill it after a time limit and report an error instead of polling
-forever.
+History (2026-11-30): the analysis ran in a background thread of the server and, in
+production, looked hung (threads waiting, no CPU) or took minutes, while the same
+recording took 3.5 s from a shell on the same Sprite. The cause: a Sprite freezes its
+processes when no request is active, so background work only moved during the page's
+progress polls. The analysis now runs inside the request that asks for it, here in a
+child process (isolated from the long-lived server), with no time limit.
 
     python -m lakaim.process_job <recording folder>
 
