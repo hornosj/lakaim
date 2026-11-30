@@ -162,3 +162,30 @@ def test_a_block_in_the_last_two_drills_rests():
         composer.compose(duels(), plan, recent=recent)
     plan["phases"][1] = {"block": "adad_duel", "technique": "strafe_follow", "why": "b", "seconds": 25}
     assert composer.compose(duels(), plan, recent=recent)["phases"][1]["scene"]
+
+
+@pytest.mark.parametrize("model", ["agent", "head"])
+@pytest.mark.parametrize("level", [0.0, 0.5, 1.0])
+def test_window_heads_sit_in_the_middle_of_their_window(model, level):
+    """Bug of 2026-11-30: floating heads sat ~48 cm below the window (only a sliver showed)."""
+    ctx = scenes.SceneCtx(head_r=0.3, level=level)
+    m = scenes.compile_scene({"layout": "windows", "behavior": "still", "model": model}, ctx).sce
+    ch = next(iter(m["profiles"].values()))["char"]
+    # walls with a hole: the window's bottom and top are the pieces' edges right above/below the gap
+    for x, plat, z, *_ in m["map"]["botSpawns"]:
+        body_c = plat + ch["height"] / 2 + ch["spawnOffset"] + 0.5
+        head = body_c + ch["height"] / 2 + ch["headRadius"] + ch["headOffset"]
+        pieces = [b for b in m["map"]["brushes"] if b["s"] == 1 and min(v[0] for v in b["v"]) <= x <= max(v[0] for v in b["v"])
+                  and min(v[2] for v in b["v"]) < z and max(v[1] for v in b["v"]) < 2000 and min(v[2] for v in b["v"]) > 100]
+        inside = [b for b in pieces if min(v[1] for v in b["v"]) < head < max(v[1] for v in b["v"])]
+        assert not inside, (model, level, "the head is inside the wall", head)
+        below = max((max(v[1] for v in b["v"]) for b in pieces if max(v[1] for v in b["v"]) <= head), default=0)
+        above = min((min(v[1] for v in b["v"]) for b in pieces if min(v[1] for v in b["v"]) >= head), default=1e9)
+        assert below + ch["headRadius"] <= head <= above - ch["headRadius"], (model, level, below, head, above)
+        assert abs(head - (below + above) / 2) < 10
+
+
+def test_floor_tiles_only_show_their_top():
+    m = scenes.compile_scene({"layout": "open", "behavior": "still"}, CTX).sce
+    tiles = [b for b in m["map"]["brushes"] if max(v[1] for v in b["v"]) == 0 and min(v[1] for v in b["v"]) == -20]
+    assert tiles and all(sum(f[-1] != -2 for f in b["f"]) == 1 for b in tiles)

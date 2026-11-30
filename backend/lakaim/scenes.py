@@ -183,14 +183,16 @@ def signature(scene: dict) -> str:
 # ---------------------------------------------------------------- brushes
 
 
-def box(x0, x1, y0, y1, z0, z1, *, color: int = -1, shots: bool = True, collide: bool = True, hidden_bottom=True) -> dict:
+def box(x0, x1, y0, y1, z0, z1, *, color: int = -1, shots: bool = True, collide: bool = True, hidden_bottom=True,
+        top_only: bool = False) -> dict:
     """An axis-aligned box brush (vertex i = x-bit·4 + y-bit·2 + z-bit)."""
     x0, x1 = sorted((x0, x1))
     y0, y1 = sorted((y0, y1))
     z0, z1 = sorted((z0, z1))
     v = [[round(x, 1), round(y, 1), round(z, 1)] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
-    faces = [[0, 1, 3, 2, color], [4, 5, 7, 6, color], [0, 1, 5, 4, -2 if hidden_bottom else color],
-             [2, 3, 7, 6, color], [0, 2, 6, 4, color], [1, 3, 7, 5, color]]
+    side = -2 if top_only else color  # a floor tile: only its top is ever seen
+    faces = [[0, 1, 3, 2, side], [4, 5, 7, 6, side], [0, 1, 5, 4, -2 if hidden_bottom or top_only else color],
+             [2, 3, 7, 6, color], [0, 2, 6, 4, side], [1, 3, 7, 5, side]]
     b = {"v": v, "f": faces, "s": 1 if shots else 0}
     if not collide:
         b["nc"] = 1
@@ -214,7 +216,7 @@ def floor_and_backdrop(depth: float, half_w: float) -> list[dict]:
     step = 400.0
     z = -200.0
     while z < depth + 400:
-        out.append(box(-half_w, half_w, -20, 0, z, z + step))
+        out.append(box(-half_w, half_w, -20, 0, z, z + step, top_only=True))
         z += step
     out += wall(-half_w, half_w, 0, 900, depth + 400, piece=600)  # backdrop
     out += [box(-half_w - 30, -half_w, 0, 900, -200, depth + 430), box(half_w, half_w + 30, 0, 900, -200, depth + 430)]
@@ -388,7 +390,10 @@ def compile_scene(scene: dict, ctx: SceneCtx, duration_s: float = 30.0) -> Built
     profiles: dict[str, dict] = {}
     names: list[str] = []
     half_ang = 0.0  # the widest yaw a bot can reach (°), for the analysis box
-    top_y = AGENT_HEAD_Y * size  # the highest head (cm), for the box pitch
+    # where this model's head is (cm above its feet): an agent grows with `size`, a floating
+    # head always sits at the real head height (the windows and platforms follow it)
+    head_y = AGENT_HEAD_Y * size if mod == "agent" else AGENT_HEAD_Y
+    top_y = head_y  # the highest head (cm), for the box pitch
 
     def add_profile(name: str, dodge: dict | None, char: dict | None = None):
         profiles[name] = _profile(name, char or ch, dodge)
@@ -487,7 +492,7 @@ def compile_scene(scene: dict, ctx: SceneCtx, duration_s: float = 30.0) -> Built
         xs = [-span + 2 * span * (i + 0.5) / n_win for i in range(n_win)]
         win_w, win_h = 110.0 * max(1.0, size * 0.8), 90.0 * max(1.0, size * 0.8)
         # window centres: one at head height, the others up a floor and in between
-        cys = [AGENT_HEAD_Y * size, AGENT_HEAD_Y * size + 160, AGENT_HEAD_Y * size + 320, AGENT_HEAD_Y * size + 90]
+        cys = [head_y, head_y + 160, head_y + 320, head_y + 90]
         wall_h = max(cys) + win_h + 80
         x_lo, x_hi = -span - 260, span + 260
         cuts = sorted([x_lo, x_hi] + [x - win_w / 2 for x in xs] + [x + win_w / 2 for x in xs])
@@ -499,7 +504,7 @@ def compile_scene(scene: dict, ctx: SceneCtx, duration_s: float = 30.0) -> Built
                 cy = cys[inside[0]]
                 brushes += wall(a, b, 0, cy - win_h / 2, zw) + wall(a, b, cy + win_h / 2, wall_h, zw)
         for i, (x, cy) in enumerate(zip(xs, cys)):
-            plat = max(0.0, cy - AGENT_HEAD_Y * size)
+            plat = max(0.0, cy - head_y)
             if plat > 0:
                 brushes.append(box(x - 150, x + 150, 0, plat, zw + 40, zw + 260))
             spawns.append([round(x, 1), round(plat, 1), round(zw + 110, 1), 180.0])
@@ -515,7 +520,7 @@ def compile_scene(scene: dict, ctx: SceneCtx, duration_s: float = 30.0) -> Built
     elif lay == "boxes":
         n_box = max(3, min(5, n_bots + 2))
         span = d * math.tan(math.radians(min(26.0, yaw_spread + 6)))
-        crate_h = (AGENT_BODY_H - 30) * size  # chest high: the head and the shoulders show above
+        crate_h = (AGENT_BODY_H - 45) * size  # chest high: the head, the neck and the shoulders show above
         for i in range(n_box):
             x = -span + 2 * span * (i + 0.5) / n_box
             zc = d - 70 - 35 * (i % 2)
@@ -542,7 +547,7 @@ def compile_scene(scene: dict, ctx: SceneCtx, duration_s: float = 30.0) -> Built
             for dx in (-50.0, 0.0, 50.0):
                 spawns.append([round(x + dx, 1), round(h, 1), round(z, 1), 180.0])
         half_ang = math.degrees(math.atan2(span + 200, d)) + 2
-        top_y = max(hs) + AGENT_HEAD_Y * size
+        top_y = max(hs) + head_y
         lr_h = (max(0.12, lr[0] * 0.5), max(0.2, lr[1] * 0.5))
         dodge_for.update(adad=_dodge(lr_time=lr_h), crouch_spam=_dodge(lr_time=lr_h, crouch=0.45),
                          strafe_jump=_dodge(lr_time=lr_h, jump=0.35))
