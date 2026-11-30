@@ -1,6 +1,6 @@
 # Lakaim current state
 
-Updated 2026-11-25 (playable KovaaK's maps; before that, commit `bbeb2e4`). A
+Updated 2026-11-30 (`main` = `english` = production, commit `806277c`). A
 Fly.io Hacksgiving 2026 project: an agent on a Sprite with the Anthropic
 connector, built from Nov 23 to Nov 29, with a deadline of midnight PST on Nov 29.
 
@@ -14,8 +14,9 @@ The decisions and their reasons are in the [ADRs](adr/README.md). This file says
 | Public site | https://lakaim.fly.dev (Fly app `lakaim`, `gru`, sleeps without traffic) | live, forwarding mode |
 | Agent and data | Sprite `lakaim-joao` (label `lakaim`), `lakaim` service on port 8080 | live, engine mode, coach through the gateway |
 | Claude | Anthropic connector of the Sprites org, policy `sprite_labels: [lakaim]` | `claude-opus-5-5`, adaptive thinking, medium effort |
-| Code | private repository `hornosj/lakaim`, branch `main` | 9 commits, including the one with this documentation |
-| Players | the owner and 6 guest codes | nobody but the owner has played yet |
+| Code | private repository `hornosj/lakaim`, branch `main` (`english` is the same commit) | published to the Sprite and the Machine on 2026-11-30 |
+| Players | the owner, personal guest codes, and an account of its own per browser for visitors without a code ([ADR 0017](adr/0017-an-account-per-browser-for-visitors.md)); the shared demo account is the fallback | the owner and two other people have played |
+| Recorder | `lakaim-recorder.exe` 0.3.4, served at `/download/lakaim-recorder.exe` | full mouse rate (the Windows 125 Hz background throttle is bypassed), deletes recordings from the site |
 
 Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KEY`,
 `SPRITE_API_KEY`, `LAKAIM_ACCESS_CODE`) and in the Machine's
@@ -41,10 +42,21 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
 | Models | Sonnet 5.5 for the analysis and the map-generator agent (the coach delegates generation) ([design](design-models.md)) | generation benchmark: tie with Opus at 40% of the cost; analysis evals: Sonnet with the new prompt ties with Opus |
 | Coach cost | moving cache breakpoint in the loop, chat history in a stable window, lean tool outputs, per-request cost in the log and the evals ([design](design-cost.md), [ADR 0012](adr/0012-moving-cache-and-lean-outputs-in-coach.md)) | evals before × after on Sonnet 5.5, with a warm cache: read $0.026 → 0.018 (−28%), chat with history −29%, map $0.014 → 0.009 (−34%); right map 100%, zero numbers without a source, map score 4.22 → 4.47. Not published yet |
 | Playlist maps | 749 maps from the owner's 101 subscribed playlists, classified in Lakaim's schema and searchable by the coach (`kind="mapa"`, `weakness`) ([design](design-kovaaks-maps.md)) | a real chat recommended a playlist map by its exact name |
+| Technique analysis | each duel says HOW the hand moved (start direction, landing past/short and its height, corrections, shot timing and speed relative to the head, strafe following) and the match gives a gap per technique on a fixed vocabulary of 13 ([design-techniques](design-techniques.md), [ADR 0016](adr/0016-train-the-missing-technique-not-the-game.md)) | three real matches of 2026-11-29: the same four gaps lead in all three; synthetic recordings with planted habits |
+| Maps by technique | the 735 KovaaK's maps carry mechanics read from their `.sce` (code) and a technique profile 0–3 plus an ordered top 3 (Sonnet through the Claude Code subscription); "grip" means fluidity | owner's blind labels on 30 maps: on the 25 held out, top-3 agreement 53% (v1 41%, random 23%) |
+| Composed drills | the generator agent reads the technique gaps and the reference maps and composes 1 to 3 phases (≤ 60 s) from 11 blocks; code computes the numbers and validates (transfer last, no repeats, novelty); the Recorder page's button goes through it | live run on a real match; the owner played a composed drill and preferred it; bot plays every phase; 226 tests |
+| Phases in the engine | `ScenarioSpec.phases`, timed targets, spawn ring around the crosshair, accuracy-weighted score; analysis and coach per phase | bot sessions; Results shows a Phases table |
+| Languages | the whole interface and the coach in English or Brazilian Portuguese (`x-lakaim-lang`) | checked on the site |
 | Playable maps | Maps tab with the 749 maps (search and filters), each playable on the engine by approximation, with the rules in view and the link to open it in KovaaK's; Play button on maps the coach mentions; coach variations (`create_map_variant`) ([ADR 0011](adr/0011-kovaaks-maps-playable-by-approximation.md)) | bot: 749 converted with no out-of-range value, 33 played and analyzed; 154 tests; tab checked in the browser (desktop and phone). Not published yet |
 
 ## What's missing (by priority)
 
+0. **Composer follow-ups** (ADR 0016): an eval of diversity across players with
+   different gaps (the owner fears every drill comes out alike and without
+   tracking), confirm in production that new guests are limited per visitor IP
+   (the Machine forwards `Fly-Client-IP`), turn on the grip/tremor measures now
+   that the recorder gets the full mouse rate, and translate the recording
+   diagnosis messages and the catalog blurbs to Portuguese.
 1. **Measure recorder 0.3.2 on a new labeled match**: record a deathmatch with
    debug frames on, label a sample and run `python -m evals.detection.score`. Its
    denser sampling should recover far enemies (20 of the 23 missed on Nov 29 had
@@ -55,8 +67,6 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
    - automatic fullscreen;
    - Ctrl as fire.
    Automated browsers refuse pointer lock and fullscreen ([ADR 0008](adr/0008-fullscreen-room-and-two-keys-per-action.md)).
-3. **Publish recorder 0.3.2** with the next Machine deploy: the Dockerfile
-   builds the `.exe` and the site serves it at `/download/lakaim-recorder.exe`.
 4. **Recalibrate the ruler** once there are real players ([ADR 0007](adr/0007-provisional-ruler-and-derived-gamification.md)).
 5. Hacksgiving submission material: short video and text.
 6. **Coach clarity** (the evals' target): cite only the focus numbers in the
@@ -69,6 +79,12 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
    - adaptive mode for the other 8 families.
 
 ## Known issues
+
+- **An analysis thread hung for good in production** (2026-11-30): 31 threads
+  waiting on locks, no CPU, while the same recording took 2.7 s in a fresh process
+  on the same Sprite. Not reproduced elsewhere; the cause is unknown. Each
+  recording is now analyzed in a child process killed after 240 s
+  (`lakaim/process_job.py`).
 
 - **Harness with the current simulated players** (with prediction and tremor):
   in adaptive Faísca, beginner and intermediate overlap. For example, the
