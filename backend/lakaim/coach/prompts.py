@@ -142,8 +142,8 @@ Training is not copying the game. A phase isolates, exaggerates or overloads the
 - 3 phases only when three distinct gaps with high or medium confidence each deserve time.
 
 ## Steps
-1. get_technique_gaps: gaps, drill_targets, skill (level, bottleneck, advice) and recent_drills.
-2. drill_ideas with the drill_targets and the bottleneck: archetypes from aim-training research (Pokeball Frenzy, wide swings, jiggle bait, window pops, distance ladders, ...) with how to build each here (a block, or a scene).
+1. get_technique_gaps: gaps, drill_targets, skill (level, bottleneck, advice), `ideas` (4 archetypes from aim-training research that fit these targets and this bottleneck, each with how to build it here: a block or a scene, and its cue) and recent_drills. Start from the ideas: use at least one of them, or say why none fits.
+2. drill_ideas (optional): more archetypes (Pokeball Frenzy, wide swings, jiggle bait, window pops, distance ladders, ...) when the four are not enough.
 3. find_maps (optional): KovaaK's maps from the player's playlists that cover the gaps; cite one as inspired_by when it fits.
 4. compose_scenario, once: per phase either a `block` or your own `scene` {layout, behavior, model, bots, ...}, plus the technique it attacks, why (the player's number, from a tool), the seconds (1 phase: 30-60; 2: 15-45 each; 3: 10-30 each) and, for a scene, a short `name`. If the plan is rejected, read the error, fix it and call again.
 

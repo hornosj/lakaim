@@ -277,11 +277,20 @@ def get_technique_gaps(store: Store, recording_id: str) -> dict:
                      "cue": card["cue"], "mistake": card["mistake"]})
     from .. import composer, skill
 
+    from . import knowledge
+
     duels = store.duels(recording_id) or {}
     recent = [x for x in store.generated() if x.get("phases")]
+    targets = composer.targets(diag["techniques"])
+    prof = skill.profile(duels.get("duels") or [], diag["techniques"])
+    # the research comes with the gaps: the agent does not have to remember to ask for it
+    # (live run of 2026-11-30: drill_ideas was never called); drill_ideas gives more
+    ideas = [{"id": i["id"], "what": i["what"], "trains": i["trains"], "build": i["build"], "cue": i.get("cue", "")}
+             for i in knowledge.drill_ideas(targets, prof["bottleneck"], k=4)]
     return _round({"recording_id": recording_id, "gaps": rows, "notes": diag.get("notes", []),
-                   "drill_targets": composer.targets(diag["techniques"]),
-                   "skill": skill.profile(duels.get("duels") or [], diag["techniques"]),
+                   "drill_targets": targets,
+                   "skill": prof,
+                   "ideas": ideas,
                    "recent_drills": composer.recent_blocks(recent),
                    "bounds": diag.get("bounds"),
                    "note": "gap 0 = fine, 1 = the weakest; attack the top gaps with high or medium confidence. "
