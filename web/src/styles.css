@@ -1372,3 +1372,18 @@ a.button-link {
   gap: 6px;
   margin-top: 8px;
 }
+
+button.danger {
+  background: transparent;
+  color: var(--err);
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.rec-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

@@ -100,8 +100,8 @@ function Install({ outdated }: { outdated?: string }) {
       {outdated ? (
         <p className="warn">
           {t(
-            `This recorder is version ${outdated}. Download ${RECORDER_MIN_VERSION} and run it instead: it sees far enemies (their outline is only 1 px thick, and older versions missed most of them) and can save debug frames.`,
-            `Este gravador é a versão ${outdated}. Baixe a ${RECORDER_MIN_VERSION} e abra no lugar dela: ela enxerga inimigos distantes (o contorno deles tem só 1 px de espessura, e as versões antigas perdiam a maioria) e consegue salvar quadros de depuração.`,
+            `This recorder is version ${outdated}. Download ${RECORDER_MIN_VERSION} and run it instead: it records the mouse at its full rate (older versions got 125 Hz while the game was in front), sees far enemies, and lets you delete recordings from here.`,
+            `Este gravador é a versão ${outdated}. Baixe a ${RECORDER_MIN_VERSION} e abra no lugar dela: ela grava o mouse na taxa cheia (as versões antigas pegavam 125 Hz com o jogo na frente), enxerga inimigos distantes e deixa você excluir gravações por aqui.`,
           )}
         </p>
       ) : (
@@ -186,8 +186,20 @@ function useBuild(name: string): Build {
   return useSyncExternalStore(subscribeBuilds, () => builds.get(name) ?? IDLE);
 }
 
-function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec): void }) {
+function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPlay(spec: ScenarioSpec): void; canDelete: boolean; onDeleted(): void }) {
   const { focus, step, pct, error, result, spec } = useBuild(s.name);
+  const [confirming, setConfirming] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function remove() {
+    try {
+      await recorder.remove(s.name);
+      onDeleted();
+    } catch (e) {
+      setDeleteError((e as Error).message);
+      setConfirming(false);
+    }
+  }
   const set = (patch: Partial<Build>) => setBuild(s.name, patch);
   const setFocus = (focus: string) => set({ focus });
   const kb = s.files.reduce((a, f) => a + f.bytes, 0) / 1024;
@@ -238,7 +250,24 @@ function SessionRow({ s, onPlay }: { s: LocalSession; onPlay(spec: ScenarioSpec)
         <button className="primary" disabled={!!step || !hasEnemies} onClick={run}>
           {t("Build scenario", "Gerar cenário")}
         </button>
+        {canDelete &&
+          (confirming ? (
+            <span className="rec-confirm small">
+              {t("Delete it from this PC for good?", "Excluir de vez deste PC?")}{" "}
+              <button className="danger" onClick={remove}>
+                {t("Yes, delete", "Sim, excluir")}
+              </button>{" "}
+              <button className="link" onClick={() => setConfirming(false)}>
+                {t("Cancel", "Cancelar")}
+              </button>
+            </span>
+          ) : (
+            <button className="link" disabled={!!step} onClick={() => setConfirming(true)}>
+              {t("Delete", "Excluir")}
+            </button>
+          ))}
       </div>
+      {deleteError && <p className="error small">{deleteError}</p>}
       {step && (
         <div className="rec-progress">
           {pct !== null && (
@@ -445,7 +474,13 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
           <h4>{t("Recordings on this PC", "Gravações neste PC")}</h4>
           {sessions.length === 0 && <p className="muted small">{t("No recordings yet.", "Nenhuma gravação ainda.")}</p>}
           {sessions.map((s) => (
-            <SessionRow key={s.name} s={s} onPlay={onPlay} />
+            <SessionRow
+              key={s.name}
+              s={s}
+              onPlay={onPlay}
+              canDelete={!olderThan(status.version, "0.3.4")}
+              onDeleted={() => setSessions((all) => all.filter((x) => x.name !== s.name))}
+            />
           ))}
         </>
       )}

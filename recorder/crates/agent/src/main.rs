@@ -181,7 +181,7 @@ fn main() -> Result<()> {
         if method == Method::Options {
             // CORS and "private network" preflight (HTTPS site -> 127.0.0.1)
             let mut r = cors(Response::from_data(Vec::new()).with_status_code(204), &origin);
-            r.add_header(header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"));
+            r.add_header(header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS"));
             r.add_header(header("Access-Control-Allow-Headers", "content-type"));
             r.add_header(header("Access-Control-Allow-Private-Network", "true"));
             r.add_header(header("Access-Control-Max-Age", "600"));
@@ -280,6 +280,29 @@ fn main() -> Result<()> {
                 Ok(v) => json_resp(200, &v, &origin),
                 Err(e) => json_resp(500, &json!({"error": format!("{e:#}")}), &origin),
             },
+            // the player deletes a recording from the site (0.3.4): only a recording folder
+            // (safe_session: a plain name with a manifest), never the one being recorded
+            (Method::Delete, p) if p.starts_with("/sessions/") && !p["/sessions/".len()..].contains('/') => {
+                let name = &p["/sessions/".len()..];
+                let recording_now = live
+                    .as_ref()
+                    .and_then(|l| l.rec.dir.file_name().and_then(|n| n.to_str()).map(|n| n == name))
+                    .unwrap_or(false);
+                if recording_now {
+                    json_resp(409, &json!({"error": "this recording is in progress: stop it first"}), &origin)
+                } else {
+                    match safe_session(&base, name) {
+                        Some(dir) => match std::fs::remove_dir_all(&dir) {
+                            Ok(()) => {
+                                println!("[deleted] {name}");
+                                json_resp(200, &json!({"deleted": name}), &origin)
+                            }
+                            Err(e) => json_resp(500, &json!({"error": format!("could not delete: {e}")}), &origin),
+                        },
+                        None => json_resp(404, &json!({"error": "recording does not exist"}), &origin),
+                    }
+                }
+            }
             (Method::Get, p) if p.starts_with("/sessions/") => {
                 let parts: Vec<&str> = p["/sessions/".len()..].split('/').collect();
                 match parts.as_slice() {

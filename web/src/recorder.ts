@@ -11,8 +11,9 @@ export const RECORDER = "http://127.0.0.1:47800";
 /** the .exe served by the site itself (the Dockerfile builds it from source; the repo is private) */
 export const RECORDER_DOWNLOAD = "/download/lakaim-recorder.exe";
 /** from this version on, the recorder reopens screen capture when Windows drops it */
-/** 0.3.0 keeps the screen in fullscreen; 0.3.2 sees far enemies; 0.3.3 gets the mouse at full rate (no 125 Hz background throttle) */
-export const RECORDER_MIN_VERSION = "0.3.3";
+/** 0.3.0 keeps the screen in fullscreen; 0.3.2 sees far enemies; 0.3.3 gets the mouse at full rate (no 125 Hz
+ * background throttle); 0.3.4 deletes a recording from the site */
+export const RECORDER_MIN_VERSION = "0.3.4";
 
 export function olderThan(version: string | undefined, ref: string): boolean {
   const a = (version ?? "0").split(".").map((x) => parseInt(x, 10) || 0);
@@ -62,6 +63,8 @@ async function local<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const recorder = {
   status: () => local<RecorderStatus>("/status"),
+  /** recorder 0.3.4+: deletes a recording folder from this PC (never the one being recorded) */
+  remove: (name: string) => local<{ deleted: string }>(`/sessions/${encodeURIComponent(name)}`, { method: "DELETE" }),
   start: (body: {
     game: string;
     dpi: number;
