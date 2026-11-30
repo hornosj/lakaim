@@ -1,0 +1,302 @@
+{
+ "about": "Owner blind labels (2026-11-29): up to 3 techniques per map, in order of importance. Used by evals/techniques_agreement.py.",
+ "labels": [
+  {
+   "map": "mapa:1w2ts-pasu-perfected-30-smaller",
+   "techniques": [
+    "micro",
+    "commit",
+    "flick_start"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:1w3ts-pasu-perfected-micro-goated",
+   "techniques": [
+    "vertical",
+    "grip",
+    "shot_timing"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:1wall-1targets-far-smaller-denserer",
+   "techniques": [
+    "micro",
+    "switching",
+    "reaction"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:1wall-2targets-far-smaller-denserer",
+   "techniques": [
+    "micro",
+    "grip",
+    "commit"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:consecutive-tracking",
+   "techniques": [
+    "flick_start",
+    "reaction",
+    "smooth_tracking"
+   ],
+   "skip": false,
+   "note": "pegada leve/estavel"
+  },
+  {
+   "map": "mapa:controlsphere-far",
+   "techniques": [
+    "micro",
+    "grip"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:cooler-taf",
+   "techniques": [
+    "reaction",
+    "flick_start",
+    "commit"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:counterstrafing-floating-heads",
+   "techniques": [
+    "shot_timing",
+    "micro",
+    "reaction"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:devts-goated-nr-static-small",
+   "techniques": [
+    "reaction",
+    "micro",
+    "flick_start"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:e1se-microtrack",
+   "techniques": [
+    "micro",
+    "grip",
+    "smooth_tracking"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:extra-controlsphere",
+   "techniques": [
+    "micro",
+    "grip",
+    "smooth_tracking"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:flip-off-flick-random",
+   "techniques": [
+    "reaction",
+    "flick_start",
+    "commit"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:floating-heads-timing-400",
+   "techniques": [
+    "micro",
+    "shot_timing",
+    "commit"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:floatts-angelic-easy",
+   "techniques": [
+    "flick_start",
+    "switching",
+    "commit"
+   ],
+   "skip": false,
+   "note": "velocidade"
+  },
+  {
+   "map": "mapa:fuglaaxyvert-easy",
+   "techniques": [
+    "vertical",
+    "smooth_tracking",
+    "grip"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:ground-plaza-sparky-v3",
+   "techniques": [
+    "grip",
+    "vertical",
+    "smooth_tracking"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:headclick-altered",
+   "techniques": [
+    "shot_timing",
+    "micro",
+    "strafe_follow"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:narrow-strafe-far-v2-tiny-slow",
+   "techniques": [
+    "grip",
+    "smooth_tracking",
+    "vertical"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:narrow-strafe",
+   "techniques": [
+    "strafe_follow",
+    "smooth_tracking",
+    "grip"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:pasu-track-invincible-v2",
+   "techniques": [
+    "smooth_tracking",
+    "grip",
+    "arm_control"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:pasu-track-smooth-extra-small",
+   "techniques": [
+    "grip",
+    "smooth_tracking",
+    "micro"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:pokeball-5-sphere-hipfire-extra-small",
+   "techniques": [
+    "reaction",
+    "flick_start",
+    "grip"
+   ],
+   "skip": false,
+   "note": "velocidade "
+  },
+  {
+   "map": "mapa:pureg-pasu-switch",
+   "techniques": [
+    "smooth_tracking",
+    "grip",
+    "switching"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:sini-click-valorant-hard",
+   "techniques": [
+    "shot_timing",
+    "micro",
+    "placement"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:syw-smooth-your-wrist",
+   "techniques": [
+    "arm_control",
+    "grip"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:tamspeed-2bpes",
+   "techniques": [
+    "grip",
+    "vertical",
+    "switching"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:tamts-control-lapu4-180",
+   "techniques": [
+    "arm_control",
+    "grip"
+   ],
+   "skip": false,
+   "note": "controle"
+  },
+  {
+   "map": "mapa:target-acquisition-flick-horizontal-small-owo",
+   "techniques": [
+    "reaction",
+    "flick_start",
+    "braking"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:vt-anticentering-valorant",
+   "techniques": [
+    "vertical",
+    "smooth_tracking",
+    "grip"
+   ],
+   "skip": false,
+   "note": ""
+  },
+  {
+   "map": "mapa:waldots",
+   "techniques": [
+    "reaction",
+    "commit",
+    "micro"
+   ],
+   "skip": false,
+   "note": "velocidade, inicio do flick"
+  }
+ ]
+}
