@@ -279,6 +279,49 @@ def diagnose(duels: list[dict], hold: dict | None = None) -> dict:
     return {"techniques": rows, "notes": notes, "bounds": "provisional (ADR 0016)"}
 
 
+def coverage(gaps: dict[str, float], profile: dict[str, int]) -> float:
+    """How much of the player's gaps a map trains: Σ gap × weight/3 over Σ gap (0–1)."""
+    total = sum(gaps.values())
+    if total <= 0:
+        return 0.0
+    return sum(g * profile.get(t, 0) / 3.0 for t, g in gaps.items()) / total
+
+
+def maps_for(gaps: dict[str, float], maps: list[dict], k: int = 8, diversity: float = 0.35) -> list[dict]:
+    """The maps whose technique profile best covers the gaps, diverse in mechanics.
+
+    Greedy maximal-marginal-relevance: each pick is the map with the best
+    coverage minus `diversity` × its mechanics overlap (Jaccard) with the maps
+    already picked, so the composer gets several DIFFERENT ways to train the
+    same gaps, not five copies of one drill. Maps where the player has to move
+    (Lakaim keeps the player still) are left out."""
+    pool = []
+    for m in maps:
+        prof = m.get("techniques")
+        if not prof or "player_moves" in (m.get("mechanics") or []):
+            continue
+        cov = coverage(gaps, prof)
+        if cov > 0:
+            pool.append((cov, m))
+    pool.sort(key=lambda x: (-x[0], -len(x[1].get("playlists") or []), -(x[1].get("plays") or 0)))
+    pool = pool[: max(k * 12, 60)]
+    picked: list[tuple[float, dict]] = []
+    while pool and len(picked) < k:
+        def mmr(item):
+            cov, m = item
+            mech = set(m.get("mechanics") or [])
+            sim = max((len(mech & set(p.get("mechanics") or [])) / max(1, len(mech | set(p.get("mechanics") or [])))
+                       for _, p in picked), default=0.0)
+            return cov - diversity * sim
+        best = max(pool, key=mmr)
+        pool.remove(best)
+        picked.append(best)
+    return [{"name": m["name"], "id": m["id"], "coverage": round(cov, 2),
+             "trains": {t: m["techniques"][t] for t in gaps if m["techniques"].get(t, 0) >= 2},
+             "mechanics": m.get("mechanics") or [], "demand": m.get("demand"), "subcategory": m.get("subcategory")}
+            for cov, m in picked]
+
+
 def card(tid: str) -> dict:
     """What the coach and the composer need about one technique."""
     t = BY_ID[tid]

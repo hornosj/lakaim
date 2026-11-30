@@ -69,3 +69,46 @@ def test_every_technique_says_how_to_train_it():
         assert t.signature or t.measured_in == ("trainer",)
         for m in t.signature:
             assert m.good != m.poor
+
+
+# --------------------------------------------------- maps: features, mechanics, retrieval
+
+def _sce(name):
+    import json
+    from kvk_maps.techniques_build import load_sce
+    from lakaim.coach import knowledge
+
+    m = knowledge.find_map(name)
+    idx = json.loads((knowledge.SCE_DIR / "index.json").read_text(encoding="utf-8"))
+    summ = idx[m["id"]]
+    return load_sce(summ["workshop_id"]), summ
+
+
+def test_mechanics_come_from_the_file():
+    from kvk_maps.techniques_build import features, mechanics
+
+    f = features(*_sce("Cooler TAF"))
+    mech = mechanics(f)
+    # 2 targets, 0.4 s lifetime, head hitbox, standing still: what the name promises
+    assert f["targets"] == 2 and f["lifetime_s"] == 0.4
+    assert {"static", "timed_targets", "head_hitbox", "one_shot"} <= set(mech)
+    assert "vertical_motion" not in mech and "reactive_dodge" not in mech  # a still bot's dodge profile is ignored
+
+    f = features(*_sce("Pokeball 5 Sphere Hipfire Extra Small"))
+    assert {"regen", "multi_hit", "tiny_target"} <= set(mechanics(f))
+
+
+def test_retrieval_covers_the_gaps_with_different_mechanics():
+    maps = [
+        {"id": "a", "name": "A", "techniques": {"shot_timing": 3, "braking": 3}, "mechanics": ["static", "tiny_target"]},
+        {"id": "b", "name": "B", "techniques": {"shot_timing": 3, "braking": 3}, "mechanics": ["static", "tiny_target"]},
+        {"id": "c", "name": "C", "techniques": {"shot_timing": 2, "vertical": 3}, "mechanics": ["head_hitbox", "strafe"]},
+        {"id": "d", "name": "D", "techniques": {"reaction": 3}, "mechanics": ["timed_targets"]},
+        {"id": "e", "name": "E", "techniques": {"shot_timing": 3, "vertical": 3}, "mechanics": ["player_moves"]},
+    ]
+    gaps = {"shot_timing": 1.0, "braking": 0.8, "vertical": 0.9}
+    got = [m["id"] for m in techniques.maps_for(gaps, maps, k=2)]
+    assert got[0] in ("a", "b")
+    assert got[1] == "c"  # the twin of the first pick loses to a map with other mechanics
+    assert "e" not in [m["id"] for m in techniques.maps_for(gaps, maps, k=5)]  # the player would have to move
+    assert techniques.coverage(gaps, {}) == 0.0

@@ -1,6 +1,6 @@
 # 0016 — Train the missing technique, not a copy of the game
 
-Date: 2026-11-29 · Status: accepted (steps 1–2 in the code; 3–5 planned)
+Date: 2026-11-29 · Status: accepted (steps 1–3 in the code; 4–5 planned)
 
 ## Context
 
@@ -77,8 +77,10 @@ head strafing left and right, click it. That is what `generator.py` can make:
 - **The recorder's mouse came in at 125 Hz** in all three matches of 11/29
   (0.3.0 to 0.3.2), not 1000 Hz. The angle is right (counts are summed), but
   speed, corrections and tremor are blurred. Their confidence is lowered, and
-  tremor is withheld below 500 Hz. Likely cause, still to be checked: Windows
-  throttles raw input delivered to a background window (`RIDEV_INPUTSINK`).
+  tremor is withheld below 500 Hz. Cause: Windows 11 coalesces raw input
+  delivered to background listeners into 8 ms windows. Recorder 0.3.3
+  registers with the undocumented `0x8000` flag that exempts it
+  (see design-techniques).
 - `settle_ms` is rarely measurable in a match (the crosshair seldom stays 80 ms
   within 0.5° of the head before the enemy dies or hides). It is kept as a
   measure but not used in any technique.

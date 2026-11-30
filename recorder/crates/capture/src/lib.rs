@@ -196,15 +196,26 @@ fn capture_thread(
             bail!("CreateWindowExW failed");
         }
 
-        let rid = RAWINPUTDEVICE {
+        // Windows 11 (since 22H2, KB5028185) coalesces raw mouse input delivered to
+        // BACKGROUND listeners into 8 ms windows (win32k `RawMouseThrottleDuration`):
+        // with the game in front the recorder got 125 Hz, summed counts, from a 1000 Hz
+        // mouse (all three real matches of 2026-11-29). The undocumented 0x8000 flag
+        // exempts this registration from the throttle (it only touches our own
+        // registration, never the game). If a Windows build rejects it, fall back to
+        // the plain sink; the analysis reports the rate it actually got (`hold.mouse_hz`).
+        const RIDEV_NO_BACKGROUND_THROTTLE: u32 = 0x8000;
+        let mut rid = RAWINPUTDEVICE {
             usUsagePage: HID_USAGE_PAGE_GENERIC,
             usUsage: HID_USAGE_GENERIC_MOUSE,
-            dwFlags: RIDEV_INPUTSINK, // receives input even in the background
+            dwFlags: RIDEV_INPUTSINK | RIDEV_NO_BACKGROUND_THROTTLE, // receives input even in the background
             hwndTarget: hwnd,
         };
         if RegisterRawInputDevices(&rid, 1, size_of::<RAWINPUTDEVICE>() as u32) == 0 {
-            let _ = ready.send(Err(anyhow!("RegisterRawInputDevices failed")));
-            bail!("RegisterRawInputDevices failed");
+            rid.dwFlags = RIDEV_INPUTSINK;
+            if RegisterRawInputDevices(&rid, 1, size_of::<RAWINPUTDEVICE>() as u32) == 0 {
+                let _ = ready.send(Err(anyhow!("RegisterRawInputDevices failed")));
+                bail!("RegisterRawInputDevices failed");
+            }
         }
 
         let _ = ready.send(Ok(GetCurrentThreadId()));

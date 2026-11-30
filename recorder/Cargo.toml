@@ -7,7 +7,7 @@ resolver = "2"
 members = ["crates/vision", "crates/session", "crates/capture", "crates/cli", "crates/agent"]
 
 [workspace.package]
-version = "0.3.2"
+version = "0.3.3"
 edition = "2021"
 
 [workspace.dependencies]
