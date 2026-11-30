@@ -65,6 +65,8 @@ function killSoundText(id: string, label: string): string {
 export type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
 
 interface Props {
+  /** a played session that didn't reach the server: send it again */
+  onResend?: () => void;
   tab: Tab;
   onTab(tab: Tab): void;
   /** the home's buttons: open a tab and bring it into view */
@@ -134,7 +136,19 @@ export default function Setup(p: Props) {
         <p className="muted small">{Number.isFinite(cm) ? `${cm.toFixed(1)} cm/360` : t("Fill in the fields", "Preencha os campos")}</p>
       </section>
 
-      {p.error && <p className="error">{p.error}</p>}
+      {p.error && (
+        <p className="error">
+          {p.error}
+          {p.onResend && (
+            <>
+              {" "}
+              <button className="link" onClick={p.onResend}>
+                {t("Send the session again", "Enviar a sessão de novo")}
+              </button>
+            </>
+          )}
+        </p>
+      )}
 
       <nav className="tabs" role="tablist" id="tabs">
         {(

@@ -273,6 +273,15 @@ if not UPSTREAM:
         return JSONResponse({"ok": True})
 
 
+# seconds between tries while the Sprite wakes up from hibernation (about 30 s in all)
+WAKE_RETRIES_S = (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0)
+
+
+def _sprite_waking(r) -> bool:
+    """The Sprites gateway's page for a Sprite that is starting or restoring (not Lakaim's JSON)."""
+    return r.status_code in (502, 503, 504) and "text/html" in (r.headers.get("content-type") or "")
+
+
 if UPSTREAM:
     import httpx
 
@@ -290,24 +299,35 @@ if UPSTREAM:
         limit = MAX_FILE if request.method == "PUT" else MAX_BODY
         if len(body) > limit:
             raise HTTPException(413, "body too large")
-        try:
-            r = _client.request(
-                request.method,
-                f"/api/{path}",
-                params=dict(request.query_params),
-                content=body or None,
-                headers={
-                    "content-type": request.headers.get("content-type", "application/json"),
-                    # the PERSONAL code goes along: the Sprite is the one that knows whose it is
-                    "x-lakaim-code": request.headers.get("x-lakaim-code", ""),
-                    "x-lakaim-lang": request.headers.get("x-lakaim-lang", ""),
-                    # the visitor's IP (Fly's edge sets it on the Machine): the Sprite limits new guests per IP
-                    "x-lakaim-client-ip": request.headers.get("fly-client-ip")
-                    or (request.client.host if request.client else ""),
-                },
-            )
-        except httpx.HTTPError as e:
-            raise HTTPException(502, f"the coach did not respond: {type(e).__name__}") from e
+        headers = {
+            "content-type": request.headers.get("content-type", "application/json"),
+            # the PERSONAL code goes along: the Sprite is the one that knows whose it is
+            "x-lakaim-code": request.headers.get("x-lakaim-code", ""),
+            "x-lakaim-lang": request.headers.get("x-lakaim-lang", ""),
+            # the visitor's IP (Fly's edge sets it on the Machine): the Sprite limits new guests per IP
+            "x-lakaim-client-ip": request.headers.get("fly-client-ip") or (request.client.host if request.client else ""),
+        }
+        # An idle Sprite hibernates, and the request that finds it restoring gets the Sprites
+        # gateway's own 502/503 page (HTML) without ever reaching Lakaim: waiting and sending
+        # again is safe, and it wakes up in a few seconds (2026-11-30: a played session was
+        # lost this way). Lakaim's own errors are JSON and go straight back.
+        r = None
+        for wait in (0, *WAKE_RETRIES_S):
+            if wait:
+                await asyncio.sleep(wait)
+            try:
+                r = await asyncio.to_thread(_client.request, request.method, f"/api/{path}",
+                                            params=dict(request.query_params), content=body or None, headers=headers)
+            except httpx.ConnectError:
+                continue  # the gateway did not even take the connection: not sent, safe to repeat
+            except httpx.HTTPError as e:
+                raise HTTPException(502, f"the coach did not respond: {type(e).__name__}") from e
+            if not _sprite_waking(r):
+                break
+            logging.info("sprite waking up (%s on %s %s), waiting %ss", r.status_code, request.method, path, wait)
+        if r is None or _sprite_waking(r):
+            return JSONResponse({"detail": "The coach's server is waking up and didn't answer in time. Try again in a few seconds."},
+                                status_code=503)
         return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))
 
 else:

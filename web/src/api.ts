@@ -1,4 +1,4 @@
-import { getLang } from "./i18n";
+import { getLang, t } from "./i18n";
 import type { SessionPayload } from "./trainer/types";
 import type { KvkMap, KvkVariant } from "./trainer/kvkMaps";
 import { registerSce, type SceMap } from "./trainer/sce";
@@ -237,14 +237,40 @@ export async function fetchSession(id: string): Promise<Analysis> {
   return res.json();
 }
 
+/** What went wrong, in words: the server's JSON detail, never a raw HTML page. */
+async function failure(res: Response, what: string): Promise<Error> {
+  let detail = "";
+  if ((res.headers.get("content-type") ?? "").includes("json")) {
+    try {
+      detail = String((await res.json()).detail ?? "");
+    } catch {
+      /* empty body */
+    }
+  }
+  if (!detail && res.status >= 500)
+    detail = t("the server is waking up or busy; try again in a few seconds", "o servidor está acordando ou ocupado; tente de novo em alguns segundos");
+  return new Error(`${what} (${res.status})${detail ? `: ${detail}` : ""}`);
+}
+
+/** Sends a played session. A waking server (5xx) is tried again a few times: the
+ * session was played once and must not be lost to a hibernating server. */
 export async function uploadSession(payload: SessionPayload): Promise<Analysis> {
-  const res = await api("/api/sessions", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error(`the server rejected the session (${res.status}): ${await res.text()}`);
-  return res.json();
+  const body = JSON.stringify(payload);
+  let last: Error | null = null;
+  for (const wait of [0, 3000, 6000]) {
+    if (wait) await new Promise((ok) => setTimeout(ok, wait));
+    let res: Response;
+    try {
+      res = await api("/api/sessions", { method: "POST", headers: { "content-type": "application/json" }, body });
+    } catch {
+      last = new Error(t("no connection to the server", "sem conexão com o servidor"));
+      continue;
+    }
+    if (res.ok) return res.json();
+    last = await failure(res, t("the server didn't take the session", "o servidor não recebeu a sessão"));
+    if (res.status < 500) break; // a rejected session won't pass by sending it again
+  }
+  throw last ?? new Error("upload failed");
 }
 
 // ------------------------------------------------------------ progress (game.py)

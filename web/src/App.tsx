@@ -16,7 +16,7 @@ import { type Controls, enterFullscreen, normalizeControls } from "./trainer/key
 import { getLang, onLang, setLang, t, type Lang } from "./i18n";
 
 type Screen =
-  | { kind: "setup"; error?: string }
+  | { kind: "setup"; error?: string; resend?: () => void }
   | { kind: "train"; scenario: ScenarioId; spec?: ScenarioSpec; ctx?: SessionKind; queue?: string[]; total?: number; run?: number }
   | { kind: "sending" }
   | { kind: "between"; analysis: Analysis; queue: string[]; total: number }
@@ -230,8 +230,8 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
     }
   }
 
-  async function onDone(payload: SessionPayload) {
-    const cur = screen.kind === "train" ? screen : null;
+  async function onDone(payload: SessionPayload, again?: Extract<Screen, { kind: "train" }> | null) {
+    const cur = again !== undefined ? again : screen.kind === "train" ? screen : null;
     if (cur?.ctx) payload.context = { kind: cur.ctx };
     setScreen({ kind: "sending" });
     try {
@@ -248,7 +248,8 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
       history.replaceState(null, "", `?s=${encodeURIComponent(analysis.session_id)}`);
       setScreen({ kind: "results", analysis });
     } catch (e) {
-      setScreen({ kind: "setup", error: (e as Error).message });
+      // the session was played once: keep it and offer to send it again
+      setScreen({ kind: "setup", error: (e as Error).message, resend: () => onDone(payload, cur) });
     }
   }
 
@@ -313,6 +314,7 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
           appearance={appearance}
           sound={sound}
           error={screen.error}
+          onResend={screen.resend}
           onChange={save}
           onAppearance={(a) => {
             setAppearance(a);
