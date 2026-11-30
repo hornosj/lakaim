@@ -94,7 +94,9 @@ def plan_for(targets: list[str], n: int = 2, skip: tuple = ()) -> dict:
     phases, used = [], set(skip)
     for i, tech in enumerate(targets[:n]):
         last = i == min(n, len(targets)) - 1 and i > 0
-        block = next(b.id for b in composer.BLOCKS
+        # the closing phase prefers a scene (agents): two tiny still spheres in a row are refused
+        pool = sorted(composer.BLOCKS, key=lambda b: not (last and b.scene))
+        block = next(b.id for b in pool
                      if tech in b.trains and b.id not in used and (b.transfer or not last))
         used.add(block)
         phases.append({"block": block, "technique": tech, "why": f"{tech} gap", "seconds": 30 if n == 2 else 20})

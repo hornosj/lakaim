@@ -1,10 +1,11 @@
 // Trainer appearance: ready-made themes and fine-tuning.
 
 import { crosshairImage } from "./kvk";
+import { drawValCrosshair, type ValCrosshair } from "./valcrosshair";
 
 export type Background = "grade" | "liso" | "ceu" | "pontos";
 export type TargetStyle = "esfera" | "plano" | "anel" | "contorno";
-export type CrosshairStyle = "cruz" | "ponto" | "circulo" | "cruz-ponto" | "imagem";
+export type CrosshairStyle = "cruz" | "ponto" | "circulo" | "cruz-ponto" | "imagem" | "valorant";
 
 export interface Appearance {
   preset: string;
@@ -27,6 +28,8 @@ export interface Appearance {
   // "imagem" crosshair: a PNG from the pack, drawn at native size × scale
   crosshairImage?: string;
   crosshairScale?: number;
+  // "valorant" crosshair: the player's own, from a profile code or from the game's settings file
+  valorant?: ValCrosshair;
 }
 
 export const PRESETS: Record<string, Omit<Appearance, "preset"> & { label: string; hint: string }> = {
@@ -197,6 +200,11 @@ export function drawTarget(
 }
 
 export function drawCrosshair(ctx: CanvasRenderingContext2D, a: Appearance, cx: number, cy: number, dpr: number, flash: boolean) {
+  if (a.crosshair === "valorant" && a.valorant) {
+    // the game's pixels: device pixels, the crosshairScale on top (1 = as in Valorant)
+    drawValCrosshair(ctx, a.valorant, cx, cy, a.crosshairScale ?? 1);
+    return;
+  }
   if (a.crosshair === "imagem" && a.crosshairImage) {
     // as in KovaaK's: the PNG in screen pixels, centered, without smoothing small crosshairs
     const img = crosshairImage(a.crosshairImage);

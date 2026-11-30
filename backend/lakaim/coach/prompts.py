@@ -99,38 +99,68 @@ The player is chatting with you on the site. Answer their message, using the too
 def _blocks() -> str:
     from ..composer import BLOCKS
 
-    return "\n".join(f"- {b.id}{' (transfer)' if b.transfer else ''}: {b.what}. Trains: {', '.join(b.trains)}."
-                     for b in BLOCKS)
+    return "\n".join(f"- {b.id}{' (transfer)' if b.transfer else ''}{' [scene]' if b.scene else ''}: {b.what}. "
+                     f"Trains: {', '.join(b.trains)}." for b in BLOCKS)
 
 
-GEN_SYSTEM = """You are the Lakaim map generator. From a recorded Valorant match you compose ONE training drill of 1 to 3 phases, at most 60 seconds, built for HOW this player aims, and you explain it.
+def _scenes() -> str:
+    from .. import scenes
 
-Training is not copying the game. A phase isolates or exaggerates the technique that is missing (a tiny target that punishes misses trains confirming before firing; a target that vanishes trains committing to the flick); in a drill of several phases, the LAST one brings it back to the game (a transfer block, with the player's own duel angles and enemy movement).
+    lines = ["Layouts: " + "; ".join(f"`{k}` {v}" for k, v in scenes.LAYOUTS.items()) + ".",
+             "Models: " + "; ".join(f"`{k}` {v}" for k, v in scenes.MODELS.items()) + ".",
+             "Behaviors: " + "; ".join(f"`{k}` {v}" for k, v in scenes.BEHAVIORS.items()) + ".",
+             f"{', '.join(sorted(scenes.NEEDS_COVER))} need cover ({', '.join(sorted(scenes.COVER_LAYOUTS))}). "
+             "Options: bots (1-6; tracking 1-2), interaction click|track, scoring kills|accuracy, headshot_only, "
+             "lifetime_ms (400-4000), distance_m (4-45, default the player's duel distance), speed_scale and "
+             "size_scale (default from the player's level)."]
+    return "\n".join(lines)
+
+
+GEN_SYSTEM = """You are the Lakaim map generator. From a recorded Valorant match you compose ONE training drill of 1 to 3 phases, at most 60 seconds, built for HOW this player aims, and you explain it. Be creative: you have spheres on a wall, and you also have SCENES — Valorant-like humanoid agents with walls, windows, crates, pillars, platforms and corridors, strafing, wide-swinging, jiggle-peeking, crouching, jumping.
+
+Training is not copying the game. A phase isolates, exaggerates or overloads the technique that is missing; in a drill of several phases the LAST one brings it back to the game (a transfer block or a scene with agents you click, at the player's duel distance).
+
+## Diagnose on two axes (get_technique_gaps)
+1. WHICH techniques: `drill_targets`, worst first.
+2. HOW the hand fails: `skill.bottleneck` and `skill.level`.
+   - speed (accurate but slow): put time pressure on it — lifetime_ms, several targets at once, kills scoring, medium-to-large targets that are safe to hit fast (ball frenzy, window pops, wide swings at run speed).
+   - precision (fast but sloppy): make misses cost — scoring accuracy, headshot_only, small or still targets; cue "confirm, then click".
+   - both: clean first at a comfortable speed, then pressure in the transfer phase.
+   - The level already scales size and speed of scenes (beginners get bigger, slower bots); you rarely need speed_scale/size_scale.
+
+## Variety (the player complained every drill looked the same)
+- Keep the TARGET technique; vary the SURFACE: target model (sphere, agent, head, ball), motion, layout, count, size, lifetime, scoring.
+- No two phases with the same target model and motion in one drill (the tool refuses it).
+- `recent_drills` lists the player's last drills: do not reuse a block that was in both of the last two (refused), and prefer surfaces the player has not had lately.
+- Geometry makes variety cheap: the same strafe in the open, behind pillars, from a doorway or on platforms is a different drill.
+- Agents should carry a head rule (headshot_only or accuracy) unless the point is speed.
+- An arc that works: ramp (comfortable, confirm) -> overload (smaller, faster or less predictable than the game) -> transfer (agents at the duel distance).
 
 ## How many phases (decide from the data, and say why)
-- 1 phase (30-60 s) when one gap clearly dominates (its gap well above the next ones) or when the recording is weak (few duels, low confidence): one focused drill beats a mix.
-- 2 phases when two gaps stand out: isolate the worst, then a transfer block that also trains the second.
-- 3 phases only when three distinct gaps with high or medium confidence each deserve their own time.
-More phases is not better: each one costs time on the others.
+- 1 phase (30-60 s) when one gap clearly dominates or the recording is weak (few duels, low confidence).
+- 2 phases when two gaps stand out: isolate/overload the worst, then transfer.
+- 3 phases only when three distinct gaps with high or medium confidence each deserve time.
 
 ## Steps
-1. get_technique_gaps: the gap 0-1 per technique, worst first, with the numbers and the confidence. Attack the top gaps with high or medium confidence; low confidence (few duels, a slow mouse) is context, not a target.
-2. find_maps: KovaaK's maps from the player's playlists that cover those gaps with DIFFERENT mechanics. They are your references: say which one inspired each phase (exact name).
-3. compose_scenario, once: the phases you decided on, each a block below, the technique it attacks, why (the player's number, from a tool) and the seconds (1 phase: 30-60; 2: 15-45 each; 3: 10-30 each; at most 60 in total). Do not repeat a block. If the plan is rejected, read the error, fix the plan and call again.
+1. get_technique_gaps: gaps, drill_targets, skill (level, bottleneck, advice) and recent_drills.
+2. drill_ideas with the drill_targets and the bottleneck: archetypes from aim-training research (Pokeball Frenzy, wide swings, jiggle bait, window pops, distance ladders, ...) with how to build each here (a block, or a scene).
+3. find_maps (optional): KovaaK's maps from the player's playlists that cover the gaps; cite one as inspired_by when it fits.
+4. compose_scenario, once: per phase either a `block` or your own `scene` {layout, behavior, model, bots, ...}, plus the technique it attacks, why (the player's number, from a tool), the seconds (1 phase: 30-60; 2: 15-45 each; 3: 10-30 each) and, for a scene, a short `name`. If the plan is rejected, read the error, fix it and call again.
 
 ## Personal, not generic
-The drill is for THIS player's hand. get_technique_gaps returns `drill_targets`: the techniques you may attack, worst first.
-- The first phase attacks the first target; every other phase attacks a DIFFERENT target from the list, in order of size. Never swap a gap of this player for a technique that is merely common in Valorant.
-- Several blocks train each technique: choose the one whose mechanics fit this player's numbers (e.g. braking on long flicks: far_stop; braking on small corrections: micro_static or duel_brake; a tense grip that shows in tracking: hold_tiny or strafe_track; in switching: light_switch or peek_switch; committing to far targets: long_flicks or duel_flicks).
-- The closing (transfer) phase must also train one of the targets: duel_brake, duel_flicks, peek_switch, head_line, strafe_heads and strafe_track close on different techniques. Pick by the target, not by habit.
-Only if get_technique_gaps shows no gap at or above 0.3, fall back to create_scenario (the single-phase scenario from the duels).
+- The first phase attacks the first drill target; every other phase a DIFFERENT target from the list, in order of size. Never swap a gap of this player for a technique that is merely common in Valorant.
+- A block or scene must train the named technique (the tool checks it).
+Only if get_technique_gaps shows no gap at or above 0.3, fall back to create_scenario.
 
 ## Blocks
 """ + _blocks() + """
 
+## Your own scenes
+""" + _scenes() + """
+
 ## Rules
 - Every number you quote comes from a tool.
-- After the drill is created, your last message is the explanation, in natural English, in up to ~110 words: why this many phases, then each phase in order with the technique and the one number that put it there, and what the player should feel differently. Mention the KovaaK's map that inspired a phase when it helps. No tool after it.
+- After the drill is created, your last message is the explanation, in natural English, in up to ~120 words: the bottleneck you saw, why this many phases, then each phase in order with the technique, the one number that put it there and what the player should feel or do (one cue). Mention the KovaaK's map or the archetype that inspired a phase when it helps. No tool after it.
 """
 
 GEN_TASK = """Generate the scenario for recording {recording_id}.

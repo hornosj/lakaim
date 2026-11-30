@@ -543,9 +543,12 @@ export function specScenario(spec: ScenarioSpec, idBase = 0): Scenario {
 // whole spec, so the analysis splits the session by the phase durations.
 export function phasedScenario(spec: ScenarioSpec): Scenario {
   const phases = spec.phases ?? [];
-  const children = phases.map((p, k) =>
-    specScenario({ ...spec, ...p, phases: undefined, adaptive: p.adaptive ?? null, id: `${spec.id}#${k + 1}` }, k * 100000),
-  );
+  const children = phases.map((p, k) => {
+    const sub = { ...spec, ...p, phases: undefined, adaptive: p.adaptive ?? null, id: `${spec.id}#${k + 1}` };
+    // a scene phase runs on the 3D engine of the .sce maps (humanoids, walls); target ids
+    // are renumbered into this phase's range below, like the other phases'
+    return p.scene ? offsetIds(sceScenario({ ...sub, origin: undefined }, p.scene), k * 100000) : specScenario(sub, k * 100000);
+  });
   const ends: number[] = [];
   phases.reduce((acc, p) => (ends.push(acc + p.durationMs), acc + p.durationMs), 0);
   let k = 0;
@@ -582,6 +585,44 @@ export function phasedScenario(spec: ScenarioSpec): Scenario {
     records: () => children.flatMap((c) => c.records()),
     path: () => children.flatMap((c) => c.path()),
     trace: () => children.flatMap((c) => c.trace()),
+    // a scene phase draws its own world; the others leave the room to the engine
+    get draw() {
+      return children[k].draw;
+    },
+  };
+}
+
+/** A scene's target ids moved into its phase's range (phase k numbers from k × 100000). */
+function offsetIds(sc: Scenario, base: number): Scenario {
+  if (!base) return sc;
+  const seen = new WeakSet<object>();
+  const shift = () => {
+    for (const r of sc.records()) {
+      if (seen.has(r)) continue;
+      seen.add(r);
+      r.id += base;
+    }
+  };
+  return {
+    ...sc,
+    get interaction() {
+      return sc.interaction;
+    },
+    start(t, cam) {
+      sc.start(t, cam);
+      shift();
+    },
+    update(t, cam, holding) {
+      const ev = sc.update(t, cam, holding);
+      shift();
+      return { ...ev, kills: ev.kills.map((id) => (id < base ? id + base : id)) };
+    },
+    fire(t, cam) {
+      const id = sc.fire(t, cam);
+      shift();
+      return id >= 0 && id < base ? id + base : id;
+    },
+    path: () => sc.path().map(([t, id, x, y]) => [t, id < base ? id + base : id, x, y] as [number, number, number, number]),
   };
 }
 

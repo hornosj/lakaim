@@ -25,5 +25,6 @@ which Lakaim evolved from.
 | [0015](0015-kovaaks-maps-from-their-sce.md) | KovaaK's maps run from their own file (.sce, Steam Workshop), not from a classification | accepted; not published |
 | [0016](0016-train-the-missing-technique-not-the-game.md) | Train the missing technique, not a copy of the game: technique measures per duel, gaps and (planned) a composer | accepted; steps 1–5 in the code |
 | [0017](0017-an-account-per-browser-for-visitors.md) | An account of its own per browser for visitors without a code (the demo account becomes the fallback) | accepted; not published |
+| [0018](0018-scenes-with-humanoid-agents-and-research-backed-variety.md) | Scenes with humanoid agents (walls, windows, crates, wide swings, jiggles), the player's level and bottleneck, variety enforced in code and research as knowledge; the player's own Valorant crosshair | accepted; not published |
 
 The project's current state and timeline are in [../current-state.md](../current-state.md).

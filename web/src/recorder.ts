@@ -202,3 +202,12 @@ export async function generatedScenarios(): Promise<ScenarioSpec[]> {
   const r = await apiFetch("/api/scenarios/generated");
   return r.ok ? r.json() : [];
 }
+
+/** recorder 0.3.5+: the player's active Valorant crosshair profile, read from the game's settings file
+ * (RiotUserSettings.ini → SavedCrosshairProfileData; a file read only). null if not found. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function valorantCrosshairProfile(): Promise<any | null> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const r = await local<{ profile: any | null }>("/crosshair");
+  return r.profile ?? null;
+}

@@ -290,3 +290,51 @@ def search(query: str = "", kind: str | None = None, family: str | None = None,
         if hits
         else "No card matched. Try other words (the measure name, the community term) or fewer filters.",
     }
+
+
+# ------------------------------------------------------------ drill ideas (the generator's research)
+
+IDEAS_PATH = Path(__file__).with_name("drill_ideas.json")
+
+
+@lru_cache(maxsize=1)
+def _ideas() -> dict:
+    return json.loads(IDEAS_PATH.read_text(encoding="utf-8"))
+
+
+DRILL_PRINCIPLES: list[str] = _ideas()["principles"]
+
+
+def drill_ideas(techniques: list[str], bottleneck: str | None = None, k: int = 6) -> list[dict]:
+    """Archetypes that train the player's drill targets (worst first counts more) and fit
+    the bottleneck, picked so their surfaces differ (target model, layout, motion)."""
+    weights = {t: 1.0 / (i + 1) for i, t in enumerate(techniques)}
+    pool = []
+    for idea in _ideas()["ideas"]:
+        cov = sum(weights.get(t, 0.0) for t in idea["trains"])
+        if techniques and cov == 0:
+            continue
+        fit = 0.6 if bottleneck and bottleneck in idea.get("bottleneck", []) else 0.0
+        pool.append((cov + fit, idea))
+    pool.sort(key=lambda x: -x[0])
+
+    def surface(idea: dict) -> set:
+        b = idea["build"]
+        sc = b.get("scene")
+        if sc:
+            return {f"model:{sc.get('model', 'agent')}", f"layout:{sc['layout']}", f"behavior:{sc['behavior']}"}
+        return {f"block:{b['block']}", "model:sphere" if not b["block"] in _scene_block_ids() else "model:agent"}
+
+    picked: list[tuple[float, dict]] = []
+    while pool and len(picked) < k:
+        best = max(pool, key=lambda it: it[0] - 0.5 * max(
+            (len(surface(it[1]) & surface(p)) / 3 for _, p in picked), default=0.0))
+        pool.remove(best)
+        picked.append(best)
+    return [{key: v for key, v in idea.items() if key != "id"} | {"id": idea["id"]} for _, idea in picked]
+
+
+def _scene_block_ids() -> set:
+    from ..composer import SCENE_BLOCKS
+
+    return {b.id for b in SCENE_BLOCKS}

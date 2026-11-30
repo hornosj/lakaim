@@ -7,6 +7,7 @@ import ControlsPanel from "./ControlsPanel";
 import type { Controls } from "../trainer/keys";
 import Preview from "./Preview";
 import KvkPanel from "./KvkPanel";
+import ValCrosshairPanel from "./ValCrosshairPanel";
 import MapsPanel from "./MapsPanel";
 import PlayersPanel from "./PlayersPanel";
 import type { SessionKind } from "../api";
@@ -378,6 +379,7 @@ function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a
             {a.crosshairImage && <option value="imagem">
                 {t("From the pack:", "Do pacote:")} {a.crosshairImage.replace(/\.png$/i, "")}
               </option>}
+            {a.valorant && <option value="valorant">{t("My Valorant crosshair", "Minha mira do Valorant")}</option>}
           </select>
         </label>
         <label>
@@ -397,6 +399,7 @@ function AppearancePanel({ value: a, onChange }: { value: Appearance; onChange(a
           {t("Room walls (floor, ceiling and sides)", "Paredes da sala (chão, teto e laterais)")}
         </label>
       </div>
+      <ValCrosshairPanel appearance={a} onAppearance={(x) => onChange({ ...x, preset: "custom" })} />
     </section>
   );
 }

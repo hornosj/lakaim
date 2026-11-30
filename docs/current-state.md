@@ -49,6 +49,16 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
 | Languages | the whole interface and the coach in English or Brazilian Portuguese (`x-lakaim-lang`) | checked on the site |
 | Playable maps | Maps tab with the 749 maps (search and filters), each playable on the engine by approximation, with the rules in view and the link to open it in KovaaK's; Play button on maps the coach mentions; coach variations (`create_map_variant`) ([ADR 0011](adr/0011-kovaaks-maps-playable-by-approximation.md)) | bot: 749 converted with no out-of-range value, 33 played and analyzed; 154 tests; tab checked in the browser (desktop and phone). Not published yet |
 
+## In progress: scenes and variety (branch `variety`, 2026-11-30, not published)
+
+[ADR 0018](adr/0018-scenes-with-humanoid-agents-and-research-backed-variety.md) and
+[design-scenes](design-scenes.md): humanoid agents with walls, windows, crates,
+pillars, platforms and corridors (wide swings, jiggles, ADAD, crouch spam, jumps,
+ball frenzy) compiled to the .sce engine; the player's level and speed/precision
+bottleneck; variety rules in the composer; research docs distilled into a
+`drill_ideas` tool; the player's Valorant crosshair (profile code, or recorder
+0.3.5 `GET /crosshair`). 245 tests; the bot plays every scene.
+
 ## What's missing (by priority)
 
 0. **Composer follow-ups** (ADR 0016): an eval of diversity across players with

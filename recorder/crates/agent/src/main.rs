@@ -231,6 +231,8 @@ fn main() -> Result<()> {
                 };
                 json_resp(200, &v, &origin)
             }
+            // 0.3.5: the player's Valorant crosshair, so the trainer draws the same one
+            (Method::Get, "/crosshair") => json_resp(200, &json!({"profile": session::valorant_crosshair_profile()}), &origin),
             (Method::Post, "/record/start") => {
                 if live.is_some() {
                     json_resp(409, &json!({"error": "already recording"}), &origin)

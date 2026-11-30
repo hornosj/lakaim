@@ -275,12 +275,18 @@ def get_technique_gaps(store: Store, recording_id: str) -> dict:
                      "evidence": [f"{e['label']}: {e['value']}{e['unit']} (good {e['good']}, poor {e['poor']}, n={e['n']})"
                                   for e in r["evidence"]],
                      "cue": card["cue"], "mistake": card["mistake"]})
-    from .. import composer
+    from .. import composer, skill
 
+    duels = store.duels(recording_id) or {}
+    recent = [x for x in store.generated() if x.get("phases")]
     return _round({"recording_id": recording_id, "gaps": rows, "notes": diag.get("notes", []),
                    "drill_targets": composer.targets(diag["techniques"]),
+                   "skill": skill.profile(duels.get("duels") or [], diag["techniques"]),
+                   "recent_drills": composer.recent_blocks(recent),
                    "bounds": diag.get("bounds"),
-                   "note": "gap 0 = fine, 1 = the weakest; attack the top gaps with high or medium confidence"}, 2)
+                   "note": "gap 0 = fine, 1 = the weakest; attack the top gaps with high or medium confidence. "
+                           "skill = the level and the bottleneck (speed vs precision) that set the drill's style; "
+                           "recent_drills = the blocks of the player's last drills (newest first): vary away from them"}, 2)
 
 
 def find_maps(store: Store, recording_id: str, k: int = 8) -> dict:
@@ -327,24 +333,43 @@ def compose_scenario(store: Store, recording_id: str, phases: list, name: str = 
     recent = [s for s in reversed(store.generated()) if s.get("phases")]
     phases = [dict(ph, inspired_by=_map_name(ph.get("inspired_by"))) for ph in phases]
     try:
+        from .. import skill
+
         diag = _technique(store, recording_id) or {}
+        level = skill.profile(duels["duels"], diag.get("techniques"))["level"]
         spec = composer.compose(duels["duels"], {"name": name, "blurb": blurb, "phases": phases}, recent=recent,
-                                recording_ids=[recording_id], gaps=diag.get("techniques"))
+                                recording_ids=[recording_id], gaps=diag.get("techniques"), level=level)
     except composer.PlanError as e:
         return {"error": f"plan rejected: {e}"}
     problems = composer.validate(spec)
     if problems:
         return {"error": "the scenario failed validation: " + "; ".join(problems)}
+    # the agents wear the enemy highlight the player plays with in Valorant
+    outline = {"red": "#ff3b3b", "yellow": "#f2e94e", "purple": "#b44dff"}.get(
+        str((duels.get("quality") or {}).get("enemy_color") or "red").lower(), "#ff3b3b")
+    for ph in spec["phases"]:
+        if ph.get("scene"):
+            ph["scene"]["outline"] = outline
     store.save_generated(spec)
     return _round({
         "created": {"id": spec["id"], "name": spec["name"], "focus": spec["source"]["focus"]},
         "scenario_id": spec["id"],
         "phases": [{"name": p["name"], "block": p["block"], "technique": p["technique"], "seconds": p["durationMs"] // 1000,
                     "radius_deg": p["radiusDeg"], "motion": p["motion"]["kind"],
+                    **({"bots": p["targets"], "scene": True} if p.get("scene") else {}),
                     **({"lifetime_ms": p["lifetimeMs"]} if p.get("lifetimeMs") else {})} for p in spec["phases"]],
         "rules": spec["source"]["rules"],
         "note": "the scenario already shows up for the player under Scenarios -> Made for you",
     })
+
+
+def drill_ideas(store: Store, techniques: list | None = None, bottleneck: str | None = None, k: int = 6) -> dict:
+    """The GENERATOR AGENT's tool: drill archetypes from the research (docs/research/), each
+    with what it trains and HOW to build it here (a block id or a scene description)."""
+    from . import knowledge
+
+    return {"ideas": knowledge.drill_ideas(techniques or [], bottleneck, k=max(2, min(int(k), 10))),
+            "principles": knowledge.DRILL_PRINCIPLES}
 
 
 def create_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:
@@ -668,6 +693,35 @@ FIND_MAPS_SCHEMA: dict = {
                              "k": {"type": "integer", "description": "how many (3-12, default 8)"}}, ["recording_id"]),
 }
 
+SCENE_PROPS: dict = {
+    "layout": {"type": "string", "enum": ["open", "doorway", "cover_edge", "windows", "boxes", "pillars", "heights",
+                                          "arena", "corridor"]},
+    "model": {"type": "string", "enum": ["agent", "head", "ball"], "description": "default agent (a Valorant-like humanoid)"},
+    "behavior": {"type": "string", "enum": ["still", "adad", "wide_swing", "run_through", "jiggle", "crouch_spam",
+                                            "strafe_jump", "bounce", "approach"]},
+    "bots": {"type": "integer", "description": "at once, 1-6 (tracking: 1-2)"},
+    "interaction": {"type": "string", "enum": ["click", "track"]},
+    "scoring": {"type": "string", "enum": ["kills", "accuracy"]},
+    "headshot_only": {"type": "boolean"},
+    "lifetime_ms": {"type": "integer", "description": "400-4000: each bot vanishes (time pressure)"},
+    "distance_m": {"type": "number", "description": "4-45; omit to use the player's duel distance"},
+    "speed_scale": {"type": "number", "description": "0.5-1.5; omit to use the player's level"},
+    "size_scale": {"type": "number", "description": "0.6-2.5; omit to use the player's level"},
+}
+
+DRILL_IDEAS_SCHEMA: dict = {
+    "name": "drill_ideas",
+    "description": "Drill archetypes distilled from aim-training research and real scenarios (Pokeball Frenzy, wide "
+    "swings, jiggle peeks, window pops, distance ladders, ...): what each trains, for which bottleneck, and how to build "
+    "it here (a block, or a scene description for compose_scenario). Call it before composing to pick a varied surface "
+    "for the player's gaps.",
+    "input_schema": _schema({
+        "techniques": {"type": "array", "items": {"type": "string"}, "description": "the drill targets, worst first"},
+        "bottleneck": {"type": "string", "enum": ["speed", "precision", "both", "balanced"]},
+        "k": {"type": "integer", "description": "how many (2-10, default 6)"},
+    }, []),
+}
+
 COMPOSE_SCHEMA: dict = {
     "name": "compose_scenario",
     "description": "Builds and publishes a drill of 1 to 3 phases (at most 60 s) for the player's technique gaps. You "
@@ -686,13 +740,16 @@ COMPOSE_SCHEMA: dict = {
                 "maxItems": 3,
                 "items": _schema(
                     {
-                        "block": {"type": "string"},
+                        "block": {"type": "string", "description": "a block id; omit it when you describe a scene"},
+                        "scene": _schema(SCENE_PROPS, ["layout", "behavior"]) | {
+                            "description": "instead of a block: your own scene (humanoid agents, walls, scenery)"},
+                        "name": {"type": "string", "description": "a short name for a scene phase (optional)"},
                         "technique": {"type": "string"},
                         "why": {"type": "string", "description": "the player's number that led to this phase, one sentence"},
                         "inspired_by": {"type": "string", "description": "exact name of the KovaaK's map from find_maps (optional)"},
                         "seconds": {"type": "integer", "description": "1 phase: 30-60; 2 phases: 15-45 each; 3 phases: 10-30 each; at most 60 in total"},
                     },
-                    ["block", "technique", "why", "seconds"],
+                    ["technique", "why", "seconds"],
                 ),
             },
         },
@@ -702,7 +759,7 @@ COMPOSE_SCHEMA: dict = {
 
 # the map generator agent: reads matches and creates the scenario (composed, or the single-phase one)
 GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps")] + [
-    FIND_MAPS_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
+    FIND_MAPS_SCHEMA, DRILL_IDEAS_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
 
 HANDLERS: dict[str, Callable[..., dict]] = {
     "list_sessions": list_sessions,
@@ -716,6 +773,7 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "get_technique_gaps": get_technique_gaps,
     "find_maps": find_maps,
     "compose_scenario": compose_scenario,
+    "drill_ideas": drill_ideas,
     "get_progress": get_progress,
     "search_knowledge": search_knowledge,
     "create_map_variant": create_map_variant,

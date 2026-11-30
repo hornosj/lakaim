@@ -26,7 +26,7 @@ from typing import Callable
 
 import numpy as np
 
-from . import techniques
+from . import scenes, techniques
 from .i18n import t
 
 # The texts the player reads, in Portuguese (the phase is saved in the language of the
@@ -83,9 +83,15 @@ class Ctx:
     reaction_ms: float
     flick_deg: float  # median distance from the crosshair to the head at the appearance
     offsets: list  # duel angles relative to the crosshair, mirrored: [[yaw, pitch], ...]
+    level: float = 0.5  # lakaim.skill: 0 = beginner, 1 = elite (scales the scenes)
+
+    def scene_ctx(self) -> scenes.SceneCtx:
+        return scenes.SceneCtx(head_r=self.head_r, strafe_speed=self.strafe_speed, switch_ms=self.switch_ms,
+                               reaction_ms=self.reaction_ms, flick_deg=self.flick_deg, offsets=self.offsets,
+                               level=self.level)
 
 
-def context(duels: list[dict]) -> Ctx:
+def context(duels: list[dict], level: float = 0.5) -> Ctx:
     ds = [d for d in duels if d.get("flick_deg") is not None]
     med = lambda k, default: float(np.median([d[k] for d in ds if d.get(k) is not None])) if any(d.get(k) is not None for d in ds) else default  # noqa: E731
     seg = [d["duration_ms"] / (d["enemy_reversals"] + 0.5) for d in ds if d.get("enemy_reversals")]
@@ -102,6 +108,7 @@ def context(duels: list[dict]) -> Ctx:
         reaction_ms=float(np.clip(np.median(rts) if rts else 250.0, 150.0, 450.0)),
         flick_deg=float(np.clip(med("flick_deg", 5.0), 1.5, 25.0)),
         offsets=offsets,
+        level=float(np.clip(level, 0.0, 1.0)),
     )
 
 
@@ -126,6 +133,7 @@ class Block:
     mechanics: tuple[str, ...]  # in the kvk_maps MECHANICS vocabulary
     transfer: bool  # Valorant-like: may close the drill
     build: Callable[[Ctx], dict]
+    scene: dict | None = None  # a scene block: the recipe it compiles (scenes.py)
 
 
 BLOCKS: tuple[Block, ...] = (
@@ -207,11 +215,88 @@ BLOCKS: tuple[Block, ...] = (
                            hp_ms=150, sep=4.0,
                            spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5})),
 )
+
+
+def scene_phase(c: Ctx, scene: dict, name: str) -> dict:
+    """A phase built from a scene (humanoids, walls): the compiled map and what the analysis reads."""
+    built = scenes.compile_scene(scene, c.scene_ctx())
+    return {"name": t(name, NAME_PT.get(name, name)), **built.meta, "scene": built.sce, "rule": built.rules}
+
+
+def _scene_block(id: str, name: str, what: str, scene: dict) -> Block:
+    return Block(id, what, scenes.trains(scene), (f"layout:{scene['layout']}", f"behavior:{scene['behavior']}",
+                                                  f"model:{scene.get('model', 'agent')}"),
+                 scenes.is_transfer(scene), lambda c, sc=scene, n=name: scene_phase(c, sc, n), scene)
+
+
+# Scene recipes from docs/research/scenario-archetypes.md (F, G): Valorant-like agents in a layout.
+# The agent can also describe its own scene (`scene` in a phase) from the same vocabulary.
+SCENE_BLOCKS: tuple[Block, ...] = (
+    _scene_block("wide_swings", "Wide swings", "2-3 agents wide-swing across an opening between two walls at your duel "
+                 "distance: they run out, stop, go back", {"layout": "doorway", "behavior": "wide_swing", "bots": 2}),
+    _scene_block("wall_jiggle", "Jiggle at the edge", "one agent jiggle-peeks from a wall edge: short fast peeks; "
+                 "only shoot when the head is out", {"layout": "cover_edge", "behavior": "jiggle", "bots": 1}),
+    _scene_block("adad_duel", "ADAD duel", "one agent strafing A-D-A-D in the open at your enemies' speed; only "
+                 "headshots count", {"layout": "open", "behavior": "adad", "bots": 1, "headshot_only": True}),
+    _scene_block("crouch_duel", "Crouch spam", "agents strafe behind chest-high crates and crouch at random: the head "
+                 "drops", {"layout": "boxes", "behavior": "crouch_spam", "bots": 2}),
+    _scene_block("window_pop", "Window pops", "heads pop up in windows at different heights for a moment",
+                 {"layout": "windows", "behavior": "still", "bots": 1, "lifetime_ms": 900}),
+    _scene_block("stair_heights", "Stairs", "agents standing on platforms from the floor to 4.5 m: flick to the "
+                 "right height", {"layout": "heights", "behavior": "still", "bots": 2}),
+    _scene_block("pokeball_frenzy", "Ball frenzy", "four big bouncing balls all over a wide yard: one click each, "
+                 "as fast as you can (speed)", {"layout": "arena", "model": "ball", "behavior": "bounce", "bots": 4}),
+    _scene_block("pillar_runner", "Behind the pillars", "hold the fire on an agent running behind a row of pillars: "
+                 "pick it up again in every gap", {"layout": "pillars", "behavior": "run_through", "bots": 1,
+                                                    "interaction": "track"}),
+    _scene_block("dm_crowd", "Mini deathmatch", "three agents strafing over a yard with crates, near and far: pick, "
+                 "kill, next", {"layout": "arena", "behavior": "adad", "bots": 3}),
+    _scene_block("distance_ladder", "Distance ladder", "still heads down a hallway from near to far; misses cut the "
+                 "score", {"layout": "corridor", "behavior": "still", "bots": 2, "headshot_only": True,
+                           "scoring": "accuracy"}),
+)
+NAME_PT.update({"Wide swings": "Wide swings", "Jiggle at the edge": "Jiggle na quina", "ADAD duel": "Duelo ADAD",
+                "Crouch spam": "Agacha-agacha", "Window pops": "Janelas", "Stairs": "Escadaria",
+                "Ball frenzy": "Frenesi de bolas", "Behind the pillars": "Atrás das pilastras",
+                "Mini deathmatch": "Mini deathmatch", "Distance ladder": "Escada de distância",
+                "Your scene": "Sua cena"})
+WHAT_PT.update({
+    "wide_swings": "2–3 agentes fazem wide swing por uma abertura entre duas paredes na distância dos seus duelos: saem correndo, param e voltam",
+    "wall_jiggle": "um agente faz jiggle peek na quina de uma parede: atire só quando a cabeça estiver para fora",
+    "adad_duel": "um agente em ADAD a céu aberto na velocidade dos seus inimigos; só headshot conta",
+    "crouch_duel": "agentes fazem strafe atrás de caixas na altura do peito e agacham ao acaso: a cabeça cai",
+    "window_pop": "cabeças aparecem por um instante em janelas de alturas diferentes",
+    "stair_heights": "agentes em plataformas do chão até 4,5 m: o flick tem que chegar na altura certa",
+    "pokeball_frenzy": "quatro bolas grandes quicando por um pátio largo: um clique cada, o mais rápido possível (velocidade)",
+    "pillar_runner": "segure o tiro num agente correndo atrás de pilastras: pegue-o de novo em cada vão",
+    "dm_crowd": "três agentes em strafe num pátio com caixas, perto e longe: escolha, mate, próximo",
+    "distance_ladder": "cabeças paradas num corredor, de perto a longe; errar reduz os pontos",
+})
+BLOCKS = BLOCKS + SCENE_BLOCKS
 BY_ID = {b.id: b for b in BLOCKS}
+ROTATE_AFTER = 2  # a block in each of the player's last 2 composed drills must rest
+
+
+def _shape(ph: dict) -> tuple:
+    """The (target model, motion, interaction) of a built phase: no two alike in one drill."""
+    sc = ph.get("scene")
+    model = "sphere"
+    if sc:
+        prof = next(iter(sc["profiles"].values()))["char"]
+        model = {"Humanoid": "agent", "Spheroid": "ball"}.get(prof["shape"], "head")
+    n = ph.get("targets", 1)
+    count = "one" if n <= 1 else "few" if n <= 3 else "many"
+    size = "small" if ph.get("radiusDeg", 1) < 0.6 else "big"
+    return (model, ph["motion"]["kind"], ph["interaction"], count, size, bool(ph.get("lifetimeMs")))
 
 
 def signature(spec: dict) -> tuple:
     return tuple(p.get("block") for p in spec.get("phases") or [])
+
+
+def recent_blocks(recent: list[dict] | None) -> list[list[str]]:
+    """The blocks of the player's last composed drills, newest first (what the agent should rotate away from)."""
+    return [list(signature(s)) for s in reversed((recent or [])[-NOVELTY_WINDOW:])]
 
 
 class PlanError(ValueError):
@@ -229,7 +314,7 @@ def targets(gaps: list[dict] | None) -> list[str]:
 
 
 def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
-            recording_ids: list[str] | None = None, gaps: list[dict] | None = None) -> dict:
+            recording_ids: list[str] | None = None, gaps: list[dict] | None = None, level: float = 0.5) -> dict:
     """Builds the composed ScenarioSpec from the agent's plan, or raises PlanError
     explaining what to change. plan = {name, blurb, phases: [{block, technique, why,
     inspired_by, seconds}]}. `gaps` (techniques.diagnose rows): the plan must follow
@@ -250,8 +335,15 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
             problems.append(f"only {len(allowed)} gap(s) deserve a phase ({allowed}): use at most {len(allowed)} phase(s)")
     if not (1 <= len(phases) <= MAX_PHASES):
         problems.append(f"the drill has 1 to {MAX_PHASES} phases (got {len(phases)})")
+    for p in phases:
+        if p.get("scene") is not None:
+            sc = p["scene"] if isinstance(p["scene"], dict) else {}
+            bad = scenes.check(sc)
+            if bad:
+                problems.append(f"scene: {'; '.join(bad)}")
+            p["block"] = scenes.signature(sc)
     ids = [p.get("block") for p in phases]
-    unknown = [b for b in ids if b not in BY_ID]
+    unknown = [b for b in ids if b not in BY_ID and not str(b).startswith("scene:")]
     if unknown:
         problems.append(f"unknown blocks: {unknown} (use {', '.join(BY_ID)})")
     if len(set(ids)) != len(ids):
@@ -262,10 +354,22 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
         problems.append(f"with {len(phases)} phase(s) each lasts {lo}–{hi} s (got {secs})")
     if sum(secs) > MAX_TOTAL_S:
         problems.append(f"the drill lasts at most {MAX_TOTAL_S} s (got {sum(secs)})")
-    if len(phases) > 1 and ids[-1] in BY_ID and not BY_ID[ids[-1]].transfer:
+    last = phases[-1] if phases else {}
+    if isinstance(last.get("scene"), dict):
+        last_transfer = scenes.is_transfer(last["scene"])
+    else:
+        last_transfer = bool(phases) and ids[-1] in BY_ID and BY_ID[ids[-1]].transfer
+    if len(phases) > 1 and not last_transfer:
         transfer = [b.id for b in BLOCKS if b.transfer]
-        problems.append(f"the last phase brings it back to the game: use a transfer block ({', '.join(transfer)})")
+        problems.append("the last phase brings it back to the game: use a transfer block "
+                        f"({', '.join(transfer)}) or a scene with agents that you click")
     for p in phases:
+        if isinstance(p.get("scene"), dict):
+            tr = scenes.trains(p["scene"])
+            if p.get("technique") not in tr:
+                problems.append(f"this scene does not train {p.get('technique')!r} (it trains {', '.join(tr)}): "
+                                "change its layout, behavior or options")
+            continue
         b = BY_ID.get(p.get("block"))
         if b and p.get("technique") not in b.trains:
             problems.append(f"{b.id} does not train {p.get('technique')!r} (it trains {', '.join(b.trains)})")
@@ -275,22 +379,46 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
         recent_sigs = [signature(s) for s in (recent or [])[-NOVELTY_WINDOW:]]
         if tuple(ids) in recent_sigs:
             problems.append("the player already has this exact drill: change at least one block")
+        last_ones = [set(sig) for sig in recent_sigs[-ROTATE_AFTER:]]
+        if len(last_ones) == ROTATE_AFTER:
+            tired = [b for b in ids if all(b in s for s in last_ones)]
+            if tired:
+                problems.append(f"{tired} were in each of the player's last {ROTATE_AFTER} drills: rotate to another "
+                                "block or a scene that trains the same technique (vary the surface, keep the target)")
     if problems:
         raise PlanError("; ".join(problems))
     ds = [d for d in duels if d.get("flick_deg") is not None]
     if len(ds) < 4:
         raise PlanError(f"too few duels ({len(ds)}); record a longer match")
 
-    ctx = context(ds)
+    ctx = context(ds, level)
     built, rules = [], []
     for p, s in zip(phases, secs):
-        b = BY_ID[p["block"]]
-        ph = b.build(ctx)
-        ph.update(durationMs=s * 1000, technique=p["technique"], why=p["why"].strip()[:200], block=b.id,
+        if isinstance(p.get("scene"), dict):
+            try:
+                ph = scene_phase(ctx, p["scene"], (p.get("name") or "").strip()[:40] or "Your scene")
+            except scenes.SceneError as e:
+                raise PlanError(f"scene: {e}") from e
+            what = ph.pop("rule")
+            bid = p["block"]
+        else:
+            b = BY_ID[p["block"]]
+            ph = b.build(ctx)
+            ph.pop("rule", None)
+            what = t(b.what, WHAT_PT.get(b.id, b.what))
+            bid = b.id
+        if ph.get("scene"):
+            ph["scene"]["timelimit"] = float(s)
+        ph.update(durationMs=s * 1000, technique=p["technique"], why=p["why"].strip()[:200], block=bid,
                   inspired_by=(p.get("inspired_by") or "")[:80])
         built.append(ph)
         tech = t(techniques.BY_ID[p["technique"]].name.lower(), TECH_PT.get(p["technique"], p["technique"]))
-        rules.append(f"{ph['name']} ({s} s, {tech}): {t(b.what, WHAT_PT.get(b.id, b.what))}")
+        rules.append(f"{ph['name']} ({s} s, {tech}): {what}")
+    shapes = [_shape(ph) for ph in built]
+    if len(set(shapes)) != len(shapes):
+        dup = next(x for x in shapes if shapes.count(x) > 1)
+        raise PlanError(f"two phases have the same target and motion {dup}: vary the surface - another model "
+                        "(sphere, agent, head, ball), motion or interaction")
     box = {"yaw": max(p["box"]["yaw"] for p in built), "pitch": max(p["box"]["pitch"] for p in built)}
     first = built[0]
     digest = hashlib.sha1(json.dumps([ids, secs, round(ctx.head_r, 2), round(ctx.strafe_speed, 1)]).encode()).hexdigest()[:8]
@@ -333,7 +461,7 @@ def validate(spec: dict) -> list[str]:
         ad = p.get("adaptive")
         # an adaptive radius starts big and its goal is the real head: check where it starts
         r = ad["start"] if ad and ad.get("param") == "radius" else p["radiusDeg"]
-        if not (0.2 <= r <= 3.5):
+        if not ((0.1 if p.get("scene") else 0.2) <= r <= 3.5):
             problems.append(f"{p['name']}: radius {r}")
         speed = p["motion"].get("speed", 0)
         if speed > 140:
@@ -352,4 +480,4 @@ def validate(spec: dict) -> list[str]:
 def blocks_card() -> list[dict]:
     """What the agent sees about the blocks."""
     return [{"block": b.id, "what": b.what, "trains": list(b.trains), "mechanics": list(b.mechanics),
-             "transfer": b.transfer} for b in BLOCKS]
+             "transfer": b.transfer, **({"scene": b.scene} if b.scene else {})} for b in BLOCKS]

@@ -1889,3 +1889,32 @@ button.danger {
   width: 58px;
   height: auto;
 }
+
+/* the player's Valorant crosshair (ValCrosshairPanel) */
+.valcross {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed currentColor;
+}
+.valcross-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.valcross-preview {
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  flex: none;
+}
+.valcross-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.valcross-actions input {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+}

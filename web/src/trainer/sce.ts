@@ -39,6 +39,10 @@ export interface SceWeapon {
   explosive: boolean;
   selfDamage: number;
   range: number;
+  // Lakaim scenes (backend/lakaim/scenes.py): damage multipliers on a Humanoid's legs and body
+  // (bodyMult 0 = only headshots count: a body hit is a miss)
+  legMult?: number;
+  bodyMult?: number;
 }
 
 export interface SceChar {
@@ -46,7 +50,8 @@ export interface SceChar {
   health: number;
   regen: number;
   regenDelay?: number;
-  shape: string; // Cylindrical | Spheroid | Cuboid
+  shape: string; // Cylindrical | Spheroid | Cuboid | Humanoid (Lakaim scenes: head, torso, legs)
+  crouchHeight?: number; // Lakaim scenes: the body height while crouching
   radius: number;
   height: number;
   head: boolean;
@@ -127,6 +132,10 @@ export interface SceDodge {
   reactCooldown: number;
   reactThreshold: number;
   mimic: boolean;
+  // Lakaim scenes: the first strafe goes this way (+1 = the player's right), e.g. out of cover;
+  // and the chance of toggling a crouch at each strafe change
+  firstDir?: number;
+  crouchFreq?: number;
 }
 
 export interface SceProfile {
@@ -174,6 +183,10 @@ export interface SceMap {
     botSpawns: (number | { box?: number[][]; only?: string[] })[][];
   };
   notes: string[];
+  // a Lakaim scene (backend/lakaim/scenes.py), not a Workshop map: floors drawn first,
+  // and the enemies' outline color (Valorant's highlight), if any
+  lakaim?: boolean;
+  outline?: string | null;
 }
 
 /** The summary that rides on each map of the library (kovaaks_maps.json + kovaaks_sce/index.json). */
@@ -443,6 +456,8 @@ interface Bot {
   active: { until: number; vel: Vec3; move: SceMove } | null;
   boosted: boolean; // a dash: MaxSpeed doesn't clamp until it slows down
   ghost: Set<Brush>; // brushes it spawned inside (skeet under the floor): ignored until it leaves them
+  crouch: boolean;
+  strafed: boolean; // has it strafed yet (firstDir applies to the first strafe only)
 }
 
 interface SlotState {
@@ -557,13 +572,13 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
 
   function visualRadius(b: Bot): number {
     const c = b.profile.char;
-    if (headOnly(c)) return c.headRadius;
+    if (headOnly(c) || c.shape === "Humanoid") return c.headRadius;
     return c.shape === "Spheroid" ? Math.max(c.radius, c.height / 2) : c.radius;
   }
 
   /** The point the records follow: the body center, or the head on head-only bots. */
   function aimPoint(b: Bot): Vec3 {
-    return headOnly(b.profile.char) ? headCenter(b) : b.pos;
+    return headOnly(b.profile.char) || b.profile.char.shape === "Humanoid" ? headCenter(b) : b.pos;
   }
 
   function record(b: Bot, t: number, force: boolean) {
@@ -694,6 +709,8 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       active: null,
       boosted: false,
       ghost: new Set(),
+      crouch: false,
+      strafed: false,
     };
     // Reflex spawns sit at, or a little inside, the floor: the game pushes the body up
     // onto it. Only a body buried deep (skeet under the floor) ignores the brush until
@@ -748,6 +765,20 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     return null;
   }
 
+  /** The body height now (a crouching Humanoid is shorter; the feet stay on the ground). */
+  function height(b: Bot): number {
+    const ch = b.profile.char;
+    return b.crouch && ch.crouchHeight ? ch.crouchHeight : ch.height;
+  }
+
+  function setCrouch(b: Bot, on: boolean) {
+    const ch = b.profile.char;
+    if (!ch.crouchHeight || b.crouch === on) return;
+    const dh = ch.height - ch.crouchHeight;
+    b.crouch = on;
+    b.pos.y += on ? -dh / 2 : dh / 2;
+  }
+
   function newLR(b: Bot, t: number, d: SceDodge) {
     if (b.lr !== 0 && (d.pause[1] > 0 || d.pause[0] > 0)) {
       // pause between strafes
@@ -757,7 +788,15 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       return;
     }
     const prev = b.lr !== 0 ? b.lr : b.lrPrev;
-    const dir = d.lr ? -prev : Math.random() < 0.5 ? -1 : 1;
+    let dir = d.lr ? -prev : Math.random() < 0.5 ? -1 : 1;
+    if (!b.strafed && d.firstDir) {
+      // lr moves along the bot's right as it faces the player: x of that right is -z/dist
+      const rx = -b.pos.z / (Math.hypot(b.pos.x, b.pos.z) || 1);
+      dir = Math.sign(rx || -1) * Math.sign(d.firstDir) > 0 ? 1 : -1;
+    }
+    b.strafed = true;
+    const ch0 = b.profile.char;
+    if (d.crouchFreq && ch0.crouchHeight && Math.random() < d.crouchFreq) setCrouch(b, !b.crouch);
     b.lrPrev = prev;
     b.lr = dir;
     const mult = dir < 0 ? d.leftMult : d.rightMult;
@@ -947,7 +986,7 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
    */
   function headCenter(b: Bot): Vec3 {
     const ch = b.profile.char;
-    return { x: b.pos.x, y: b.pos.y + ch.height / 2 + ch.headRadius + ch.headOffset, z: b.pos.z };
+    return { x: b.pos.x, y: b.pos.y + height(b) / 2 + ch.headRadius + ch.headOffset, z: b.pos.z };
   }
 
   /** The head lies inside the body (the Pokeball case): nothing extra to draw. */
@@ -958,10 +997,10 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   }
 
   /** The bot under the ray (and whether the head was hit), unless a brush is in front. */
-  function trace(cam: Camera): { bot: Bot; head: boolean; t: number } | null {
+  function trace(cam: Camera): { bot: Bot; head: boolean; legs: boolean; t: number } | null {
     const o = { x: 0, y: 0, z: 0 };
     const d = forward(cam);
-    let best: { bot: Bot; head: boolean; t: number } | null = null;
+    let best: { bot: Bot; head: boolean; legs: boolean; t: number } | null = null;
     for (const b of bots) {
       const ch = b.profile.char;
       let t: number | null;
@@ -969,17 +1008,24 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       else if (ch.shape === "Cuboid") {
         const e = { x: ch.radius, y: ch.height / 2, z: ch.radius };
         t = rayBox(o, d, sub(b.pos, e), { x: b.pos.x + e.x, y: b.pos.y + e.y, z: b.pos.z + e.z });
-      } else t = rayCylinder(o, d, b.pos, ch.radius, ch.height / 2);
+      } else t = rayCylinder(o, d, b.pos, ch.radius, height(b) / 2);
       let head = false;
+      let legs = false;
+      if (ch.shape === "Humanoid" && t !== null) {
+        // the lower 45% of the standing body are the legs
+        const y = o.y + t * d.y - (b.pos.y - height(b) / 2);
+        legs = y < ch.height * 0.45 - (ch.height - height(b));
+      }
       if (ch.head && ch.headRadius > 0.5) {
         const hc = headCenter(b);
         const th = rayEllipsoid(o, d, hc, ch.headRadius, ch.headRadius);
         if (th !== null && (t === null || th < t)) {
           t = th;
           head = true;
+          legs = false;
         }
       }
-      if (t !== null && t <= w.range && (!best || t < best.t)) best = { bot: b, head, t };
+      if (t !== null && t <= w.range && (!best || t < best.t)) best = { bot: b, head, legs, t };
     }
     if (!best) return null;
     for (const br of shotBlockers) {
@@ -993,10 +1039,12 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     shots++;
     const hit = trace(cam);
     if (!hit) return -1;
+    const part = hit.head && w.headshot ? w.headMult : hit.legs ? (w.legMult ?? 1) * (w.bodyMult ?? 1) : (w.bodyMult ?? 1);
+    if (part <= 0) return -1; // only headshots count: a body hit is a miss
     hits++;
     const b = hit.bot;
     const ch = b.profile.char;
-    const dmg = w.damage * w.shots * (hit.head && w.headshot ? w.headMult : 1);
+    const dmg = w.damage * w.shots * part;
     const invincible = m.invincibleBots || ch.invincible;
     const dealt = invincible ? dmg : Math.min(dmg, Math.max(0, b.hp));
     damage += dealt;
@@ -1042,7 +1090,8 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     for (const br of brushes) {
       for (const f of br.faces) {
         if (dot(f.n, f.c) >= 0) continue; // facing away (the eye is at the origin)
-        const depth = len(f.c);
+        // a Lakaim scene's floors and platform tops are under everything that stands on them
+        const depth = m.lakaim && f.n.y > 0.7 ? 1e9 + len(f.c) : len(f.c);
         items.push({
           depth,
           draw: () => {
@@ -1095,6 +1144,77 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     for (const it of items) it.draw();
   }
 
+  /**
+   * A Valorant-like agent seen from the front: legs, torso, arms with the rifle, neck and
+   * head, as flat parts facing the player (a billboard), with the enemy highlight around
+   * the silhouette when the scene has one. The hitbox stays simple (head sphere, body
+   * cylinder, legs = its lower 45%): the drawing only has to sit on it.
+   */
+  function drawHumanoid(ctx: CanvasRenderingContext2D, a: Appearance, b: Bot, cam: Camera, W: number, H: number, fov: number, dpr: number, color: string) {
+    const ch = b.profile.char;
+    const Hs = ch.height; // standing body height
+    const h = height(b);
+    const R = ch.radius;
+    const feet = b.pos.y - h / 2;
+    const hl = Math.hypot(b.pos.x, b.pos.z) || 1;
+    const rt = { x: b.pos.z / hl, z: -b.pos.x / hl }; // the player's right, across the bot
+    const P = (u: number, v: number): Vec3 => ({ x: b.pos.x + rt.x * u, y: feet + v, z: b.pos.z + rt.z * u });
+    // the crouch takes height out of the legs
+    const hip = Math.max(0.16 * Hs, 0.47 * Hs - (Hs - h));
+    const sh = h - 0.08 * Hs; // shoulders
+    const quads: { pts: Vec3[]; k: number }[] = [
+      { pts: [P(-0.85 * R, 0), P(-0.15 * R, 0), P(-0.05 * R, hip), P(-0.8 * R, hip)], k: 0.72 }, // left leg
+      { pts: [P(0.15 * R, 0), P(0.85 * R, 0), P(0.8 * R, hip), P(0.05 * R, hip)], k: 0.72 },
+      { pts: [P(-0.82 * R, hip - 4), P(0.82 * R, hip - 4), P(1.05 * R, sh), P(-1.05 * R, sh)], k: 1 }, // torso
+      { pts: [P(-1.05 * R, sh), P(-0.78 * R, sh), P(-0.35 * R, sh - 0.33 * Hs), P(-0.62 * R, sh - 0.36 * Hs)], k: 0.85 },
+      { pts: [P(0.78 * R, sh), P(1.05 * R, sh), P(0.62 * R, sh - 0.36 * Hs), P(0.35 * R, sh - 0.33 * Hs)], k: 0.85 },
+      { pts: [P(-0.28 * R, sh - 2), P(0.28 * R, sh - 2), P(0.24 * R, h + 2), P(-0.24 * R, h + 2)], k: 0.9 }, // neck
+    ];
+    const gun = [P(-0.7 * R, sh - 0.36 * Hs), P(1.5 * R, sh - 0.31 * Hs), P(1.5 * R, sh - 0.36 * Hs), P(-0.7 * R, sh - 0.41 * Hs)];
+    const polys = quads.map((q) => ({ pts: projectPoly(q.pts, cam, W, H, fov), k: q.k }));
+    const hc = project(headCenter(b), cam, W, H, fov);
+    const hr = hc ? Math.max((ch.headRadius * hc.focal) / hc.depth, 0.75) : 0;
+    const path = (pts: number[][]) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+    };
+    if (m.outline) {
+      // the highlight: a stroke under the fill, so only its outer half shows
+      ctx.strokeStyle = m.outline;
+      ctx.lineWidth = 3 * dpr;
+      ctx.lineJoin = "round";
+      for (const q of polys) if (q.pts.length >= 3) (path(q.pts), ctx.stroke());
+      if (hc) {
+        ctx.beginPath();
+        ctx.arc(hc.sx, hc.sy, hr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    for (const q of polys) {
+      if (q.pts.length < 3) continue;
+      ctx.fillStyle = shade(color, q.k);
+      path(q.pts);
+      ctx.fill();
+    }
+    const g = projectPoly(gun, cam, W, H, fov);
+    if (g.length >= 3) {
+      ctx.fillStyle = shade(a.bgColor, 0.45);
+      path(g);
+      ctx.fill();
+    }
+    if (hc) {
+      const base = lighten(color, 0.15);
+      const gr = ctx.createRadialGradient(hc.sx - hr * 0.35, hc.sy - hr * 0.35, hr * 0.1, hc.sx, hc.sy, hr);
+      gr.addColorStop(0, lighten(base, a.targetStyle === "plano" ? 0 : 0.4));
+      gr.addColorStop(1, base);
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(hc.sx, hc.sy, hr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   function drawBot(ctx: CanvasRenderingContext2D, a: Appearance, b: Bot, cam: Camera, W: number, H: number, fov: number, dpr: number, on: boolean) {
     const ch = b.profile.char;
     const pc = project(b.pos, cam, W, H, fov);
@@ -1102,7 +1222,9 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     const color = on && spec.interaction !== "click" ? a.onTargetColor : a.targetColor;
     const scale = pc.focal / pc.depth;
     const rx = ch.radius * scale;
-    if (ch.shape === "Spheroid") {
+    if (ch.shape === "Humanoid") {
+      drawHumanoid(ctx, a, b, cam, W, H, fov, dpr, color);
+    } else if (ch.shape === "Spheroid") {
       const ry = (ch.height / 2) * scale;
       const g = ctx.createRadialGradient(pc.sx - rx * 0.35, pc.sy - ry * 0.35, Math.min(rx, ry) * 0.1, pc.sx, pc.sy, Math.max(rx, ry));
       g.addColorStop(0, lighten(color, a.targetStyle === "plano" ? 0 : 0.45));
@@ -1133,7 +1255,7 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
         ctx.fill();
       }
     }
-    if (ch.head && ch.headRadius > 0.5 && !headInsideBody(b)) {
+    if (ch.head && ch.headRadius > 0.5 && !headInsideBody(b) && ch.shape !== "Humanoid") {
       const hc = project(headCenter(b), cam, W, H, fov);
       if (hc) {
         const hr = Math.max((ch.headRadius * hc.focal) / hc.depth, 0.75);

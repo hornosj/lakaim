@@ -4,6 +4,7 @@
 // belong to Lakaim's engine, which runs in the browser. The internal id
 // (family-tier, e.g. "faisca-novato") never changes: sessions and the ruler key on it.
 
+import type { SceMap } from "./sce";
 import type { StaircaseConfig } from "./staircase";
 
 export type Category = "clicking" | "tracking" | "switching" | "diagnostico";
@@ -61,6 +62,9 @@ export interface PhaseSpec extends Mechanics {
   motion: Motion;
   spawn?: { kind: "offsets"; offsets: [number, number][]; jitterDeg: number };
   adaptive?: AdaptiveSpec | null;
+  // a SCENE phase (backend/lakaim/scenes.py): humanoid bots, walls and scenery, run by the
+  // .sce engine (sce.ts); the fields above then describe it for the analysis (head size, motion)
+  scene?: SceMap;
 }
 
 export interface ScenarioSpec {

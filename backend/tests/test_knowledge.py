@@ -97,7 +97,7 @@ def test_tool_returns_cards_with_resolved_sources(tmp_path):
     card = json.loads(out)["cards"][0]
     assert card["sources"] and all("title" in s for s in card["sources"])
     assert "search_knowledge" in tools.HANDLERS
-    assert {t["name"] for t in tools.TOOLS} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps"}
+    assert {t["name"] for t in tools.TOOLS} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps", "drill_ideas"}
 
 
 def test_prompt_states_the_roles():

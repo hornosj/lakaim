@@ -115,6 +115,51 @@ pub fn valorant_window_mode() -> Option<(String, PathBuf)> {
     Some((name.to_string(), ini))
 }
 
+/// The player's active Valorant crosshair profile, read from the game's own settings
+/// cache (file read only; the game process is never touched): the account in
+/// Config\WindowsClient\RiotLocalMachine.ini (`LastKnownUser`), then that account's
+/// `<puuid>-<region>\Windows\RiotUserSettings.ini`, key
+/// `EAresStringSettingName::SavedCrosshairProfileData` (escaped JSON
+/// `{currentProfile, profiles[]}`). Falls back to the most recently written account.
+/// The authoritative copy is on Riot's servers; this cache is what the game last saw here.
+pub fn valorant_crosshair_profile() -> Option<serde_json::Value> {
+    let base = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("VALORANT").join("Saved").join("Config");
+    let user = std::fs::read_to_string(base.join("WindowsClient").join("RiotLocalMachine.ini"))
+        .ok()
+        .and_then(|t| {
+            t.lines().find_map(|l| l.trim().strip_prefix("LastKnownUser=").map(|v| v.trim().to_lowercase()))
+        });
+    let mut found: Vec<(std::time::SystemTime, bool, PathBuf)> = Vec::new();
+    for e in std::fs::read_dir(&base).ok()?.flatten() {
+        let ini = e.path().join("Windows").join("RiotUserSettings.ini");
+        if let Ok(t) = std::fs::metadata(&ini).and_then(|m| m.modified()) {
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            let mine = user.as_deref().map_or(false, |u| !u.is_empty() && name.starts_with(u));
+            found.push((t, mine, ini));
+        }
+    }
+    // the logged-in account first, then the newest file
+    found.sort_by(|a, b| b.1.cmp(&a.1).then(b.0.cmp(&a.0)));
+    for (_, _, ini) in found {
+        let Ok(text) = std::fs::read_to_string(&ini) else { continue };
+        let Some(raw) = text.lines().find_map(|l| {
+            l.trim().strip_prefix("EAresStringSettingName::SavedCrosshairProfileData=").map(|v| v.trim().to_string())
+        }) else {
+            continue;
+        };
+        // a quoted JSON string whose content is the JSON: parse twice
+        let inner: serde_json::Value = match serde_json::from_str::<String>(&raw) {
+            Ok(s) => serde_json::from_str(&s).ok()?,
+            Err(_) => serde_json::from_str(&raw).ok()?,
+        };
+        let cur = inner.get("currentProfile").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+        if let Some(p) = inner.get("profiles").and_then(|v| v.as_array()).and_then(|a| a.get(cur)) {
+            return Some(p.clone());
+        }
+    }
+    None
+}
+
 /// Human-readable local date and time, with the UTC offset: "2026-11-25T12:04:53-03:00".
 pub fn local_timestamp() -> String {
     Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string()
