@@ -81,7 +81,7 @@ def test_access_says_who_you_are(site):
     friend = new_friend(site, "Pedro")
     me = site.get("/api/access", headers=as_(friend["code"])).json()
     assert me["ok"] and me["player"]["name"] == "Pedro" and me["player"]["owner"] is False
-    assert site.get("/api/access").json() == {"required": True, "ok": False, "player": None}
+    assert site.get("/api/access").json() == {"required": True, "ok": False, "player": None, "guests": True}
 
 
 def test_owner_inherits_the_old_loose_data(tmp_path, monkeypatch):
@@ -143,3 +143,65 @@ def test_demo_is_a_guest_and_a_wrong_code_is_still_refused(demo_site):
     assert demo_site.post(f"/api/admin/players/{demo[0]['id']}/revoke", headers=as_(OWNER_CODE)).status_code == 200
     assert demo_site.get("/api/sessions").status_code == 401
     assert demo_site.get("/api/access").json()["ok"] is False
+
+
+# ------------------------------------------------- accounts per browser (ADR 0017)
+
+@pytest.fixture
+def guest_site(site, monkeypatch):
+    monkeypatch.setattr(server, "GUESTS", True)
+    monkeypatch.setattr(server, "_guest_ips", {})
+    return site
+
+
+def test_each_browser_gets_an_account_of_its_own(guest_site):
+    mine = guest_site.post("/api/sessions", content=json.dumps(flick_session(YAWS)), headers=as_(OWNER_CODE)).json()
+    a = guest_site.post("/api/guest").json()
+    b = guest_site.post("/api/guest").json()
+    assert a["code"] != b["code"] and a["player"]["id"].startswith("guest-")
+    me = guest_site.get("/api/access", headers=as_(a["code"])).json()
+    assert me["ok"] and me["player"]["guest"] is True and me["player"]["owner"] is False
+    sa = guest_site.post("/api/sessions", content=json.dumps(flick_session(YAWS)), headers=as_(a["code"])).json()
+    # A sees only A's session; B starts empty; the owner's data is in neither
+    assert [s["session_id"] for s in guest_site.get("/api/sessions", headers=as_(a["code"])).json()] == [sa["session_id"]]
+    assert guest_site.get("/api/sessions", headers=as_(b["code"])).json() == []
+    assert mine["session_id"] not in {s["session_id"] for s in guest_site.get("/api/sessions", headers=as_(a["code"])).json()}
+    # a guest is not an admin
+    assert guest_site.get("/api/admin/players", headers=as_(a["code"])).status_code == 403
+
+
+def test_new_guests_are_limited_per_network(guest_site, monkeypatch):
+    monkeypatch.setattr(server, "GUESTS_PER_IP_HOUR", 2)
+    codes = [guest_site.post("/api/guest", headers={"x-lakaim-client-ip": "1.2.3.4"}).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    assert guest_site.post("/api/guest", headers={"x-lakaim-client-ip": "5.6.7.8"}).status_code == 200
+
+
+def test_all_guests_share_one_daily_coach_ceiling(guest_site, monkeypatch):
+    monkeypatch.setattr(server, "GUESTS_LLM_PER_DAY_TOTAL", 3)
+    monkeypatch.setenv("LAKAIM_ANTHROPIC_CONNECTION", "conn")
+    from lakaim.coach import agent
+
+    monkeypatch.setattr(agent, "chat", lambda store, text, session_id=None: type("R", (), {"text": "ok", "tool_calls": []})())
+    guests = [guest_site.post("/api/guest").json()["code"] for _ in range(2)]
+    got = [guest_site.post("/api/chat", json={"message": "hi"}, headers=as_(g)).status_code for g in guests for _ in range(2)]
+    assert got == [200, 200, 200, 429]
+
+
+def test_idle_guests_are_removed(tmp_path):
+    import os
+    import time as _t
+
+    reg = players.Registry(tmp_path)
+    old, _ = reg.create_guest()
+    new, _ = reg.create_guest()
+    past = _t.time() - 20 * 86400
+    os.utime(reg.folder(old.id), (past, past))
+    assert reg.prune_guests(14) == 1
+    ids = {p["id"] for p in reg.list()}
+    assert new.id in ids and old.id not in ids and not reg.folder(old.id).exists()
+
+
+def test_guests_can_be_turned_off(guest_site, monkeypatch):
+    monkeypatch.setattr(server, "GUESTS", False)
+    assert guest_site.post("/api/guest").status_code == 404

@@ -53,6 +53,15 @@ DEMO = os.environ.get("LAKAIM_DEMO", "1") not in ("", "0", "false", "no")
 DEMO_NAME = os.environ.get("LAKAIM_DEMO_NAME", "Demo")
 # guests spend the owner's Claude credits: cap on coach calls per day
 GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
+# Accounts per browser (ADR 0017): a visitor without a code gets an account of its own.
+# Guards for the owner's API budget: accounts per IP per hour, coach calls of ALL guests
+# per day, and idle guests removed after some days.
+GUESTS = os.environ.get("LAKAIM_GUESTS", "1") not in ("", "0", "false", "no")
+GUESTS_PER_IP_HOUR = int(os.environ.get("LAKAIM_GUESTS_PER_IP_HOUR", "5"))
+GUESTS_LLM_PER_DAY_TOTAL = int(os.environ.get("LAKAIM_GUESTS_LLM_PER_DAY_TOTAL", "300"))
+GUEST_IDLE_DAYS = float(os.environ.get("LAKAIM_GUEST_IDLE_DAYS", "14"))
+_guest_ips: dict[str, list[float]] = {}
+_last_prune = 0.0
 
 # in tests the coach runs on the same thread, so the result is deterministic
 RUN_COACH_INLINE = False
@@ -92,8 +101,41 @@ def llm_budget_ok() -> bool:
     n = json.loads(f.read_text())["n"] if f.exists() else 0
     if n >= GUEST_LLM_PER_DAY:
         return False
+    if p.guest:
+        # every browser has its own account, so the per-account cap alone has no ceiling
+        tot = DATA / "usage" / f"guests-llm-{time.strftime('%Y-%m-%d')}.json"
+        tot.parent.mkdir(parents=True, exist_ok=True)
+        m = json.loads(tot.read_text())["n"] if tot.exists() else 0
+        if m >= GUESTS_LLM_PER_DAY_TOTAL:
+            return False
+        tot.write_text(json.dumps({"n": m + 1}))
     f.write_text(json.dumps({"n": n + 1}))
     return True
+
+
+def _client_ip(request: Request) -> str:
+    # on the Sprite the request comes from the Machine, which forwards the visitor's IP
+    return (request.headers.get("x-lakaim-client-ip") or request.headers.get("fly-client-ip")
+            or (request.client.host if request.client else "") or "?")
+
+
+def _new_guest(request: Request) -> JSONResponse:
+    """POST /api/guest: an account of its own for this browser (ADR 0017)."""
+    global _last_prune
+    if not GUESTS:
+        return JSONResponse({"detail": "guest accounts are off"}, status_code=404)
+    now = time.time()
+    ip = _client_ip(request)
+    recent = [x for x in _guest_ips.get(ip, []) if now - x < 3600]
+    if len(recent) >= GUESTS_PER_IP_HOUR:
+        return JSONResponse({"detail": "too many new accounts from this network; try again later"}, status_code=429)
+    _guest_ips[ip] = recent + [now]
+    reg = registry()
+    if now - _last_prune > 3600:
+        _last_prune = now
+        reg.prune_guests(GUEST_IDLE_DAYS)
+    player, code = reg.create_guest()
+    return JSONResponse({"code": code, "player": {"id": player.id, "name": player.name, "owner": False, "guest": True}})
 
 
 def start_coach(sid: str) -> str:
@@ -167,13 +209,17 @@ async def _who_is_playing(request: Request, call_next, path: str):
     # on the Machine (proxy) the Sprite decides: the code is just forwarded
     if UPSTREAM or not path.startswith("/api/") or path == "/api/health" or not auth_on():
         return await call_next(request)
+    if path == "/api/guest" and request.method == "POST":
+        return _new_guest(request)
     player = _resolve(request)
     if path == "/api/access":
         return JSONResponse({
             "required": True,
             "ok": player is not None,
-            "player": {"id": player.id, "name": player.name, "owner": player.owner, "demo": player.demo}
+            "player": {"id": player.id, "name": player.name, "owner": player.owner, "demo": player.demo,
+                       "guest": player.guest}
             if player else None,
+            "guests": GUESTS,
         })
     if player is None:
         return JSONResponse({"detail": "access code required"}, status_code=401)
@@ -246,6 +292,9 @@ if UPSTREAM:
                     # the PERSONAL code goes along: the Sprite is the one that knows whose it is
                     "x-lakaim-code": request.headers.get("x-lakaim-code", ""),
                     "x-lakaim-lang": request.headers.get("x-lakaim-lang", ""),
+                    # the visitor's IP (Fly's edge sets it on the Machine): the Sprite limits new guests per IP
+                    "x-lakaim-client-ip": request.headers.get("fly-client-ip")
+                    or (request.client.host if request.client else ""),
                 },
             )
         except httpx.HTTPError as e:

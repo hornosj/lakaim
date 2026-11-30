@@ -51,6 +51,7 @@ class Player:
     owner: bool
     created: str
     demo: bool = False
+    guest: bool = False  # an account of its own per browser, created without a code (ADR 0017)
 
 
 class Registry:
@@ -85,7 +86,8 @@ class Registry:
         for pid, p in self._load()["players"].items():
             # compares all of them, in constant time, so it doesn't leak which prefix matched
             if hmac.compare_digest(p["code_sha256"], h) and not p.get("revoked"):
-                found = Player(pid, p["name"], bool(p.get("owner")), p.get("created", ""), bool(p.get("demo")))
+                found = Player(pid, p["name"], bool(p.get("owner")), p.get("created", ""), bool(p.get("demo")),
+                               bool(p.get("guest")))
         return found
 
     def create(self, name: str, owner: bool = False, code_sha256: str | None = None) -> tuple[Player, str | None]:
@@ -118,6 +120,7 @@ class Registry:
                 "name": p["name"],
                 "owner": bool(p.get("owner")),
                 "demo": bool(p.get("demo")),
+                "guest": bool(p.get("guest")),
                 "revoked": bool(p.get("revoked")),
                 "created": p.get("created"),
                 "sessions": len(list(sessions.iterdir())) if sessions.exists() else 0,
@@ -152,6 +155,49 @@ class Registry:
                 shutil.move(str(src), str(dest / item))
         return owner
 
+
+    def create_guest(self) -> tuple[Player, str]:
+        """An account of its own for a browser that arrived without a code (ADR 0017).
+        The plain code goes out once, to that browser, which keeps it and sends it like
+        any personal code; the registry keeps only the hash."""
+        code = new_code()
+        with _lock:
+            reg = self._load()
+            pid = f"guest-{secrets.token_hex(4)}"
+            while pid in reg["players"]:
+                pid = f"guest-{secrets.token_hex(4)}"
+            reg["players"][pid] = {
+                "name": "Guest",
+                "code_sha256": code_hash(code),
+                "owner": False,
+                "guest": True,
+                "revoked": False,
+                "created": time.strftime("%Y-%m-%d %H:%M"),
+            }
+            self._save(reg)
+        self.folder(pid).mkdir(parents=True, exist_ok=True)
+        return Player(pid, "Guest", False, reg["players"][pid]["created"], False, True), code
+
+    def prune_guests(self, idle_days: float) -> int:
+        """Removes guest accounts nobody touched for `idle_days` (folder and registry entry)."""
+        cutoff = time.time() - idle_days * 86400
+        removed = []
+        with _lock:
+            reg = self._load()
+            for pid, p in list(reg["players"].items()):
+                if not p.get("guest"):
+                    continue
+                folder = self.folder(pid)
+                last = max((f.stat().st_mtime for f in folder.rglob("*")), default=None) if folder.exists() else None
+                last = last or (folder.stat().st_mtime if folder.exists() else 0)
+                if last < cutoff:
+                    removed.append(pid)
+                    del reg["players"][pid]
+            if removed:
+                self._save(reg)
+        for pid in removed:
+            shutil.rmtree(self.folder(pid), ignore_errors=True)
+        return len(removed)
 
     def ensure_demo(self, name: str = "Demo") -> Player | None:
         """The shared demo account: whoever opens the site WITHOUT a code lands here
