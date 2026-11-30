@@ -30,6 +30,37 @@ export type Motion =
 // click kills; track measures time on target; hold-kill drains health while held until the target dies
 export type Interaction = "click" | "track" | "hold-kill";
 
+// Mechanics borrowed from KovaaK's maps (their .sce), so a composed scenario can
+// isolate a technique the way those maps do (ADR 0016):
+// - lifetimeMs: a target not killed within this time disappears (counts as missed)
+//   and another spawns: reaction and committing to the flick;
+// - spawnNear: targets spawn in a ring around the CROSSHAIR, [minDeg, maxDeg] away:
+//   micro flicks, braking;
+// - accuracyWeighted: the score is kills × accuracy, so firing on the way costs: shot timing.
+export interface Mechanics {
+  lifetimeMs?: number;
+  spawnNear?: { minDeg: number; maxDeg: number };
+  accuracyWeighted?: boolean;
+}
+
+// One phase of a composed scenario: its own interaction, targets, motion and mechanics,
+// for `durationMs`. The phases run back to back; their durations add up to the scenario's.
+export interface PhaseSpec extends Mechanics {
+  name: string;
+  technique: string; // the lakaim.techniques id this phase trains
+  why: string; // the player's number that led to it, in one sentence
+  durationMs: number;
+  interaction: Interaction;
+  targets: number;
+  radiusDeg: number;
+  hpMs: number;
+  box: { yaw: number; pitch: number };
+  minSpawnSepDeg: number;
+  motion: Motion;
+  spawn?: { kind: "offsets"; offsets: [number, number][]; jitterDeg: number };
+  adaptive?: AdaptiveSpec | null;
+}
+
 export interface ScenarioSpec {
   id: string; // family-tier, e.g. "faisca-novato"
   family: string;
@@ -66,6 +97,12 @@ export interface ScenarioSpec {
   motion: Motion;
   voltaic: string[]; // benchmark scenarios that train the same skill
   blurb: string;
+  // composed scenario (ADR 0016): the phases replace the single-phase fields above while
+  // they run; `box` is then the largest of the phases' (the room is built from it)
+  phases?: PhaseSpec[];
+  lifetimeMs?: number;
+  spawnNear?: { minDeg: number; maxDeg: number };
+  accuracyWeighted?: boolean;
 }
 
 interface Family {

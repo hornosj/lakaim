@@ -214,11 +214,12 @@ interface Mover {
   missed: boolean; // adaptive: a shot missed during this target's life
 }
 
-export function specScenario(spec: ScenarioSpec): Scenario {
+// `idBase`: target ids start above it (the phases of a composed scenario share one id space)
+export function specScenario(spec: ScenarioSpec, idBase = 0): Scenario {
   const all: TargetRecord[] = [];
   const path: [number, number, number, number][] = [];
   let movers: Mover[] = [];
-  let nextId = 1;
+  let nextId = idBase + 1;
   let last = 0;
   let shots = 0;
   let hits = 0;
@@ -265,7 +266,23 @@ export function specScenario(spec: ScenarioSpec): Scenario {
     let yaw = 0;
     let pitch = 0;
     const offs = spec.spawn?.kind === "offsets" ? spec.spawn.offsets : null;
-    if (offs && offs.length) {
+    const near = spec.spawnNear;
+    if (near) {
+      // micro flicks: a ring around the crosshair, kept inside the area
+      let ok = false;
+      for (let i = 0; i < 40 && !ok; i++) {
+        const a = rand(0, Math.PI * 2);
+        const d = rand(near.minDeg, near.maxDeg);
+        yaw = cam.yaw + d * Math.cos(a);
+        pitch = cam.pitch + d * Math.sin(a);
+        ok = Math.abs(yaw) <= box.yaw && Math.abs(pitch) <= box.pitch &&
+          movers.every((o) => Math.hypot(o.yaw - yaw, o.pitch - pitch) >= Math.max(spec.minSpawnSepDeg, 2 * baseRadius()));
+      }
+      if (!ok) {
+        yaw = Math.max(-box.yaw, Math.min(box.yaw, yaw));
+        pitch = Math.max(-box.pitch, Math.min(box.pitch, pitch));
+      }
+    } else if (offs && offs.length) {
       // generated scenario: spawns at one of the match duels' angles, relative to the CROSSHAIR
       const j = spec.spawn!.jitterDeg;
       let ok = false;
@@ -407,11 +424,13 @@ export function specScenario(spec: ScenarioSpec): Scenario {
     spawn(t, cam);
   }
 
-  // adaptive: a target past the trial time disappears and counts as a failure
+  // adaptive: a target past the trial time disappears and counts as a failure;
+  // lifetimeMs (a timed target): the same, with or without the staircase
   function expire(t: number, cam: Camera) {
-    if (!ad) return;
+    if (!ad && !spec.lifetimeMs) return;
+    const limit = Math.min(ad ? ad.trialTimeoutMs : Infinity, spec.lifetimeMs ?? Infinity);
     for (const mv of [...movers]) {
-      if (t - mv.live.rec.spawn_ms <= ad.trialTimeoutMs) continue;
+      if (t - mv.live.rec.spawn_ms <= limit) continue;
       mv.live.rec.end_ms = t;
       record(mv, t, true);
       movers = movers.filter((o) => o !== mv);
@@ -491,6 +510,10 @@ export function specScenario(spec: ScenarioSpec): Scenario {
         };
       }
       if (spec.interaction === "click") {
+        if (spec.accuracyWeighted) {
+          const acc = shots ? hits / shots : 1;
+          return { score: `${Math.round(kills * acc)}`, detail: shots ? `${kills} kills × ${Math.round(acc * 100)}% accuracy` : "misses cost: click on arrival" };
+        }
         return { score: `${kills}`, detail: shots ? `${Math.round((hits / shots) * 100)}% accuracy` : "click the targets" };
       }
       if (spec.interaction === "track") {
@@ -513,7 +536,56 @@ export function specScenario(spec: ScenarioSpec): Scenario {
   };
 }
 
+// A composed scenario (ADR 0016): one child scenario per phase, back to back. Each
+// phase keeps its own interaction, targets, motion, mechanics and staircase; target
+// ids never collide (phase k numbers from k × 100000), and the session records the
+// whole spec, so the analysis splits the session by the phase durations.
+export function phasedScenario(spec: ScenarioSpec): Scenario {
+  const phases = spec.phases ?? [];
+  const children = phases.map((p, k) =>
+    specScenario({ ...spec, ...p, phases: undefined, adaptive: p.adaptive ?? null, id: `${spec.id}#${k + 1}` }, k * 100000),
+  );
+  const ends: number[] = [];
+  phases.reduce((acc, p) => (ends.push(acc + p.durationMs), acc + p.durationMs), 0);
+  let k = 0;
+  const durationMs = ends.length ? ends[ends.length - 1] : spec.durationMs;
+  return {
+    id: spec.id,
+    title: spec.name,
+    durationMs,
+    get interaction() {
+      return children[k].interaction;
+    },
+    spec,
+    targets: () => children[k].targets(),
+    start(t, cam) {
+      k = 0;
+      children[0].start(t, cam);
+    },
+    update(t, cam, holding) {
+      while (k < children.length - 1 && t >= ends[k]) {
+        children[k].finish(ends[k]);
+        k++;
+        children[k].start(t, cam);
+      }
+      return children[k].update(t, cam, holding);
+    },
+    fire: (t, cam) => children[k].fire(t, cam),
+    hud() {
+      const h = children[k].hud();
+      return { score: h.score, detail: `${k + 1}/${phases.length} ${phases[k].name} · ${h.detail}` };
+    },
+    finish(t) {
+      children[k].finish(t);
+    },
+    records: () => children.flatMap((c) => c.records()),
+    path: () => children.flatMap((c) => c.path()),
+    trace: () => children.flatMap((c) => c.trace()),
+  };
+}
+
 export function makeScenario(id: ScenarioId, spec?: ScenarioSpec | null): Scenario {
+  if (spec?.phases?.length) return phasedScenario(spec);
   if (spec?.origin?.sce) {
     // a KovaaK's map with its .sce loaded: the real map; otherwise the approximation in the spec
     const data = getSce(spec.origin.sce);

@@ -11,7 +11,7 @@ from . import trials
 from .kinematics import from_mouse
 from .measures import summary, tremor
 from .segments import movement_bouts, quiet_windows
-from .spec_analysis import adaptive_summary, analyze_spec
+from .spec_analysis import adaptive_summary, analyze_phases, analyze_spec
 
 SUPPORTED_SCHEMA = 1
 SPEC_INTERACTIONS = ("click", "track", "hold-kill")
@@ -94,6 +94,13 @@ def analyze(session: dict) -> dict:
         },
     }
 
+    if spec is not None and spec.get("phases"):
+        # a composed scenario: each phase on its own (ADR 0016)
+        phases = analyze_phases(session, kin)
+        kills = sum((p.get("score") or {}).get("abates") or 0 for p in phases)
+        out.update(spec=spec, scenario_name=spec.get("name"), category=spec.get("category"), phases=phases,
+                   score={"abates": kills, "abates_por_minuto": kills / (duration / 60000.0), "fases": len(phases)})
+        return out
     if spec is not None:
         out.update(analyze_spec(session, kin, bouts, duration))
         out["category"] = spec.get("category")

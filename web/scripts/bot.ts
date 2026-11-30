@@ -31,7 +31,8 @@ function play(id: string, spec?: ScenarioSpec) {
   const mouse: [number, number, number][] = [];
   const clicks: [number, "down" | "up", number][] = [];
   const history: { t: number; aim: [number, number] | null }[] = [];
-  const holdy = sc.interaction !== "click";
+  // a composed scenario changes interaction between phases: the bot follows it
+  let holdy = sc.interaction !== "click";
   let carryX = 0;
   let carryY = 0;
   let nextClick = 0;
@@ -68,6 +69,11 @@ function play(id: string, spec?: ScenarioSpec) {
     }
     if (t % Math.round(FRAME_MS) === 0) {
       sc.update(t, cam, holdy);
+      const nowHoldy = sc.interaction !== "click";
+      if (nowHoldy !== holdy) {
+        clicks.push([t, nowHoldy ? "down" : "up", -1]);
+        holdy = nowHoldy;
+      }
       if (!holdy && t >= nextClick && sc.targets().some((tg) => angularSep(cam, tg.pos) <= (tg.rec.r / Math.hypot(tg.pos.x, tg.pos.y, tg.pos.z)) * 57.2958 * 0.8)) {
         const hit = sc.fire(t, cam);
         clicks.push([t, "down", hit], [t + 20, "up", -1]);
@@ -98,6 +104,22 @@ function play(id: string, spec?: ScenarioSpec) {
     targets: sc.records(),
     target_path: sc.path(),
   };
+}
+
+// --spec <spec.json> <session.json>: plays one scenario spec (a composed one included)
+// and prints kills per phase
+function specFile(path: string, out: string) {
+  const spec: ScenarioSpec = JSON.parse(readFileSync(path, "utf-8"));
+  const sess = play(spec.id, spec);
+  writeFileSync(out, JSON.stringify(sess));
+  const phases = spec.phases ?? [{ name: spec.name, durationMs: spec.durationMs }];
+  let t0 = 0;
+  phases.forEach((ph, k) => {
+    const t1 = t0 + ph.durationMs;
+    const ts = sess.targets.filter((tg) => tg.spawn_ms >= t0 && tg.spawn_ms < t1);
+    console.log(`phase ${k + 1} ${ph.name.padEnd(28)} ${String(ts.length).padStart(3)} targets ${String(ts.filter((x) => x.killed).length).padStart(3)} killed`);
+    t0 = t1;
+  });
 }
 
 // --kvk <kovaaks_maps.json> <folder> [per subcategory]: converts ALL the KovaaK's
@@ -165,6 +187,12 @@ function sce(mapsPath: string, dir: string, out: string, n: number) {
   if (problems.length) process.exit(1);
 }
 
+const specAt = process.argv.indexOf("--spec");
+if (specAt >= 0) {
+  const [path, out] = process.argv.slice(specAt + 1);
+  specFile(path, out);
+  process.exit(0);
+}
 const sceAt = process.argv.indexOf("--sce");
 if (sceAt > 0) {
   const [maps, dir, out, n] = process.argv.slice(sceAt + 1);

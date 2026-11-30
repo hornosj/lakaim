@@ -234,3 +234,55 @@ def analyze_spec(session: dict, kin: Kinematics, bouts: list[Bout], duration: fl
     }
     out["summary"] = {"time_to_kill_ms": summary(ttk), "switch_ms": summary(switch)}
     return out
+
+
+def _phase_window(session: dict, kin: Kinematics, t0: float, t1: float) -> tuple[dict, Kinematics]:
+    """The session cut to [t0, t1): time rebased to the phase start, angles kept absolute
+    (the targets are in world space, so the camera must not be reset)."""
+    a, b = kin.index(t0), kin.index(t1)
+    k = Kinematics(t=kin.t[a:b] - t0, yaw=kin.yaw[a:b], pitch=kin.pitch[a:b], vyaw=kin.vyaw[a:b],
+                   vpitch=kin.vpitch[a:b], speed=kin.speed[a:b], fs=kin.fs)
+    targets = []
+    for t in session.get("targets") or []:
+        if t.get("spawn_ms") is None or not (t0 <= t["spawn_ms"] < t1):
+            continue
+        end = t.get("end_ms")
+        targets.append({**t, "spawn_ms": t["spawn_ms"] - t0, "end_ms": None if end is None else min(end, t1) - t0})
+    ids = {t["id"] for t in targets}
+    path = [[r[0] - t0, *r[1:]] for r in session.get("target_path") or [] if r[1] in ids]
+    clicks = [[c[0] - t0, *c[1:]] for c in session.get("clicks") or [] if t0 <= c[0] < t1]
+    # a hold that started before the phase is still held at its start
+    downs = [c for c in session.get("clicks") or [] if c[0] < t0]
+    if downs and downs[-1][1] == "down":
+        clicks.insert(0, [0.0, "down", -1])
+    trace = [[r[0] - t0, *r[1:]] for r in session.get("adaptive_trace") or [] if t0 <= r[0] < t1]
+    return {**session, "targets": targets, "target_path": path, "clicks": clicks, "adaptive_trace": trace}, k
+
+
+def analyze_phases(session: dict, kin: Kinematics) -> list[dict]:
+    """A composed scenario (ADR 0016): each phase analyzed on its own window, with its own spec,
+    so the coach can say which phase (which technique) went well."""
+    from .segments import movement_bouts
+
+    spec = session["spec"]
+    out, t0 = [], 0.0
+    for k, ph in enumerate(spec.get("phases") or []):
+        dur = float(ph["durationMs"])
+        t1 = t0 + dur
+        sub, kk = _phase_window(session, kin, t0, t1)
+        pspec = {**spec, **ph, "phases": None, "adaptive": ph.get("adaptive")}
+        sub["spec"] = pspec
+        res = analyze_spec(sub, kk, movement_bouts(kk), dur) if len(kk.t) > 10 else {}
+        row = {"phase": k + 1, "name": ph.get("name"), "technique": ph.get("technique"), "why": ph.get("why"),
+               "interaction": ph["interaction"], "start_ms": t0, "duration_ms": dur,
+               "targets": len(sub["targets"]), "score": res.get("score"), "summary": res.get("summary"),
+               "rates": res.get("rates")}
+        if ph.get("accuracyWeighted") and res.get("score") and res["score"].get("acerto") is not None:
+            row["score"]["pontos"] = round(res["score"]["abates"] * res["score"]["acerto"], 1)
+        if ph.get("lifetimeMs"):
+            row["expired"] = sum(1 for t in sub["targets"] if not t.get("killed"))
+        if ph.get("adaptive"):
+            row["adaptive"] = adaptive_summary(pspec, sub["adaptive_trace"])
+        out.append(row)
+        t0 = t1
+    return out
