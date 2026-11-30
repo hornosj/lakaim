@@ -26,6 +26,14 @@ body {
   min-height: 100vh;
 }
 
+.top .lang {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.top .me + .lang {
+  margin-left: 12px;
+}
 .top {
   display: flex;
   align-items: baseline;

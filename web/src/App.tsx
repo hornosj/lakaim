@@ -12,6 +12,7 @@ import { DEFAULT_APPEARANCE, type Appearance } from "./trainer/appearance";
 import { DEFAULT_SOUND, type SoundSettings } from "./trainer/sound";
 import type { ScenarioSpec } from "./trainer/catalog";
 import { type Controls, enterFullscreen, normalizeControls } from "./trainer/keys";
+import { getLang, onLang, setLang, t, type Lang } from "./i18n";
 
 type Screen =
   | { kind: "setup"; error?: string }
@@ -33,9 +34,29 @@ function loadSettings(): Settings {
   return { dpi: 800, game: "valorant", sens: 0.4, degPerCount: degPerCount("valorant", 0.4, 800), fovH: 103 };
 }
 
+// The language switch: re-mounting on a change re-renders every t("en", "pt").
+export default function App() {
+  const [lang, setL] = useState<Lang>(getLang);
+  useEffect(() => onLang(setL), []);
+  return <Gate key={lang} />;
+}
+
+function LangSwitch() {
+  const lang = getLang();
+  return (
+    <span className="lang" role="group" aria-label={t("Language", "Idioma")}>
+      {(["en", "pt"] as Lang[]).map((l) => (
+        <button key={l} className={lang === l ? "chip on" : "chip"} aria-pressed={lang === l} onClick={() => setLang(l)}>
+          {l === "en" ? "EN" : "PT"}
+        </button>
+      ))}
+    </span>
+  );
+}
+
 // Site gate: each player signs in with their PERSONAL CODE, and the code says
 // whose coach it is (memory, sessions, recordings). The owner manages the codes.
-export default function App() {
+function Gate() {
   const [state, setState] = useState<"checking" | "need" | "ok">("checking");
   const [me, setMe] = useState<Me | null>(null);
   const [draft, setDraft] = useState("");
@@ -85,24 +106,30 @@ export default function App() {
     <div className="app">
       <header className="top">
         <span className="brand">Lakaim</span>
-        <span className="tag">your aim coach</span>
+        <span className="tag">{t("your aim coach", "seu coach de mira")}</span>
+        <LangSwitch />
       </header>
       {state === "need" && (
         <main>
           <form className="panel gate" onSubmit={submit}>
-            <h2>Your code</h2>
-            <p className="muted">Sign in with the personal code you were given. It's yours alone: it keeps your coach separate from everyone else's.</p>
+            <h2>{t("Your code", "Seu código")}</h2>
+            <p className="muted">
+              {t(
+                "Sign in with the personal code you were given. It's yours alone: it keeps your coach separate from everyone else's.",
+                "Entre com o código pessoal que você recebeu. Ele é só seu: mantém o seu coach separado do de todo mundo.",
+              )}
+            </p>
             <div className="chat-form">
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus aria-label="Access code" />
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus aria-label={t("Access code", "Código de acesso")} />
               <button className="primary" disabled={!draft.trim()}>
-                Sign in
+                {t("Sign in", "Entrar")}
               </button>
             </div>
-            {wrong && <p className="error small">Wrong code.</p>}
+            {wrong && <p className="error small">{t("Wrong code.", "Código errado.")}</p>}
             <p className="muted small">
-              No code?{" "}
+              {t("No code?", "Sem código?")}{" "}
               <button type="button" className="link" onClick={tryDemo}>
-                Try the demo account
+                {t("Try the demo account", "Experimente a conta demo")}
               </button>
             </p>
           </form>
@@ -197,16 +224,17 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
       {screen.kind !== "train" && (
         <header className="top">
           <span className="brand">Lakaim</span>
-          <span className="tag">your aim coach</span>
+          <span className="tag">{t("your aim coach", "seu coach de mira")}</span>
           {me && (
             <span className="me">
-              {me.demo ? "Demo account" : me.name}
-              {me.owner && <small className="muted"> · owner</small>}
+              {me.demo ? t("Demo account", "Conta demo") : me.name}
+              {me.owner && <small className="muted"> · {t("owner", "dono")}</small>}
               <button className="link" onClick={onLogout}>
-                {me.demo ? "sign in with a code" : "sign out"}
+                {me.demo ? t("sign in with a code", "entrar com um código") : t("sign out", "sair")}
               </button>
             </span>
           )}
+          <LangSwitch />
         </header>
       )}
       {screen.kind === "setup" && (

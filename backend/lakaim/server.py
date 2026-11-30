@@ -105,7 +105,9 @@ def start_coach(sid: str) -> str:
         agent.safe_coach_session(store(), sid)
     else:
         store().set_coach(sid, "pending")
-        threading.Thread(target=agent.safe_coach_session, args=(store(), sid), daemon=True).start()
+        # the thread carries this request's context (the player and the language)
+        ctx = contextvars.copy_context()
+        threading.Thread(target=ctx.run, args=(agent.safe_coach_session, store(), sid), daemon=True).start()
     return "pending"
 
 
@@ -153,6 +155,14 @@ def _resolve(request: Request) -> players.Player | None:
 @app.middleware("http")
 async def who_is_playing(request: Request, call_next):
     path = request.url.path
+    lang = agent.LANG.set("pt" if request.headers.get("x-lakaim-lang", "").lower().startswith("pt") else "en")
+    try:
+        return await _who_is_playing(request, call_next, path)
+    finally:
+        agent.LANG.reset(lang)
+
+
+async def _who_is_playing(request: Request, call_next, path: str):
     # on the Machine (proxy) the Sprite decides: the code is just forwarded
     if UPSTREAM or not path.startswith("/api/") or path == "/api/health" or not auth_on():
         return await call_next(request)
@@ -234,6 +244,7 @@ if UPSTREAM:
                     "content-type": request.headers.get("content-type", "application/json"),
                     # the PERSONAL code goes along: the Sprite is the one that knows whose it is
                     "x-lakaim-code": request.headers.get("x-lakaim-code", ""),
+                    "x-lakaim-lang": request.headers.get("x-lakaim-lang", ""),
                 },
             )
         except httpx.HTTPError as e:

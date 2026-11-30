@@ -1,3 +1,4 @@
+import { getLang } from "./i18n";
 // The Lakaim recorder (recorder/, `lakaim-recorder.exe`) runs on the player's PC
 // and listens on http://127.0.0.1:47800. The site talks to it directly: record,
 // stop, list and download the recording. Then the site uploads the files to the
@@ -119,6 +120,7 @@ function putWithProgress(url: string, body: ArrayBuffer, onBytes: (sent: number)
     x.open("PUT", url);
     const code = currentCode();
     if (code) x.setRequestHeader("x-lakaim-code", code);
+    x.setRequestHeader("x-lakaim-lang", getLang());
     x.upload.onprogress = (e) => onBytes(e.loaded);
     x.onload = () => resolve(x.status);
     x.onerror = () => reject(new Error("the upload was interrupted (network)"));

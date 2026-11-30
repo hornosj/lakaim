@@ -393,3 +393,20 @@ def test_chat_effort_can_differ_from_the_reading(store, monkeypatch):
     agent.coach_session(store, "20261124-110000-bbbbbb", client=reading)
     assert chat.calls[0]["output_config"] == {"effort": "low"}
     assert reading.calls[0]["output_config"] == {"effort": agent.EFFORT}
+
+
+def test_the_coach_writes_in_the_interface_language(store):
+    """x-lakaim-lang: pt adds a short block AFTER the cached one, so the cached prefix is the same."""
+    tok = agent.LANG.set("pt")
+    try:
+        fake = FakeClient([reply("end_turn", text("Ok."))])
+        agent.coach_session(store, "20261124-110000-bbbbbb", client=fake)
+    finally:
+        agent.LANG.reset(tok)
+    sys_pt = fake.calls[0]["system"]
+    fake_en = FakeClient([reply("end_turn", text("Ok."))])
+    agent.coach_session(store, "20261124-110000-bbbbbb", client=fake_en)
+    sys_en = fake_en.calls[0]["system"]
+    assert len(sys_en) == 1 and len(sys_pt) == 2
+    assert sys_pt[0] == sys_en[0] and "cache_control" in sys_pt[0]
+    assert "Brazilian Portuguese" in sys_pt[1]["text"] and "cache_control" not in sys_pt[1]

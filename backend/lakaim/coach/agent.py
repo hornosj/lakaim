@@ -4,6 +4,7 @@ beta), because the Sprite gateway only forwards the Messages API."""
 
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import os
@@ -64,6 +65,17 @@ class CoachUnavailable(RuntimeError):
     pass
 
 
+# The interface language (x-lakaim-lang, set per request by the server): the coach
+# writes in it. It goes in a short block AFTER the cached one, so the cached prefix is
+# the same in both languages.
+LANG: contextvars.ContextVar[str] = contextvars.ContextVar("lakaim_lang", default="en")
+LANG_NOTE = {
+    "pt": "Language: write every message to the player in Brazilian Portuguese, with correct accents "
+          "(\u00e1, \u00e7, \u00e3...). Keep KovaaK's map names, Lakaim scenario names and units as they are. "
+          "Tool outputs are in English; translate what you quote from them.",
+}
+
+
 def _system(text: str | None = None) -> list[dict]:
     # The tools come before the system prompt in the prompt order: this breakpoint caches
     # both (~11k tokens for the coach). LAKAIM_CACHE_TTL=1h swaps the default 5 min
@@ -72,7 +84,11 @@ def _system(text: str | None = None) -> list[dict]:
     cc = {"type": "ephemeral"}
     if os.environ.get("LAKAIM_CACHE_TTL") == "1h":
         cc["ttl"] = "1h"
-    return [{"type": "text", "text": text or prompts.SYSTEM, "cache_control": cc}]
+    blocks = [{"type": "text", "text": text or prompts.SYSTEM, "cache_control": cc}]
+    note = LANG_NOTE.get(LANG.get())
+    if note:
+        blocks.append({"type": "text", "text": note})
+    return blocks
 
 
 def _with_tail_cache(messages: list[dict]) -> list[dict]:

@@ -1,3 +1,4 @@
+import { getLang } from "./i18n";
 import type { SessionPayload } from "./trainer/types";
 import type { KvkMap, KvkVariant } from "./trainer/kvkMaps";
 import { registerSce, type SceMap } from "./trainer/sce";
@@ -37,6 +38,7 @@ function api(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   const code = currentCode();
   if (code) headers.set("x-lakaim-code", code);
+  headers.set("x-lakaim-lang", getLang()); // the coach answers in the interface's language
   return fetch(url, { ...init, headers });
 }
 
