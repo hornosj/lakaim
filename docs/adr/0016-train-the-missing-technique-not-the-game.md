@@ -1,6 +1,6 @@
 # 0016 — Train the missing technique, not a copy of the game
 
-Date: 2026-11-29 · Status: accepted (steps 1–3 in the code; 4–5 planned)
+Date: 2026-11-29 · Status: accepted (steps 1–5 in the code; live run and evals missing)
 
 ## Context
 

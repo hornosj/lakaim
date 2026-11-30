@@ -1,6 +1,6 @@
 # Techniques: from a recording to the drill that trains it
 
-Status: steps 1–3 in the code (2026-11-29), on the `techniques` branch. The
+Status: steps 1–5 in the code (2026-11-29), on the `techniques` branch; the generator agent's prompt is new and has not run against the real model yet. The
 decision is [ADR 0016](adr/0016-train-the-missing-technique-not-the-game.md).
 
 ## The flow (target)
@@ -108,13 +108,49 @@ if rejected); clicks were never throttled. Check: record 20 s with Notepad in
 front and look at `hold.mouse_hz` (≈ 1000 expected). Fallback if a build ignores
 the flag: `HKCU\Control Panel\Mouse\RawMouseThrottleEnabled = 0` and sign out.
 
+## Step 4: phases in the engine
+
+- `ScenarioSpec.phases` (`web/src/trainer/catalog.ts`): each phase has its own
+  interaction, targets, radius, motion, spawn, staircase and three mechanics
+  borrowed from the `.sce` maps: `lifetimeMs` (a timed target), `spawnNear` (a
+  ring around the crosshair) and `accuracyWeighted` (misses cut the score).
+- `phasedScenario` (`scenarios.ts`) runs one `specScenario` per phase, back to
+  back; phase k numbers its targets from k × 100000, and `interaction` is a
+  getter, so the engine switches between clicking and holding.
+- The bot follows the interaction per frame; `npm run bot -- --spec <spec.json>
+  <session.json>` plays one spec and prints kills per phase.
+- `analyze_phases` (`spec_analysis.py`) cuts the session per phase (time rebased,
+  angles absolute) and reads each phase with its own spec; the result has
+  `phases[]` (score, summary, expired targets, staircase) and the Results screen
+  shows a Phases table. Stars of a composed map come from its adaptive phase.
+
+## Step 5: the composer (`backend/lakaim/composer.py`)
+
+- **Blocks:** 11 parametric phase recipes written in code (`micro_static`,
+  `cluster_precise`, `timed_flicks`, `vertical_heads`, `head_line`,
+  `strafe_heads`, `duel_flicks`, `strafe_track`, `reactive_track`,
+  `smooth_small`, `wide_switch`). Each lists the techniques it trains, its
+  mechanics and whether it is a **transfer** block (Valorant-like). Their numbers
+  come from the match (`composer.context`: head radius, enemy speed and rhythm,
+  reaction without anticipations, flick distance, the duel angles).
+- **The agent decides** (`compose_scenario` tool): three blocks, the technique
+  each attacks, why (a number from `get_technique_gaps`), the seconds (10–30,
+  ≤ 60 total) and the KovaaK's map that inspired it (`find_maps`).
+- **Code validates** and explains a refusal so the agent can fix the plan:
+  exactly 3 phases, known blocks, no repeats, a block that trains the named
+  technique, a reason, the last phase a transfer block, and not one of the
+  player's last 5 composed drills (novelty).
+- `create_scenario` (the single-phase scenario) stays as the fallback when no
+  gap reaches 0.3.
+
 ## Next steps
 
 3. ~~Reclassify the maps from the `.sce` into a technique profile~~ (done);
    compare with the owner's 30 labels.
-4. Phases in `ScenarioSpec`, the `.sce` mechanics on the Lakaim engine, and
-   analysis per phase.
-5. The composer (retrieval, LLM plan with a schema, numbers by code, harness,
-   novelty), with evals for diversity, fit to the gaps and playability.
+4. ~~Phases in the engine~~ (done).
+5. ~~The composer~~ (done). Missing: a live run of the generator agent, evals for
+   diversity (different drills for different players and matches), fit to the
+   gaps and playability (harness bots per phase on the Sprite), and the human
+   test of a composed drill.
 6. Confirm 1000 Hz with recorder 0.3.3 in a real match, then turn on the grip
    and tremor measures.

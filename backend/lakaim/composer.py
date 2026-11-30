@@ -1,0 +1,263 @@
+"""Composed scenarios: a 3-phase, ≤ 60 s drill built for the player's technique gaps
+(ADR 0016, step 5).
+
+Division of labour:
+- the LLM (the generator agent) DECIDES the plan: three blocks from `BLOCKS`, the
+  technique each one attacks, the reason (a number from the recording) and the KovaaK's
+  map that inspired it;
+- this module COMPUTES the numbers from the match (head size, strafe speed and rhythm,
+  reaction, the duel angles) and VALIDATES the plan: three phases, 10–30 s each,
+  ≤ 60 s total, the last one a transfer block, no block twice, and not the same plan
+  as one of the player's recent composed scenarios (novelty).
+
+A block is a parametric phase recipe, written once and tested; the variety comes from
+combining them for each player, not from free-form parameters the model would invent.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from dataclasses import dataclass
+from typing import Callable
+
+import numpy as np
+
+from . import techniques
+
+PHASES = 3
+MAX_TOTAL_S = 60
+PHASE_S = (10, 30)
+NOVELTY_WINDOW = 5  # a plan may not repeat any of the player's last 5 composed scenarios
+
+
+@dataclass(frozen=True)
+class Ctx:
+    """What the blocks need from the match, already measured (recording.py)."""
+
+    head_r: float  # median head radius (°)
+    strafe_speed: float  # median enemy speed (°/s)
+    switch_ms: float  # typical time between the enemies' side switches
+    reaction_ms: float
+    flick_deg: float  # median distance from the crosshair to the head at the appearance
+    offsets: list  # duel angles relative to the crosshair, mirrored: [[yaw, pitch], ...]
+
+
+def context(duels: list[dict]) -> Ctx:
+    ds = [d for d in duels if d.get("flick_deg") is not None]
+    med = lambda k, default: float(np.median([d[k] for d in ds if d.get(k) is not None])) if any(d.get(k) is not None for d in ds) else default  # noqa: E731
+    seg = [d["duration_ms"] / (d["enemy_reversals"] + 0.5) for d in ds if d.get("enemy_reversals")]
+    rts = [d["reaction_ms"] for d in ds if d.get("reaction_ms") is not None and not d.get("anticipated")]
+    offsets = []
+    for d in ds:
+        y, p = round(d["offset_yaw"], 2), round(d["head_offset_pitch"], 2)
+        if abs(y) <= 33 and abs(p) <= 12:  # inside the transfer blocks' area (35° × 14°)
+            offsets += [[y, p], [-y, p]]
+    return Ctx(
+        head_r=float(np.clip(med("head_radius_deg", 0.3), 0.15, 1.2)),
+        strafe_speed=float(np.clip(med("enemy_speed_deg_s", 10.0), 4.0, 60.0)),
+        switch_ms=float(np.clip(np.median(seg) if seg else 900.0, 250.0, 2000.0)),
+        reaction_ms=float(np.clip(np.median(rts) if rts else 250.0, 150.0, 450.0)),
+        flick_deg=float(np.clip(med("flick_deg", 5.0), 1.5, 25.0)),
+        offsets=offsets,
+    )
+
+
+def _phase(name, interaction, radius, motion, box, targets=1, hp_ms=0, sep=0.0, **mech) -> dict:
+    return {"name": name, "interaction": interaction, "targets": targets, "radiusDeg": round(radius, 3),
+            "hpMs": hp_ms, "box": {"yaw": round(box[0], 1), "pitch": round(box[1], 1)}, "minSpawnSepDeg": sep,
+            "motion": motion, **{k: v for k, v in mech.items() if v is not None}}
+
+
+def _adaptive_radius(r: float) -> dict:
+    # the same staircase as the generated scenario: start big, shrink every two hits toward the real head
+    return {"param": "radius", "start": round(float(np.clip(r * 3.0, 0.8, 2.4)), 3), "min": round(max(0.2, r * 0.8), 3),
+            "max": 3.5, "harderIs": "down", "step": 1.15, "fineStep": 1.06, "fineAfter": 4, "upAfter": 2,
+            "trialTimeoutMs": 2500}
+
+
+@dataclass(frozen=True)
+class Block:
+    id: str
+    what: str  # one line for the agent
+    trains: tuple[str, ...]
+    mechanics: tuple[str, ...]  # in the kvk_maps MECHANICS vocabulary
+    transfer: bool  # Valorant-like: may close the drill
+    build: Callable[[Ctx], dict]
+
+
+BLOCKS: tuple[Block, ...] = (
+    Block("micro_static", "one tiny still target in a ring 2–8° around the crosshair; misses cut the score",
+          ("braking", "micro", "shot_timing"), ("static", "spawn_near_crosshair", "accuracy_score", "tiny_target"), False,
+          lambda c: _phase("Stop on it", "click", max(0.4, 1.6 * c.head_r), {"kind": "static"}, (20, 10),
+                           spawnNear={"minDeg": 2.0, "maxDeg": round(max(6.0, min(c.flick_deg, 10.0)), 1)},
+                           accuracyWeighted=True)),
+    Block("cluster_precise", "three tiny still targets packed in a small area; misses cut the score",
+          ("micro", "braking", "shot_timing", "switching"), ("static", "tight_cluster", "multiple_targets", "accuracy_score"), False,
+          lambda c: _phase("Tight cluster", "click", max(0.35, 1.4 * c.head_r), {"kind": "static"}, (8, 5), targets=3,
+                           sep=1.5, accuracyWeighted=True)),
+    Block("timed_flicks", "one still target far from the last that vanishes if not hit in time (about 2.3× the reaction)",
+          ("reaction", "commit", "flick_start"), ("static", "timed_targets", "wide_spread"), False,
+          lambda c: _phase("Gone if you wait", "click", max(0.55, 2.0 * c.head_r), {"kind": "static"}, (30, 10), sep=10.0,
+                           lifetimeMs=int(np.clip(2.3 * c.reaction_ms, 450, 900)))),
+    Block("vertical_heads", "two still heads at very different heights; the flick has to land at the right height",
+          ("vertical", "flick_start"), ("static", "vertical_spread", "multiple_targets", "accuracy_score"), False,
+          lambda c: _phase("Head height", "click", max(0.45, 1.6 * c.head_r), {"kind": "static"}, (18, 14), targets=2,
+                           sep=7.0, accuracyWeighted=True)),
+    Block("head_line", "heads that appear for a moment along one horizontal line at head height, close to the crosshair",
+          ("placement", "vertical", "reaction"), ("static", "timed_targets"), True,
+          lambda c: _phase("On the head line", "click", max(0.45, 1.5 * c.head_r), {"kind": "static"}, (25, 1.5), sep=3.0,
+                           lifetimeMs=int(np.clip(3.0 * c.reaction_ms, 600, 1200)),
+                           spawn={"kind": "offsets", "offsets": [[o[0], 0.0] for o in c.offsets if abs(o[0]) <= 23] or [[4, 0], [-4, 0]], "jitterDeg": 1.0})),
+    Block("strafe_heads", "heads at the angles of your duels, strafing at your enemies' speed and rhythm; size adapts toward the real head",
+          ("strafe_follow", "shot_timing", "placement"), ("strafe", "head_hitbox"), True,
+          lambda c: {**_phase("Your duels", "click", c.head_r,
+                              {"kind": "strafe", "speed": round(c.strafe_speed, 1), "minMs": int(max(200, 0.6 * c.switch_ms)),
+                               "maxMs": int(min(2500, 1.4 * c.switch_ms)), "bob": 0}, (35, 14),
+                              spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5}),
+                     "adaptive": _adaptive_radius(c.head_r)}),
+    Block("duel_flicks", "still heads at the angles of your duels that vanish after about 3× your reaction; misses cut the score",
+          ("shot_timing", "reaction", "placement"), ("static", "timed_targets", "head_hitbox"), True,
+          lambda c: _phase("Your angles, fast", "click", max(0.45, 1.8 * c.head_r), {"kind": "static"}, (35, 14),
+                           lifetimeMs=int(np.clip(3.0 * c.reaction_ms, 600, 1200)), accuracyWeighted=True,
+                           spawn={"kind": "offsets", "offsets": c.offsets or [[5, 0], [-5, 0]], "jitterDeg": 1.5})),
+    Block("strafe_track", "hold the fire on one head strafing faster than your enemies, with short side switches",
+          ("strafe_follow", "smooth_tracking"), ("strafe", "tracking_score"), True,
+          lambda c: _phase("Ride the strafe", "track", max(0.7, 2.5 * c.head_r),
+                           {"kind": "strafe", "speed": round(min(60.0, 1.5 * c.strafe_speed + 8), 1),
+                            "minMs": int(max(200, 0.5 * c.switch_ms)), "maxMs": int(min(1600, 1.1 * c.switch_ms)), "bob": 1.0},
+                           (25, 8))),
+    Block("reactive_track", "hold the fire on a target that changes direction abruptly",
+          ("strafe_follow", "smooth_tracking", "reaction"), ("reactive_dodge", "tracking_score"), False,
+          lambda c: _phase("Read the turn", "track", 0.9, {"kind": "erratic", "speed": 28.0, "minMs": 250, "maxMs": 650},
+                           (25, 10))),
+    Block("smooth_small", "hold the fire on a small target gliding on slow curves: one continuous, light movement",
+          ("smooth_tracking", "grip", "micro"), ("tracking_score", "tiny_target"), False,
+          lambda c: _phase("Light hand", "track", 0.55, {"kind": "smooth", "speed": 14.0, "turn": 90}, (18, 8))),
+    Block("wide_switch", "three targets far apart that need a short hold to die: reach each one in one go",
+          ("switching", "arm_control", "commit"), ("multi_hit", "wide_spread", "multiple_targets"), False,
+          lambda c: _phase("Across the wall", "hold-kill", 1.0, {"kind": "static"}, (45, 12), targets=3, hp_ms=180,
+                           sep=18.0)),
+)
+BY_ID = {b.id: b for b in BLOCKS}
+
+
+def signature(spec: dict) -> tuple:
+    return tuple(p.get("block") for p in spec.get("phases") or [])
+
+
+class PlanError(ValueError):
+    pass
+
+
+def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
+            recording_ids: list[str] | None = None) -> dict:
+    """Builds the composed ScenarioSpec from the agent's plan, or raises PlanError
+    explaining what to change. plan = {name, blurb, phases: [{block, technique, why,
+    inspired_by, seconds}]}."""
+    phases = plan.get("phases") or []
+    problems = []
+    if len(phases) != PHASES:
+        problems.append(f"the drill has exactly {PHASES} phases (got {len(phases)})")
+    ids = [p.get("block") for p in phases]
+    unknown = [b for b in ids if b not in BY_ID]
+    if unknown:
+        problems.append(f"unknown blocks: {unknown} (use {', '.join(BY_ID)})")
+    if len(set(ids)) != len(ids):
+        problems.append("each block only once")
+    secs = [int(p.get("seconds") or 20) for p in phases]
+    if any(not (PHASE_S[0] <= s <= PHASE_S[1]) for s in secs):
+        problems.append(f"each phase lasts {PHASE_S[0]}–{PHASE_S[1]} s (got {secs})")
+    if sum(secs) > MAX_TOTAL_S:
+        problems.append(f"the drill lasts at most {MAX_TOTAL_S} s (got {sum(secs)})")
+    if phases and ids[-1] in BY_ID and not BY_ID[ids[-1]].transfer:
+        transfer = [b.id for b in BLOCKS if b.transfer]
+        problems.append(f"the last phase brings it back to the game: use a transfer block ({', '.join(transfer)})")
+    for p in phases:
+        b = BY_ID.get(p.get("block"))
+        if b and p.get("technique") not in b.trains:
+            problems.append(f"{b.id} does not train {p.get('technique')!r} (it trains {', '.join(b.trains)})")
+        if not (p.get("why") or "").strip():
+            problems.append(f"{p.get('block')}: say why, with the player's number")
+    if not problems:
+        recent_sigs = [signature(s) for s in (recent or [])[-NOVELTY_WINDOW:]]
+        if tuple(ids) in recent_sigs:
+            problems.append("the player already has this exact drill: change at least one block")
+    if problems:
+        raise PlanError("; ".join(problems))
+    ds = [d for d in duels if d.get("flick_deg") is not None]
+    if len(ds) < 4:
+        raise PlanError(f"too few duels ({len(ds)}); record a longer match")
+
+    ctx = context(ds)
+    built, rules = [], []
+    for p, s in zip(phases, secs):
+        b = BY_ID[p["block"]]
+        ph = b.build(ctx)
+        ph.update(durationMs=s * 1000, technique=p["technique"], why=p["why"].strip()[:200], block=b.id,
+                  inspired_by=(p.get("inspired_by") or "")[:80])
+        built.append(ph)
+        rules.append(f"{ph['name']} ({s} s, {techniques.BY_ID[p['technique']].name.lower()}): {b.what}")
+    box = {"yaw": max(p["box"]["yaw"] for p in built), "pitch": max(p["box"]["pitch"] for p in built)}
+    first = built[0]
+    digest = hashlib.sha1(json.dumps([ids, secs, round(ctx.head_r, 2), round(ctx.strafe_speed, 1)]).encode()).hexdigest()[:8]
+    inter = [p["interaction"] for p in built]
+    category = "tracking" if inter.count("track") >= 2 else "switching" if "hold-kill" in inter else "clicking"
+    return {
+        "id": f"composto-{digest}",
+        "family": "gerado",
+        "name": (plan.get("name") or "Composed for you").strip()[:60],
+        "category": category,
+        "subcategory": "Composed from your duels",
+        "tier": "gerado",
+        "adaptive": None,
+        "durationMs": sum(secs) * 1000,
+        "interaction": first["interaction"],
+        "targets": first["targets"],
+        "radiusDeg": first["radiusDeg"],
+        "hpMs": first["hpMs"],
+        "box": box,
+        "minSpawnSepDeg": first["minSpawnSepDeg"],
+        "motion": first["motion"],
+        "voltaic": [],
+        "blurb": (plan.get("blurb") or "").strip()[:300],
+        "phases": built,
+        "source": {
+            "recordings": recording_ids or [],
+            "duels": len(ds),
+            "focus": "+".join(p["technique"] for p in phases),
+            "focus_duels": len(ds),
+            "rules": rules,
+            "created_at": time.strftime("%Y-%m-%d %H:%M"),
+        },
+    }
+
+
+def validate(spec: dict) -> list[str]:
+    """The checks a composed scenario passes before it is saved."""
+    problems = []
+    for p in spec.get("phases") or []:
+        ad = p.get("adaptive")
+        # an adaptive radius starts big and its goal is the real head: check where it starts
+        r = ad["start"] if ad and ad.get("param") == "radius" else p["radiusDeg"]
+        if not (0.2 <= r <= 3.5):
+            problems.append(f"{p['name']}: radius {r}")
+        speed = p["motion"].get("speed", 0)
+        if speed > 140:
+            problems.append(f"{p['name']}: speed {speed}")
+        for o in (p.get("spawn") or {}).get("offsets") or []:
+            if abs(o[0]) > p["box"]["yaw"] or abs(o[1]) > p["box"]["pitch"]:
+                problems.append(f"{p['name']}: spawn point {o} outside the area")
+                break
+        if p.get("lifetimeMs") is not None and not (300 <= p["lifetimeMs"] <= 3000):
+            problems.append(f"{p['name']}: lifetime {p['lifetimeMs']} ms")
+    if spec.get("durationMs", 0) > MAX_TOTAL_S * 1000:
+        problems.append("longer than 60 s")
+    return problems
+
+
+def blocks_card() -> list[dict]:
+    """What the agent sees about the blocks."""
+    return [{"block": b.id, "what": b.what, "trains": list(b.trains), "mechanics": list(b.mechanics),
+             "transfer": b.transfer} for b in BLOCKS]

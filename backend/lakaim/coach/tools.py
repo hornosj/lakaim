@@ -221,6 +221,82 @@ def get_duels(store: Store, recording_id: str, limit: int = 30) -> dict:
     }, 2)
 
 
+def _technique(store: Store, recording_id: str) -> dict | None:
+    """The recording's technique diagnosis (techniques.diagnose); recordings processed
+    before it existed are diagnosed now from what their duels carry."""
+    from .. import techniques
+
+    duels = store.duels(recording_id)
+    if duels is None:
+        return None
+    return duels.get("technique") or techniques.diagnose(duels["duels"], duels.get("hold"))
+
+
+def get_technique_gaps(store: Store, recording_id: str) -> dict:
+    """HOW the hand moved in the match's duels: a gap 0-1 per technique (worst first),
+    with the numbers behind it and how to execute each one (ADR 0016)."""
+    from .. import techniques
+
+    diag = _technique(store, recording_id)
+    if diag is None:
+        return {"error": f"recording {recording_id} does not exist or has not been processed"}
+    rows = []
+    for r in diag["techniques"]:
+        card = techniques.card(r["technique"])
+        rows.append({"technique": r["technique"], "name": r["name"], "gap": r["gap"], "confidence": r["confidence"],
+                     "evidence": [f"{e['label']}: {e['value']}{e['unit']} (good {e['good']}, poor {e['poor']}, n={e['n']})"
+                                  for e in r["evidence"]],
+                     "cue": card["cue"], "mistake": card["mistake"]})
+    return _round({"recording_id": recording_id, "gaps": rows, "notes": diag.get("notes", []),
+                   "bounds": diag.get("bounds"),
+                   "note": "gap 0 = fine, 1 = the weakest; attack the top gaps with high or medium confidence"}, 2)
+
+
+def find_maps(store: Store, recording_id: str, k: int = 8) -> dict:
+    """KovaaK's maps whose technique profile covers this recording's gaps, with
+    different mechanics: references for the composer's phases."""
+    from .. import techniques
+    from . import knowledge
+
+    diag = _technique(store, recording_id)
+    if diag is None:
+        return {"error": f"recording {recording_id} does not exist or has not been processed"}
+    gaps = {r["technique"]: r["gap"] for r in diag["techniques"] if r["gap"] >= 0.3 and r["confidence"] != "low"}
+    if not gaps:
+        return {"maps": [], "note": "no technique gap at or above 0.3 with enough confidence"}
+    maps = techniques.maps_for(gaps, knowledge.raw_maps().get("maps", []), k=max(3, min(int(k), 12)))
+    return _round({"gaps_used": gaps, "maps": maps}, 2)
+
+
+def compose_scenario(store: Store, recording_id: str, phases: list, name: str = "", blurb: str = "") -> dict:
+    """The GENERATOR AGENT's tool: builds the 3-phase drill from the chosen blocks; the
+    numbers come from the duels (composer.py). On a bad plan it says what to change."""
+    from .. import composer
+
+    duels = store.duels(recording_id)
+    if duels is None:
+        return {"error": f"recording {recording_id} does not exist or has not been processed"}
+    recent = [s for s in reversed(store.generated()) if s.get("phases")]
+    try:
+        spec = composer.compose(duels["duels"], {"name": name, "blurb": blurb, "phases": phases}, recent=recent,
+                                recording_ids=[recording_id])
+    except composer.PlanError as e:
+        return {"error": f"plan rejected: {e}"}
+    problems = composer.validate(spec)
+    if problems:
+        return {"error": "the scenario failed validation: " + "; ".join(problems)}
+    store.save_generated(spec)
+    return _round({
+        "created": {"id": spec["id"], "name": spec["name"], "focus": spec["source"]["focus"]},
+        "scenario_id": spec["id"],
+        "phases": [{"name": p["name"], "block": p["block"], "technique": p["technique"], "seconds": p["durationMs"] // 1000,
+                    "radius_deg": p["radiusDeg"], "motion": p["motion"]["kind"],
+                    **({"lifetime_ms": p["lifetimeMs"]} if p.get("lifetimeMs") else {})} for p in spec["phases"]],
+        "rules": spec["source"]["rules"],
+        "note": "the scenario already shows up for the player under Scenarios -> Made for you",
+    })
+
+
 def create_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:
     """The GENERATOR AGENT's tool: creates the scenario with the chosen focus."""
     from .. import generator
@@ -525,8 +601,57 @@ TOOLS += [
     },
 ]
 
-# the map generator agent: only reads matches and creates the scenario
-GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels")] + [CREATE_SCHEMA]
+GAPS_SCHEMA: dict = {
+    "name": "get_technique_gaps",
+    "description": "HOW the player's hand moved in a recorded match: a gap 0-1 per aim technique (reaction, flick start, "
+    "braking, committing, micro-adjustment, shot timing, vertical control, crosshair placement, following a strafe, "
+    "grip), worst first, with the numbers behind each one, the confidence and how to execute it (the cue).",
+    "input_schema": _schema({"recording_id": {"type": "string"}}, ["recording_id"]),
+}
+TOOLS.append(GAPS_SCHEMA)
+
+FIND_MAPS_SCHEMA: dict = {
+    "name": "find_maps",
+    "description": "KovaaK's maps from the player's playlists whose technique profile covers this recording's gaps, "
+    "picked to have DIFFERENT mechanics. Use them as references: each phase may borrow one map's mechanic (inspired_by).",
+    "input_schema": _schema({"recording_id": {"type": "string"},
+                             "k": {"type": "integer", "description": "how many (3-12, default 8)"}}, ["recording_id"]),
+}
+
+COMPOSE_SCHEMA: dict = {
+    "name": "compose_scenario",
+    "description": "Builds and publishes a 3-phase drill (at most 60 s) for the player's technique gaps. You choose, per "
+    "phase, a BLOCK (see the system prompt), the technique it attacks, why (the player's number) and the KovaaK's map "
+    "that inspired it; the numbers (size, speed, timing, angles) come from the match. The last phase must be a transfer "
+    "block. If the plan is rejected, the error says what to change: fix it and call again.",
+    "input_schema": _schema(
+        {
+            "recording_id": {"type": "string"},
+            "name": {"type": "string", "description": "short drill name (up to 60 characters)"},
+            "blurb": {"type": "string", "description": "one sentence: what the drill does for this player"},
+            "phases": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": _schema(
+                    {
+                        "block": {"type": "string"},
+                        "technique": {"type": "string"},
+                        "why": {"type": "string", "description": "the player's number that led to this phase, one sentence"},
+                        "inspired_by": {"type": "string", "description": "exact name of the KovaaK's map from find_maps (optional)"},
+                        "seconds": {"type": "integer", "description": "10-30; the three add up to at most 60"},
+                    },
+                    ["block", "technique", "why", "seconds"],
+                ),
+            },
+        },
+        ["recording_id", "name", "phases"],
+    ),
+}
+
+# the map generator agent: reads matches and creates the scenario (composed, or the single-phase one)
+GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps")] + [
+    FIND_MAPS_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
 
 HANDLERS: dict[str, Callable[..., dict]] = {
     "list_sessions": list_sessions,
@@ -537,6 +662,9 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "get_duels": get_duels,
     "generate_scenario": generate_scenario,
     "create_scenario": create_scenario,
+    "get_technique_gaps": get_technique_gaps,
+    "find_maps": find_maps,
+    "compose_scenario": compose_scenario,
     "get_progress": get_progress,
     "search_knowledge": search_knowledge,
     "create_map_variant": create_map_variant,

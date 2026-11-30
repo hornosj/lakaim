@@ -134,7 +134,8 @@ def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
     models = [c["model"] for c in fake.calls]
     assert models == [llm.MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.MODEL]
     gen_tools = {t["name"] for t in fake.calls[1]["tools"]}
-    assert gen_tools == {"list_recordings", "get_duels", "create_scenario"}
+    assert gen_tools == {"list_recordings", "get_duels", "get_technique_gaps", "find_maps", "compose_scenario",
+                         "create_scenario"}
     coach_result = json.loads(fake.calls[4]["messages"][-1]["content"][0]["content"])
     assert coach_result["cenario"]["focus"] == "overshoot" and "overshoot" in coach_result["explicacao_do_gerador"]
 
@@ -177,7 +178,7 @@ def test_loop_runs_the_tool_and_returns_the_text(store):
     first = fake.calls[0]
     assert first["model"] == llm.MODEL
     assert first["thinking"] == {"type": "adaptive"}
-    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS) - {"create_scenario"}
+    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps"}
 
 
 def test_loop_stops_at_the_turn_cap(store, monkeypatch):

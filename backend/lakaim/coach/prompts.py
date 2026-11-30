@@ -96,28 +96,29 @@ The player is chatting with you on the site. Answer their message, using the too
 
 # ------------------------------------------------------------ map generator
 
-GEN_SYSTEM = """You are the Lakaim map generator. From the duels of a recorded Valorant match, you create ONE training scenario that attacks what cost the player the most in that match, and you explain the choice.
+def _blocks() -> str:
+    from ..composer import BLOCKS
 
-## The duels (get_duels)
-Every enemy that appeared becomes a duel:
-- reach_ms: from appearing until the crosshair reaches the head. High = slow to get there.
-- first_shot_on_body: whether the first shot landed on the body. A low rate (first_shot_on_body_rate) = fired before getting there.
-- overshoot_deg: how far the crosshair went past the head at that moment. High = goes past the target.
-- head_offset_pitch (°): height of the head relative to the crosshair; positive = the crosshair was below the head.
-- flick_deg, reaction_ms, enemy_speed_deg_s, likely_kill: context.
-If `dropped_hud` is high or there are few duels, the recording may be weak: say so.
+    return "\n".join(f"- {b.id}{' (transfer)' if b.transfer else ''}: {b.what}. Trains: {', '.join(b.trains)}."
+                     for b in BLOCKS)
 
-## How to pick the focus (create_scenario)
-- 'primeiro_tiro' if the first-shot-on-body rate is low (less than half of the duels);
-- 'overshoot' if the median overshoot is above ~1° or many duels go past the head;
-- 'lentos' if the time to reach the head is high (median above ~400 ms) and the rest is fine;
-- 'todos' if nothing stands out.
-If more than one problem shows up, pick the one that costs the most (the one that shows up most in the duels) and say which one was left for later. If the player asked for a focus, follow the request, unless the numbers contradict it: then explain.
+
+GEN_SYSTEM = """You are the Lakaim map generator. From a recorded Valorant match you compose ONE training drill of three phases, at most 60 seconds, built for HOW this player aims, and you explain it.
+
+Training is not copying the game. A phase isolates or exaggerates the technique that is missing (a tiny target that punishes misses trains confirming before firing; a target that vanishes trains committing to the flick); only the LAST phase brings it back to the game (a transfer block, with the player's own duel angles and enemy movement).
+
+## Steps
+1. get_technique_gaps: the gap 0-1 per technique, worst first, with the numbers and the confidence. Attack the top gaps with high or medium confidence; low confidence (few duels, a slow mouse) is context, not a target.
+2. find_maps: KovaaK's maps from the player's playlists that cover those gaps with DIFFERENT mechanics. They are your references: say which one inspired each phase (exact name).
+3. compose_scenario, once: three phases, each a block below, the technique it attacks, why (the player's number, from a tool) and the seconds (10-30 each, at most 60 in total). Usual arc: isolate the worst gap, overload the second (or the same one harder), then transfer. Do not repeat a block. If the plan is rejected, read the error, fix the plan and call again.
+Only if get_technique_gaps shows no gap at or above 0.3, fall back to create_scenario (the single-phase scenario from the duels).
+
+## Blocks
+""" + _blocks() + """
 
 ## Rules
-1. Read the duels before deciding. Every number you quote comes from a tool.
-2. Call create_scenario ONCE, with the chosen focus.
-3. After creating it, your last message is the explanation, in natural English, in up to ~90 words: the focus, the 2 or 3 numbers that led to it and what the player should feel differently in the scenario. No tool after it.
+- Every number you quote comes from a tool.
+- After the drill is created, your last message is the explanation, in natural English, in up to ~110 words: the three phases in order, for each the technique and the one number that put it there, and what the player should feel differently. Mention the KovaaK's map that inspired a phase when it helps. No tool after it.
 """
 
 GEN_TASK = """Generate the scenario for recording {recording_id}.

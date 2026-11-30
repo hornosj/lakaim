@@ -1,4 +1,4 @@
-import type { Analysis, Summary } from "../api";
+import type { Analysis, PhaseResult, Summary } from "../api";
 import { catalogName, type ScenarioSpec } from "../trainer/catalog";
 import { CoachChat, CoachReadingPanel } from "./Coach";
 import StaircaseChart from "./StaircaseChart";
@@ -41,10 +41,42 @@ const SCORE_LABELS: Record<string, string> = {
   aproveitamento: "Fire efficiency",
   realinhamentos_perdidos: "Missed realigns",
   equilibrio: "Equilibrium",
+  fases: "Phases",
+  pontos: "Points",
   sucesso: "Success",
   testes: "Trials",
   mudancas_de_direcao: "Direction changes",
 };
+
+// the techniques of backend/lakaim/techniques.py, as the player reads them
+const TECHNIQUE_LABEL: Record<string, string> = {
+  reaction: "Reaction",
+  flick_start: "Flick start",
+  braking: "Braking",
+  commit: "Committing to the flick",
+  micro: "Micro-adjustment",
+  shot_timing: "Shot timing",
+  vertical: "Vertical control",
+  placement: "Crosshair placement",
+  strafe_follow: "Following a strafe",
+  grip: "Light grip",
+  smooth_tracking: "Smooth tracking",
+  switching: "Target switching",
+  arm_control: "Arm control",
+};
+
+function phaseResult(p: PhaseResult): string {
+  const sc = p.score ?? {};
+  const parts: string[] = [];
+  if (typeof sc.abates === "number") parts.push(`${sc.abates} kills`);
+  if (typeof sc.acerto === "number") parts.push(`${Math.round(sc.acerto * 100)}% accuracy`);
+  if (typeof sc.pontos === "number") parts.push(`${sc.pontos} points`);
+  if (typeof sc.tempo_na_mira === "number") parts.push(`${Math.round(sc.tempo_na_mira * 100)}% on target`);
+  if (typeof sc.aproveitamento === "number") parts.push(`${Math.round(sc.aproveitamento * 100)}% of firing on target`);
+  if (typeof p.expired === "number" && p.expired > 0) parts.push(`${p.expired} got away`);
+  if (p.adaptive?.equilibrium != null) parts.push(`settled at ${p.adaptive.equilibrium.toFixed(2)}°`);
+  return parts.join(" · ") || "—";
+}
 
 const TIER_LABEL: Record<string, string> = {
   novato: "Novice",
@@ -171,8 +203,36 @@ export default function Results({
         </section>
       )}
 
+      {analysis.phases && analysis.phases.length > 0 && (
+        <section className="panel">
+          <h3>Phases</h3>
+          <table className="small phases">
+            <thead>
+              <tr>
+                <th>Phase</th>
+                <th>Trains</th>
+                <th>Result</th>
+                <th>Why it is here</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analysis.phases.map((p) => (
+                <tr key={p.phase}>
+                  <td>
+                    {p.phase}. {p.name}
+                  </td>
+                  <td>{TECHNIQUE_LABEL[p.technique] ?? p.technique}</td>
+                  <td>{phaseResult(p)}</td>
+                  <td className="muted">{p.why}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <section className="cards">
-        {Object.entries(summary).map(([k, s]) => (
+        {Object.entries(summary ?? {}).map(([k, s]) => (
           <SummaryCard key={k} name={k} s={s} />
         ))}
       </section>

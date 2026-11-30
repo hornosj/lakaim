@@ -98,7 +98,7 @@ def analyze(session: dict) -> dict:
         # a composed scenario: each phase on its own (ADR 0016)
         phases = analyze_phases(session, kin)
         kills = sum((p.get("score") or {}).get("abates") or 0 for p in phases)
-        out.update(spec=spec, scenario_name=spec.get("name"), category=spec.get("category"), phases=phases,
+        out.update(spec=spec, scenario_name=spec.get("name"), category=spec.get("category"), phases=phases, summary={},
                    score={"abates": kills, "abates_por_minuto": kills / (duration / 60000.0), "fases": len(phases)})
         return out
     if spec is not None:

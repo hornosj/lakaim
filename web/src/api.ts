@@ -117,6 +117,20 @@ export interface FlickTrial {
   efficiency: number | null;
 }
 
+export interface PhaseResult {
+  phase: number;
+  name: string;
+  technique: string;
+  why: string;
+  interaction: string;
+  start_ms: number;
+  duration_ms: number;
+  targets: number;
+  score: Record<string, number | null> | null;
+  expired?: number;
+  adaptive?: { equilibrium: number | null } | null;
+}
+
 export interface Analysis {
   session_id: string;
   scenario: string;
@@ -131,6 +145,8 @@ export interface Analysis {
   };
   score: Record<string, number | null>;
   summary: Record<string, Summary>;
+  // a composed scenario (ADR 0016): each phase analyzed on its own
+  phases?: PhaseResult[];
   by_distance?: Record<string, Record<string, Summary>>;
   rates?: {
     overshoot_past_edge: number | null;

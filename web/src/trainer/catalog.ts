@@ -49,6 +49,8 @@ export interface PhaseSpec extends Mechanics {
   name: string;
   technique: string; // the lakaim.techniques id this phase trains
   why: string; // the player's number that led to it, in one sentence
+  block?: string; // the composer block it was built from (backend/lakaim/composer.py)
+  inspired_by?: string; // the KovaaK's map whose mechanic it borrows
   durationMs: number;
   interaction: Interaction;
   targets: number;

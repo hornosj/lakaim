@@ -89,6 +89,11 @@ def record(sid: str, analysis: dict) -> dict | None:
     raw = ruler.energy(family, tier, metric) if family in ruler.FAMILIES and tier in TIERS else None
     duration_s = float(spec.get("durationMs") or analysis.get("duration_ms") or 60000) / 1000.0
     ad = analysis.get("adaptive") or {}
+    radius = spec.get("radiusDeg")
+    # a composed scenario: the stars come from its adaptive phase (the transfer one, real head as the goal)
+    for i, ph in enumerate(analysis.get("phases") or []):
+        if (ph.get("adaptive") or {}).get("equilibrium") is not None:
+            ad, radius = ph["adaptive"], (spec.get("phases") or [{}] * (i + 1))[i].get("radiusDeg", radius)
     return {
         "sid": sid,
         "at": float(analysis.get("played_at") or _ts_from_sid(sid)),
@@ -99,7 +104,7 @@ def record(sid: str, analysis: dict) -> dict | None:
         "metric": metric,
         "raw_energy": raw,
         "duration_s": duration_s,
-        "radius_deg": spec.get("radiusDeg"),
+        "radius_deg": radius,
         "equilibrium": ad.get("equilibrium"),
         "score": analysis.get("score") or {},
         "summary": analysis.get("summary") or {},

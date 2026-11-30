@@ -112,7 +112,8 @@ class Store:
         (self.generated_dir / f"{spec['id']}.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
 
     def generated(self) -> list[dict]:
-        specs = [json.loads(p.read_text(encoding="utf-8")) for p in self.generated_dir.glob("gerado-*.json")]
+        specs = [json.loads(p.read_text(encoding="utf-8")) for pat in ("gerado-*.json", "composto-*.json")
+                 for p in self.generated_dir.glob(pat)]
         return sorted(specs, key=lambda s: s.get("source", {}).get("created_at", ""), reverse=True)
 
     def variants(self) -> list[dict]:
