@@ -14,7 +14,7 @@ The decisions and their reasons are in the [ADRs](adr/README.md). This file says
 | Public site | https://lakaim.fly.dev (Fly app `lakaim`, `gru`, sleeps without traffic) | live, forwarding mode |
 | Agent and data | Sprite `lakaim-joao` (label `lakaim`), `lakaim` service on port 8080 | live, engine mode, coach through the gateway |
 | Claude | Anthropic connector of the Sprites org, policy `sprite_labels: [lakaim]` | `claude-opus-5-5`, adaptive thinking, medium effort |
-| Code | private repository `hornosj/lakaim`, branch `main` (`english` is the same commit) | published to the Sprite and the Machine on 2026-11-30 |
+| Code | public repository [`hornosj/lakaim`](https://github.com/hornosj/lakaim), branch `main` (`english` is the same commit) | published to the Sprite and the Machine on 2026-11-30 |
 | Players | the owner, personal guest codes, and an account of its own per browser for visitors without a code ([ADR 0017](adr/0017-an-account-per-browser-for-visitors.md)); the shared demo account is the fallback | the owner and two other people have played |
 | Recorder | `lakaim-recorder.exe` 0.3.4, served at `/download/lakaim-recorder.exe` | full mouse rate (the Windows 125 Hz background throttle is bypassed), deletes recordings from the site |
 

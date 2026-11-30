@@ -9,6 +9,8 @@ kinematic measures (resampling, bout segmentation, SPARC, tremor) come from its
 sensor. The browser trainer, the analysis against the real target, the web app
 and the agent are new, built for Fly.io's Hacksgiving 2026.
 
+**Live:** https://lakaim.fly.dev (no sign-up: visitors get a guest account of their own)
+
 **Documentation:** [current state and timeline](docs/current-state.md) ·
 [architecture decisions (ADRs)](docs/adr/README.md) ·
 [gamification](docs/design-gamification.md) ·
@@ -138,20 +140,21 @@ stored history.
 
 `web/src/trainer/catalog.ts` defines 9 original families, one per Voltaic
 benchmark subcategory (KovaaK's S5.5), each with 3 levels, plus the diagnostic
-Flick and Tracking. The scenarios are Lakaim's own; the `voltaic` field only
-points to the benchmark scenario that trains the same skill.
+Flick and Tracking. The engine and parameters are Lakaim's own; the catalog
+shows each family under the KovaaK's name of the scenario that trains the same
+skill (e.g. "VT Pasu", see [ADR 0010](docs/adr/0010-kovaaks-names-and-models.md)).
 
-| Category | Family | Subcategory | Interaction | Trains like |
+| Category | Family (internal id) | Subcategory | Interaction | Trains like |
 |---|---|---|---|---|
-| Clicking | Faísca (Spark) | Dynamic | click | Pasu, Popcorn, domiClick |
-| Clicking | Grade (Grid) | Static | click | 1w4ts, ww5t |
-| Clicking | Trilho (Rail) | Linear | click | Frogtagon, Floating Heads |
-| Tracking | Fio (Thread) | Precise | hold | PGT, Snake Track |
-| Tracking | Vespa (Wasp) | Reactive | hold | Aether, Air Angelic, Ground |
-| Tracking | Órbita (Orbit) | Control | hold | Raw Control, Controlsphere |
-| Switching | Relâmpago (Lightning) | Speed | hold until kill | DotTS, voxTS, EddieTS |
-| Switching | Esquiva (Dodge) | Evasive | hold until kill | AvasiveTS, FlyTS |
-| Switching | Ricochete (Ricochet) | Stability | hold until kill | ControlTS, Penta Bounce |
+| Clicking | Spark (`faisca`) | Dynamic | click | Pasu, Popcorn, domiClick |
+| Clicking | Grid (`grade`) | Static | click | 1w4ts, ww5t |
+| Clicking | Rail (`trilho`) | Linear | click | Frogtagon, Floating Heads |
+| Tracking | Thread (`fio`) | Precise | hold | PGT, Snake Track |
+| Tracking | Wasp (`vespa`) | Reactive | hold | Aether, Air Angelic, Ground |
+| Tracking | Orbit (`orbita`) | Control | hold | Raw Control, Controlsphere |
+| Switching | Lightning (`relampago`) | Speed | hold until kill | DotTS, voxTS, EddieTS |
+| Switching | Dodge (`esquiva`) | Evasive | hold until kill | AvasiveTS, FlyTS |
+| Switching | Ricochet (`ricochete`) | Stability | hold until kill | ControlTS, Penta Bounce |
 
 A parametric engine (`specScenario`) builds all of them from the spec: 5
 movement types (still, strafe, linear, smooth curves, erratic) and 3
@@ -167,7 +170,7 @@ The bot `web/scripts/bot.ts` (`npm run bot`) plays the 27 scenarios with the
 real engine and records real sessions: it is the end-to-end proof of
 engine → session → analysis.
 
-**Adaptive** (`docs/design-adaptive.md`): adaptive Faísca adjusts the target's
+**Adaptive** (`docs/design-adaptive.md`): adaptive Spark adjusts the target's
 speed, target by target, with a staircase that converges to ~70% hits; the
 result is the equilibrium speed. The **harness** (`npm run harness`) has 4
 simulated players play with the real engine and a fixed seed, and proves that a
