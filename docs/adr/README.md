@@ -23,5 +23,6 @@ which Lakaim evolved from.
 | [0013](0013-demo-account-without-credentials.md) | A visitor without a code enters a shared, empty demo account | accepted |
 | [0014](0014-duels-are-enemies-you-reacted-to.md) | A duel is an enemy you reacted to; detection is calibrated on labeled frames | accepted; not published |
 | [0015](0015-kovaaks-maps-from-their-sce.md) | KovaaK's maps run from their own file (.sce, Steam Workshop), not from a classification | accepted; not published |
+| [0016](0016-train-the-missing-technique-not-the-game.md) | Train the missing technique, not a copy of the game: technique measures per duel, gaps and (planned) a composer | accepted; steps 1–2 in the code |
 
 The project's current state and timeline are in [../current-state.md](../current-state.md).

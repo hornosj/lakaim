@@ -45,7 +45,7 @@ from typing import Callable
 import numpy as np
 
 from .kinematics import Kinematics, from_mouse
-from .trials import ANTICIPATION_MS, _onset, _reversals
+from .trials import ANTICIPATION_MS, _corrections, _onset, _reversals
 
 LEFT_DOWN = 0x0001
 VALORANT_YAW = 0.07  # degrees per count at sens 1
@@ -159,6 +159,18 @@ class Duel:
     overshoot_deg: float | None
     likely_kill: bool  # the enemy disappears within 400 ms of a shot on them
     closest_deg: float = float("nan")  # closest the crosshair came to the body's center in the window
+    # HOW the hand moved (technique), not only the outcome. See techniques.py for what each one diagnoses.
+    peak_speed_deg_s: float | None = None  # peak crosshair speed toward the head (the ballistic phase)
+    direction_error_deg: float | None = None  # angle between the first 40 ms of movement and the head
+    landing_along_deg: float | None = None  # where the first movement stopped, along the flick: + past the head, − short
+    landing_pitch_deg: float | None = None  # ...and its height error: + above the head, − below
+    corrections: int | None = None  # submovements after the first one, until the crosshair settles
+    settle_ms: float | None = None  # from appearing until the crosshair STAYS on the head (80 ms)
+    shot_error_deg: float | None = None  # crosshair to head at the first shot
+    shot_pitch_deg: float | None = None  # ...its height part: + crosshair above the head
+    shot_rel_speed_deg_s: float | None = None  # crosshair speed relative to the head at the first shot
+    shot_before_reach: bool | None = None  # fired before the crosshair ever reached the head
+    follow_error_deg: float | None = None  # median crosshair-to-head gap after reaching it, on a moving enemy
 
 
 @dataclass
@@ -177,10 +189,15 @@ class DuelReport:
     # what prevented (or hindered) finding duels, most serious first:
     # [{"code": ..., "message": ...}], human-readable, for the screen
     problems: list[dict] = field(default_factory=list)
+    # the hand while HOLDING an angle (still windows of the whole match): tremor and jitter
+    hold: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
+        from .techniques import diagnose
+
         d = asdict(self)
         d["summary"] = summarize(self.duels)
+        d["technique"] = diagnose(d["duels"], self.hold)
         return d
 
 
@@ -450,6 +467,8 @@ def extract(rec: Recording, progress: Progress | None = None) -> DuelReport:
                 rep.dropped_unengaged += 1
 
     rep.duels.sort(key=lambda d: d.t_appear_ms)
+    say("reading your hand at rest", 0.96)
+    rep.hold = hold_stats(kin, rec.mouse)
     rep.quality = {
         "mouse_events": int(len(rec.mouse)),
         "frames": int(len(rec.frames_ms)),
@@ -586,6 +605,42 @@ def diagnose(rec: Recording, rep: DuelReport) -> list[dict]:
     return out
 
 
+def hold_stats(kin: Kinematics, mouse: np.ndarray) -> dict:
+    """The hand while holding an angle: the still windows of the whole match.
+
+    `jitter_deg` is how much the crosshair wanders with the hand "still" (the
+    angle minus its own slow drift, RMS); `tremor_ratio` is the 8–12 Hz share of
+    that motion, the physiological tremor that a tense grip amplifies. Neither
+    measures grip force, but both rise with it. Needs a mouse polling ≥ 500 Hz:
+    below that the tremor band is too close to Nyquist and the ratio is withheld."""
+    from .measures import tremor
+    from .segments import movement_bouts, quiet_windows
+
+    out: dict = {}
+    dt = np.diff(mouse[:, 0]) if len(mouse) > 1 else np.array([])
+    dt = dt[(dt > 0) & (dt < 50)]
+    hz = float(1000.0 / np.median(dt)) if len(dt) else None
+    out["mouse_hz"] = hz
+    quiet = quiet_windows(kin, movement_bouts(kin))
+    long = [q for q in quiet if q.i1 - q.i0 >= int(0.5 * kin.fs)]
+    out["still_s"] = float(sum(q.i1 - q.i0 for q in long) / kin.fs)
+    if not long:
+        return out
+    rms = []
+    for q in long:
+        x = np.arange(q.i1 - q.i0, dtype=float)
+        for comp in (kin.yaw[q.slice()], kin.pitch[q.slice()]):
+            res = comp - np.polyval(np.polyfit(x, comp, 1), x)
+            rms.append(float(np.sqrt(np.mean(res ** 2))))
+    out["jitter_deg"] = float(np.median(rms))
+    if hz and hz >= 500:
+        tr = tremor(kin, long)
+        if tr is not None:
+            out["tremor_ratio"] = tr.band_power_ratio
+            out["tremor_peak_hz"] = tr.peak_freq_hz
+    return out
+
+
 def _duel(tr: list[tuple], kin: Kinematics, clicks: np.ndarray) -> Duel:
     t0 = tr[0][0]
     t_end = tr[-1][0]
@@ -641,6 +696,8 @@ def _duel(tr: list[tuple], kin: Kinematics, clicks: np.ndarray) -> Duel:
         on_body = bool(abs(kin.yaw[j] - by) <= wdeg / 2 and abs(kin.pitch[j] - bp) <= hdeg / 2)
         likely_kill = bool(on_body and t_end - ts <= 400)
     speed, reversals = _enemy_motion(track_t, np.array([p[6] for p in tr]))
+    tech = _technique(kin, i_s, i_e, t0, t_end, d, flick, reach, head_r, track_t, head_world_yaw,
+                      head_world_pitch, first_shot, speed)
     return Duel(
         t_appear_ms=t0,
         duration_ms=t_end - t0,
@@ -660,7 +717,92 @@ def _duel(tr: list[tuple], kin: Kinematics, clicks: np.ndarray) -> Duel:
         overshoot_deg=over,
         likely_kill=likely_kill,
         closest_deg=closest,
+        **tech,
     )
+
+
+LANDING_LOW_DEG_S = 8.0  # the first movement ends when the speed drops below this (segments.LO_DEG_S)
+SETTLE_HOLD_MS = 80.0
+SETTLE_NEAR_DEG = 0.5  # the head comes from the box top (±0.2–0.3° of noise): "on the head" needs some slack
+FOLLOW_MIN_SPEED = 4.0  # °/s: below this the enemy is standing still and there is nothing to follow
+FOLLOW_SPAN_MS = 600.0
+
+
+def _technique(kin: Kinematics, i_s: int, i_e: int, t0: float, t_end: float, d: np.ndarray, flick: float,
+               reach: float | None, head_r: float, track_t: np.ndarray, hy_w: np.ndarray, hp_w: np.ndarray,
+               first_shot: float | None, enemy_speed: float) -> dict:
+    """The mouse technique inside a duel, measured against the head as it moves.
+
+    The outcome measures above (reaction, reach, overshoot, first shot) say WHAT
+    happened; these say HOW the hand did it: a ballistic first movement that lands
+    short or long, how many corrections followed, whether the crosshair stopped on
+    the head, whether the shot left while the crosshair was still sliding. The
+    same definitions the trainer uses against its own targets (trials.py)."""
+    out: dict = {}
+    if i_e <= i_s + 5:
+        return out
+    tt = kin.t[i_s : i_e + 1]
+    hy = np.interp(tt, track_t, hy_w)
+    hp = np.interp(tt, track_t, hp_w)
+    gy = kin.yaw[i_s : i_e + 1] - hy
+    gp = kin.pitch[i_s : i_e + 1] - hp
+    gap = np.hypot(gy, gp)
+    near = max(2.0 * head_r, SETTLE_NEAR_DEG)
+
+    if flick > 0.3:
+        u = d / flick
+        onset = _onset(kin, i_s, i_e, u, 1.0)
+        if onset is not None:
+            k0 = onset - i_s
+            j2 = min(onset + int(40 * kin.fs / 1000.0), i_e)
+            mv = np.array([kin.yaw[j2] - kin.yaw[onset], kin.pitch[j2] - kin.pitch[onset]])
+            if np.hypot(*mv) > 1e-6:
+                c = float(np.dot(mv, u) / np.hypot(*mv))
+                out["direction_error_deg"] = math.degrees(math.acos(max(-1.0, min(1.0, c))))
+            sp = kin.speed[onset : i_e + 1]
+            # the ballistic peak: the main movement toward the head (the same 50%-of-peak anchor as the onset),
+            # not whatever the hand did later in the window
+            vu = kin.vyaw[onset : i_e + 1] * u[0] + kin.vpitch[onset : i_e + 1] * u[1]
+            k50 = int(np.nonzero(vu >= 0.5 * float(np.max(vu)))[0][0])
+            peak_k = k50 + int(np.argmax(vu[k50 : k50 + int(150 * kin.fs / 1000.0) + 1]))
+            out["peak_speed_deg_s"] = float(vu[peak_k])
+            below = np.nonzero(sp[peak_k:] < LANDING_LOW_DEG_S)[0]
+            k_land = k0 + peak_k + (int(below[0]) if len(below) else len(sp) - 1 - peak_k)
+            k_land = min(k_land, len(gy) - 1)
+            # error at the landing: + along the flick = past the head (u points from the crosshair to the head,
+            # and the gap is crosshair − head, so going past makes it positive along u)
+            out["landing_along_deg"] = float(gy[k_land] * u[0] + gp[k_land] * u[1])
+            out["landing_pitch_deg"] = float(gp[k_land])
+            settle_end = i_e
+            # settled: the crosshair stays near the head for 100 ms
+            hold = int(SETTLE_HOLD_MS * kin.fs / 1000.0)
+            ok = gap <= near
+            run = 0
+            for k in range(k0, len(ok)):
+                run = run + 1 if ok[k] else 0
+                if run >= hold:
+                    out["settle_ms"] = float(tt[k - hold + 1] - t0)
+                    settle_end = i_s + k - hold + 1
+                    break
+            out["corrections"] = _corrections(kin, onset, max(onset + 3, settle_end), 1.0)
+
+    if first_shot is not None:
+        ts = t0 + first_shot
+        j = kin.index(ts)
+        k = int(np.clip(j - i_s, 0, len(gy) - 1))
+        out["shot_error_deg"] = float(gap[k])
+        out["shot_pitch_deg"] = float(gp[k])
+        vhy = np.gradient(hy, 1.0 / kin.fs) if len(hy) > 1 else np.zeros_like(hy)
+        vhp = np.gradient(hp, 1.0 / kin.fs) if len(hp) > 1 else np.zeros_like(hp)
+        out["shot_rel_speed_deg_s"] = float(np.hypot(kin.vyaw[j] - vhy[k], kin.vpitch[j] - vhp[k]))
+        out["shot_before_reach"] = bool(reach is None or first_shot < reach)
+
+    if reach is not None and enemy_speed >= FOLLOW_MIN_SPEED:
+        a = int(reach * kin.fs / 1000.0)
+        b = min(len(gap), a + int(FOLLOW_SPAN_MS * kin.fs / 1000.0), int((t_end - t0) * kin.fs / 1000.0))
+        if b - a >= int(150 * kin.fs / 1000.0):
+            out["follow_error_deg"] = float(np.median(gap[a:b]))
+    return out
 
 
 ENEMY_GRID_HZ = 200.0
