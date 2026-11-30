@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // The scenarios. The two diagnostic ones (Flick and Tracking) are Lakaim's
 // originals; the rest come from the catalog (catalog.ts) through a parametric
 // engine. Everything the analysis needs goes into the session record.
@@ -111,7 +112,7 @@ export function flickScenario(durationMs = 40000): Scenario {
     },
     hud: () => ({
       score: `${hits}`,
-      detail: shots ? `${Math.round((hits / shots) * 100)}% accuracy` : "click the targets",
+      detail: shots ? t(`${Math.round((hits / shots) * 100)}% accuracy`, `${Math.round((hits / shots) * 100)}% de acerto`) : t("click the targets", "clique nos alvos"),
     }),
     finish(t) {
       if (live && live.rec.end_ms === null) live.rec.end_ms = t;
@@ -182,7 +183,7 @@ export function trackingScenario(durationMs = 40000): Scenario {
     fire: (_t, cam) => (isOnTarget(cam, pos, rec.r) ? rec.id : -1),
     hud: () => ({
       score: totalMs ? `${Math.round((onMs / totalMs) * 100)}%` : "0%",
-      detail: "time on target",
+      detail: t("time on target", "tempo na mira"),
     }),
     finish(t) {
       rec.end_ms = t;
@@ -503,25 +504,25 @@ export function specScenario(spec: ScenarioSpec, idBase = 0): Scenario {
         const n = trace.length;
         const ok = trace.filter((x) => x[2] === 1).length;
         const isRadius = ad.param === "radius";
-        const what = isRadius ? "target size" : "target speed";
+        const what = isRadius ? t("target size", "tamanho do alvo") : t("target speed", "velocidade do alvo");
         return {
           score: isRadius ? `${stair.value.toFixed(2)}°` : `${Math.round(stair.value)}°/s`,
-          detail: n ? `${what} · ${Math.round((ok / n) * 100)}% success over ${n}` : what,
+          detail: n ? t(`${what} · ${Math.round((ok / n) * 100)}% success over ${n}`, `${what} · ${Math.round((ok / n) * 100)}% de acerto em ${n}`) : what,
         };
       }
       if (spec.interaction === "click") {
         if (spec.accuracyWeighted) {
           const acc = shots ? hits / shots : 1;
-          return { score: `${Math.round(kills * acc)}`, detail: shots ? `${kills} kills × ${Math.round(acc * 100)}% accuracy` : "misses cost: click on arrival" };
+          return { score: `${Math.round(kills * acc)}`, detail: shots ? t(`${kills} kills × ${Math.round(acc * 100)}% accuracy`, `${kills} abates × ${Math.round(acc * 100)}% de acerto`) : t("misses cost: click on arrival", "errar custa: clique na chegada") };
         }
-        return { score: `${kills}`, detail: shots ? `${Math.round((hits / shots) * 100)}% accuracy` : "click the targets" };
+        return { score: `${kills}`, detail: shots ? t(`${Math.round((hits / shots) * 100)}% accuracy`, `${Math.round((hits / shots) * 100)}% de acerto`) : t("click the targets", "clique nos alvos") };
       }
       if (spec.interaction === "track") {
-        return { score: totalMs ? `${Math.round((onHoldMs / totalMs) * 100)}%` : "0%", detail: "held on target" };
+        return { score: totalMs ? `${Math.round((onHoldMs / totalMs) * 100)}%` : "0%", detail: t("held on target", "segurando na mira") };
       }
       return {
         score: `${kills}`,
-        detail: holdMs ? `${Math.round((onHoldMs / holdMs) * 100)}% of firing on target` : "hold the click on the targets",
+        detail: holdMs ? t(`${Math.round((onHoldMs / holdMs) * 100)}% of firing on target`, `${Math.round((onHoldMs / holdMs) * 100)}% dos disparos no alvo`) : t("hold the click on the targets", "segure o clique nos alvos"),
       };
     },
     finish(t) {
