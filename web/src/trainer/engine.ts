@@ -10,6 +10,7 @@ import { TRAINER_VERSION, cmPer360 } from "./types";
 import { type Bind, type Controls, DEFAULT_CONTROLS, actionOf, bindLabel, keyBind, mouseBind } from "./keys";
 import { drawScene, roomFor } from "./room";
 import { type Camera, project } from "./world";
+import { t } from "../i18n";
 
 const COUNTDOWN_MS = 3000;
 const FLASH_MS = 90;
@@ -237,12 +238,16 @@ export function runSession(
       ctx.fillStyle = withAlpha(hudColor, 0.7);
       ctx.fillText(`${hud.detail} · ${(left / 1000).toFixed(1)} s`, cx, 66 * dpr);
     } else if (phase === "lock") {
-      ctx.fillText(`${scenario.title}: click to lock the mouse and start`, cx, cy - 40 * dpr);
+      ctx.fillText(t(`${scenario.title}: click to lock the mouse and start`, `${scenario.title}: clique para travar o mouse e começar`), cx, cy - 40 * dpr);
       ctx.font = `${500} ${13 * dpr}px system-ui, sans-serif`;
       ctx.fillStyle = withAlpha(hudColor, 0.7);
-      const fire = controls.fire.filter(Boolean).map(bindLabel).join(" or ");
-      const again = controls.restart.filter(Boolean).map(bindLabel).join(" or ");
-      ctx.fillText(`Fire: ${fire}${again ? ` · Restart: ${again}` : ""} · Esc exits`, cx, cy - 14 * dpr);
+      const fire = controls.fire.filter(Boolean).map(bindLabel).join(t(" or ", " ou "));
+      const again = controls.restart.filter(Boolean).map(bindLabel).join(t(" or ", " ou "));
+      ctx.fillText(
+        t(`Fire: ${fire}${again ? ` · Restart: ${again}` : ""} · Esc exits`, `Atirar: ${fire}${again ? ` · Recomeçar: ${again}` : ""} · Esc sai`),
+        cx,
+        cy - 14 * dpr,
+      );
     }
   }
 
@@ -288,7 +293,7 @@ export function runSession(
     cleanup();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     if (!completed || !wasLive) {
-      cb.onAbort("The session was interrupted (the mouse lock was released). Start again.");
+      cb.onAbort(t("The session was interrupted (the mouse lock was released). Start again.", "A sessão foi interrompida (o mouse saiu da trava). Comece de novo."));
       return;
     }
     const duration = Math.round(endMs ?? scenario.durationMs);
@@ -332,7 +337,12 @@ export function runSession(
     } catch {
       phase = "done";
       cleanup();
-      cb.onAbort("This browser would not lock the mouse. Open Lakaim in Chrome or Edge, outside an iframe.");
+      cb.onAbort(
+        t(
+          "This browser would not lock the mouse. Open Lakaim in Chrome or Edge, outside an iframe.",
+          "Este navegador não deixou travar o mouse. Abra o Lakaim no Chrome ou no Edge, fora de iframe.",
+        ),
+      );
       return;
     }
     if (document.pointerLockElement !== canvas) return;

@@ -276,21 +276,26 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
           onRestart={() => setScreen({ ...screen, run: (screen.run ?? 0) + 1 })}
         />
       )}
-      {screen.kind === "sending" && <main className="center">Analyzing your session…</main>}
+      {screen.kind === "sending" && <main className="center">{t("Analyzing your session…", "Analisando a sessão…")}</main>}
       {screen.kind === "between" && (
         <main className="between">
           <p className="muted">
-            Placement · {screen.total - screen.queue.length} of {screen.total}
+            {t(
+              `Placement · ${screen.total - screen.queue.length} of ${screen.total}`,
+              `Avaliação · ${screen.total - screen.queue.length} de ${screen.total}`,
+            )}
           </p>
           {screen.analysis.rewards && <RewardsPanel r={screen.analysis.rewards} />}
-          <h2>Next up: {skillShort(screen.queue[0])}</h2>
+          <h2>
+            {t("Next up:", "Próximo:")} {skillShort(screen.queue[0])}
+          </h2>
           <p className="muted">{placementSpec(screen.queue[0]).blurb}</p>
           <div className="row">
             <button className="primary big" autoFocus onClick={() => startPlacement(screen.queue, screen.total)}>
-              Continue
+              {t("Continue", "Continuar")}
             </button>
             <button className="ghost" onClick={() => setScreen({ kind: "setup" })}>
-              Stop here (resume later)
+              {t("Stop here (resume later)", "Parar aqui (continua depois)")}
             </button>
           </div>
         </main>

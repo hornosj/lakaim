@@ -3,6 +3,7 @@ import { type Appearance, drawCrosshair, drawTarget } from "../trainer/appearanc
 import { preloadCrosshair } from "../trainer/kvk";
 import { drawScene, roomFor } from "../trainer/room";
 import { project, wallPoint } from "../trainer/world";
+import { t } from "../i18n";
 
 /** The intermediate PGT (fio) room with three targets and the crosshair: how the appearance looks in a session. */
 export default function Preview({ a }: { a: Appearance }) {
@@ -39,5 +40,5 @@ export default function Preview({ a }: { a: Appearance }) {
       alive = false;
     };
   }, [a]);
-  return <canvas ref={ref} className="preview" aria-label="Appearance preview" />;
+  return <canvas ref={ref} className="preview" aria-label={t("Appearance preview", "Prévia da aparência")} />;
 }

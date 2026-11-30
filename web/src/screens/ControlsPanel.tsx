@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ACTIONS, type Action, type Controls, DEFAULT_CONTROLS, assign, bindLabel, keyBind, mouseBind } from "../trainer/keys";
+import { t } from "../i18n";
 
 // Each action has 2 binds. Clicking a slot waits for the next key or mouse
 // button (right click and the side buttons count too). Esc cancels; Backspace
@@ -44,15 +45,19 @@ export default function ControlsPanel({ value: c, onChange }: { value: Controls;
 
   return (
     <section className="panel controls">
-      <h3>Keys</h3>
+      <h3>{t("Keys", "Teclas")}</h3>
       <p className="muted small">
-        Two per action. E.g. shoot on left click <em>and</em> Ctrl, so you can hold tracking with whichever finger tires less.
-        Click a field and press the key or mouse button; Backspace clears, Esc cancels.
+        {t("Two per action. E.g. shoot on left click ", "Duas por ação. Ex.: atirar no clique esquerdo ")}
+        <em>{t("and", "e")}</em>
+        {t(
+          " Ctrl, so you can hold tracking with whichever finger tires less. Click a field and press the key or mouse button; Backspace clears, Esc cancels.",
+          " no Ctrl, para segurar o tracking com o dedo que cansar menos. Clique num campo e aperte a tecla ou o botão do mouse; Backspace limpa, Esc cancela.",
+        )}
       </p>
       <div className="binds">
         <span />
-        <span className="muted small">Primary</span>
-        <span className="muted small">Secondary</span>
+        <span className="muted small">{t("Primary", "Principal")}</span>
+        <span className="muted small">{t("Secondary", "Secundária")}</span>
         {ACTIONS.map((a) => (
           <Row key={a.id} label={a.label} hint={a.hint}>
             {([0, 1] as const).map((slot) => {
@@ -62,23 +67,23 @@ export default function ControlsPanel({ value: c, onChange }: { value: Controls;
                   key={slot}
                   className={on ? "bind on" : "bind"}
                   onClick={() => setWaiting(on ? null : { action: a.id, slot })}
-                  aria-label={`${a.label}, ${slot === 0 ? "primary" : "secondary"} key`}
+                  aria-label={t(`${a.label}, ${slot === 0 ? "primary" : "secondary"} key`, `${a.label}, tecla ${slot === 0 ? "principal" : "secundária"}`)}
                 >
-                  {on ? "Press a key…" : bindLabel(c[a.id][slot])}
+                  {on ? t("Press a key…", "Aperte…") : bindLabel(c[a.id][slot])}
                 </button>
               );
             })}
           </Row>
         ))}
       </div>
-      <p className="muted small">Esc belongs to the browser: it always releases the mouse and stops the session.</p>
+      <p className="muted small">{t("Esc belongs to the browser: it always releases the mouse and stops the session.", "Esc é do navegador: sempre solta o mouse e interrompe a sessão.")}</p>
       <label className="check">
         <input type="checkbox" checked={c.fullscreen} onChange={(e) => onChange({ ...c, fullscreen: e.target.checked })} />
-        Go fullscreen automatically when a scenario opens
+        {t("Go fullscreen automatically when a scenario opens", "Tela cheia automática ao abrir um cenário")}
       </label>
       <div className="row">
         <button className="ghost" onClick={() => onChange(DEFAULT_CONTROLS)}>
-          Reset to defaults
+          {t("Reset to defaults", "Voltar ao padrão")}
         </button>
       </div>
     </section>

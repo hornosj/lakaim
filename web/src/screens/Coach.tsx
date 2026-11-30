@@ -3,6 +3,7 @@ import { fetchChat, fetchCoach, fetchKvkLibrary, fetchKvkVariants, retryCoach, s
 import type { ScenarioSpec } from "../trainer/catalog";
 import { kvkSpec, type KvkMap, type KvkVariant } from "../trainer/kvkMaps";
 import Markdown from "./Markdown";
+import { t } from "../i18n";
 
 type Play = (spec: ScenarioSpec) => void;
 
@@ -56,8 +57,8 @@ function PlayChips({ text, onPlay }: { text: string; onPlay?: Play }) {
   return (
     <div className="play-chips">
       {found.map((f) => (
-        <button key={f.spec.id} className="chip" onClick={() => onPlay(f.spec)} title="Plays the map on the site">
-          ▶ Play {f.label}
+        <button key={f.spec.id} className="chip" onClick={() => onPlay(f.spec)} title={t("Plays the map on the site", "Joga o mapa aqui no site")}>
+          ▶ {t("Play", "Jogar")} {f.label}
         </button>
       ))}
     </div>
@@ -99,25 +100,41 @@ export function CoachReadingPanel({ sessionId, onPlay }: { sessionId: string; on
 
   return (
     <section className="panel coach">
-      <h3>Coach's read</h3>
+      <h3>{t("Coach's read", "Leitura do coach")}</h3>
       {failed && <p className="error">{failed}</p>}
-      {reading.status === "pending" && <p className="muted pulse">The coach is reading your session and your history…</p>}
+      {reading.status === "pending" && (
+        <p className="muted pulse">
+          {t("The coach is reading your session and your history…", "O coach está lendo a sua sessão e o seu histórico…")}
+        </p>
+      )}
       {reading.status === "done" && reading.text && (
         <>
           <Markdown text={reading.text} />
           <PlayChips text={reading.text} onPlay={onPlay} />
         </>
       )}
-      {reading.status === "off" && <p className="muted">The coach is turned off on this server. The measurements above still stand.</p>}
-      {reading.status === "limit" && (
-        <p className="muted">The coach has read the most guest sessions it can for today. The measurements above still stand; it'll be back tomorrow.</p>
+      {reading.status === "off" && (
+        <p className="muted">
+          {t(
+            "The coach is turned off on this server. The measurements above still stand.",
+            "O coach está desligado neste servidor. As medidas acima continuam valendo.",
+          )}
+        </p>
       )}
-      {reading.status === "none" && <p className="muted">This session doesn't have a read yet.</p>}
+      {reading.status === "limit" && (
+        <p className="muted">
+          {t(
+            "The coach has read the most guest sessions it can for today. The measurements above still stand; it'll be back tomorrow.",
+            "O coach já leu o máximo de sessões de hoje para convidados. As medidas acima continuam valendo; amanhã ele volta.",
+          )}
+        </p>
+      )}
+      {reading.status === "none" && <p className="muted">{t("This session doesn't have a read yet.", "Esta sessão ainda não tem leitura.")}</p>}
       {(reading.status === "error" || reading.status === "none") && (
         <>
           {reading.error && <p className="error small">{reading.error}</p>}
           <button className="ghost" onClick={retry}>
-            Ask for a read
+            {t("Ask for a read", "Pedir a leitura")}
           </button>
         </>
       )}
@@ -159,9 +176,13 @@ export function CoachChat({ sessionId, onPlay }: { sessionId?: string; onPlay?: 
 
   return (
     <section className="panel chat">
-      <h3>Chat with the coach</h3>
+      <h3>{t("Chat with the coach", "Converse com o coach")}</h3>
       <div className="chat-lines">
-        {lines.length === 0 && <p className="muted small">Ask about this session, your history or what to train.</p>}
+        {lines.length === 0 && (
+          <p className="muted small">
+            {t("Ask about this session, your history or what to train.", "Pergunte sobre esta sessão, o seu histórico ou o que treinar.")}
+          </p>
+        )}
         {lines.map((l, i) => (
           <div key={i} className={`bubble ${l.role}`}>
             {l.role === "coach" ? (
@@ -174,7 +195,7 @@ export function CoachChat({ sessionId, onPlay }: { sessionId?: string; onPlay?: 
             )}
           </div>
         ))}
-        {busy && <div className="bubble coach muted pulse">thinking…</div>}
+        {busy && <div className="bubble coach muted pulse">{t("thinking…", "pensando…")}</div>}
         <div ref={end} />
       </div>
       {error && <p className="error small">{error}</p>}
@@ -182,12 +203,12 @@ export function CoachChat({ sessionId, onPlay }: { sessionId?: string; onPlay?: 
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="e.g. why do I miss more on close targets?"
+          placeholder={t("e.g. why do I miss more on close targets?", "Ex.: por que eu erro mais nos alvos perto?")}
           maxLength={2000}
           disabled={busy}
         />
         <button className="primary" disabled={busy || !draft.trim()}>
-          Send
+          {t("Send", "Enviar")}
         </button>
       </form>
     </section>

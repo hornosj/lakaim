@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchSce } from "../api";
 import { runSession, type Prefs } from "../trainer/engine";
 import type { ScenarioId, SessionPayload, Settings } from "../trainer/types";
+import { t } from "../i18n";
 
 interface Props {
   scenario: ScenarioId;
@@ -46,7 +47,7 @@ export default function Trainer({ scenario, settings, prefs, onDone, onAbort, on
   return (
     <>
       <canvas ref={ref} className="arena" />
-      {!ready && <p className="arena-loading muted">Loading the map…</p>}
+      {!ready && <p className="arena-loading muted">{t("Loading the map…", "Carregando o mapa…")}</p>}
     </>
   );
 }

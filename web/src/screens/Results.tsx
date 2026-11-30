@@ -3,96 +3,106 @@ import { catalogName, type ScenarioSpec } from "../trainer/catalog";
 import { CoachChat, CoachReadingPanel } from "./Coach";
 import StaircaseChart from "./StaircaseChart";
 import { RewardsPanel } from "./Rewards";
+import { t } from "../i18n";
 
-const LABELS: Record<string, { label: string; unit: string; digits?: number }> = {
-  reaction_ms: { label: "Reaction (excluding anticipations)", unit: "ms", digits: 0 },
-  time_to_kill_ms: { label: "Time to kill", unit: "ms", digits: 0 },
-  direction_error_deg: { label: "Direction error on first move", unit: "°", digits: 1 },
-  overshoot_deg: { label: "Overshoot (past center)", unit: "°", digits: 2 },
-  primary_end_error_deg: { label: "Error at end of flick", unit: "°", digits: 2 },
-  corrections: { label: "Corrections per target", unit: "", digits: 1 },
-  efficiency: { label: "Path efficiency", unit: "", digits: 2 },
-  error_deg: { label: "Mean aim error", unit: "°", digits: 2 },
-  reversal_lag_ms: { label: "Realign delay", unit: "ms", digits: 0 },
-  lead_deg: { label: "Ahead of (+) or behind (−) the target", unit: "°", digits: 2 },
-  switch_ms: { label: "Switch time", unit: "ms", digits: 0 },
-};
+const labels = (): Record<string, { label: string; unit: string; digits?: number }> => ({
+  reaction_ms: { label: t("Reaction (excluding anticipations)", "Reação (sem as antecipadas)"), unit: "ms", digits: 0 },
+  time_to_kill_ms: { label: t("Time to kill", "Tempo até o abate"), unit: "ms", digits: 0 },
+  direction_error_deg: { label: t("Direction error on first move", "Erro de direção no 1º movimento"), unit: "°", digits: 1 },
+  overshoot_deg: { label: t("Overshoot (past center)", "Overshoot (além do centro)"), unit: "°", digits: 2 },
+  primary_end_error_deg: { label: t("Error at end of flick", "Erro ao fim do flick"), unit: "°", digits: 2 },
+  corrections: { label: t("Corrections per target", "Correções por alvo"), unit: "", digits: 1 },
+  efficiency: { label: t("Path efficiency", "Eficiência do trajeto"), unit: "", digits: 2 },
+  error_deg: { label: t("Mean aim error", "Erro médio de mira"), unit: "°", digits: 2 },
+  reversal_lag_ms: { label: t("Realign delay", "Atraso ao realinhar"), unit: "ms", digits: 0 },
+  lead_deg: { label: t("Ahead of (+) or behind (−) the target", "À frente (+) ou atrás (−) do alvo"), unit: "°", digits: 2 },
+  switch_ms: { label: t("Switch time", "Tempo de troca"), unit: "ms", digits: 0 },
+});
 
 // by_distance keys are persisted data (Portuguese); only the label shown is translated
-const DISTANCE_LABEL: Record<string, string> = {
-  "perto (< 10°)": "close (< 10°)",
-  "médio (10–25°)": "mid (10–25°)",
-  "longe (> 25°)": "far (> 25°)",
-};
+const distanceLabel = (): Record<string, string> => ({
+  "perto (< 10°)": t("close (< 10°)", "perto (< 10°)"),
+  "médio (10–25°)": t("mid (10–25°)", "médio (10–25°)"),
+  "longe (> 25°)": t("far (> 25°)", "longe (> 25°)"),
+});
 
 const PERCENT = new Set(["acerto", "tempo_na_mira", "mira_no_alvo", "disparo", "aproveitamento", "sucesso"]);
-const PARAM_UNIT: Record<string, { label: string; unit: string }> = {
-  speed: { label: "Target speed", unit: "°/s" },
-  radius: { label: "Target size (radius)", unit: "°" },
-};
+const paramUnit = (): Record<string, { label: string; unit: string }> => ({
+  speed: { label: t("Target speed", "Velocidade do alvo"), unit: "°/s" },
+  radius: { label: t("Target size (radius)", "Tamanho do alvo (raio)"), unit: "°" },
+});
 
-const SCORE_LABELS: Record<string, string> = {
-  abates: "Kills",
-  acerto: "Accuracy",
-  abates_por_minuto: "Kills per minute",
-  tempo_na_mira: "Time on target",
-  mira_no_alvo: "Crosshair on target",
-  disparo: "Holding fire",
-  aproveitamento: "Fire efficiency",
-  realinhamentos_perdidos: "Missed realigns",
-  equilibrio: "Equilibrium",
-  fases: "Phases",
-  pontos: "Points",
-  sucesso: "Success",
-  testes: "Trials",
-  mudancas_de_direcao: "Direction changes",
-};
+const scoreLabels = (): Record<string, string> => ({
+  abates: t("Kills", "Abates"),
+  acerto: t("Accuracy", "Acerto"),
+  abates_por_minuto: t("Kills per minute", "Abates por minuto"),
+  tempo_na_mira: t("Time on target", "Tempo na mira"),
+  mira_no_alvo: t("Crosshair on target", "Mira no alvo"),
+  disparo: t("Holding fire", "Segurando o clique"),
+  aproveitamento: t("Fire efficiency", "Aproveitamento"),
+  realinhamentos_perdidos: t("Missed realigns", "Realinhamentos perdidos"),
+  equilibrio: t("Equilibrium", "Equilíbrio"),
+  fases: t("Phases", "Fases"),
+  pontos: t("Points", "Pontos"),
+  sucesso: t("Success", "Sucesso"),
+  testes: t("Trials", "Testes"),
+  mudancas_de_direcao: t("Direction changes", "Mudanças de direção"),
+});
 
 // the techniques of backend/lakaim/techniques.py, as the player reads them
-const TECHNIQUE_LABEL: Record<string, string> = {
-  reaction: "Reaction",
-  flick_start: "Flick start",
-  braking: "Braking",
-  commit: "Committing to the flick",
-  micro: "Micro-adjustment",
-  shot_timing: "Shot timing",
-  vertical: "Vertical control",
-  placement: "Crosshair placement",
-  strafe_follow: "Following a strafe",
-  grip: "Light grip",
-  smooth_tracking: "Smooth tracking",
-  switching: "Target switching",
-  arm_control: "Arm control",
-};
+const techniqueLabel = (): Record<string, string> => ({
+  reaction: t("Reaction", "Reação"),
+  flick_start: t("Flick start", "Início do flick"),
+  braking: t("Braking", "Frenagem"),
+  commit: t("Committing to the flick", "Comprometer o flick"),
+  micro: t("Micro-adjustment", "Microajuste"),
+  shot_timing: t("Shot timing", "Timing do tiro"),
+  vertical: t("Vertical control", "Controle vertical"),
+  placement: t("Crosshair placement", "Crosshair placement"),
+  strafe_follow: t("Following a strafe", "Acompanhar strafe"),
+  grip: t("Light grip", "Pegada leve (fluidez)"),
+  smooth_tracking: t("Smooth tracking", "Tracking suave"),
+  switching: t("Target switching", "Troca de alvo"),
+  arm_control: t("Arm control", "Controle de braço"),
+});
 
 function phaseResult(p: PhaseResult): string {
   const sc = p.score ?? {};
   const parts: string[] = [];
-  if (typeof sc.abates === "number") parts.push(`${sc.abates} kills`);
-  if (typeof sc.acerto === "number") parts.push(`${Math.round(sc.acerto * 100)}% accuracy`);
-  if (typeof sc.pontos === "number") parts.push(`${sc.pontos} points`);
-  if (typeof sc.tempo_na_mira === "number") parts.push(`${Math.round(sc.tempo_na_mira * 100)}% on target`);
-  if (typeof sc.aproveitamento === "number") parts.push(`${Math.round(sc.aproveitamento * 100)}% of firing on target`);
-  if (typeof p.expired === "number" && p.expired > 0) parts.push(`${p.expired} got away`);
-  if (p.adaptive?.equilibrium != null) parts.push(`settled at ${p.adaptive.equilibrium.toFixed(2)}°`);
+  if (typeof sc.abates === "number") parts.push(t(`${sc.abates} kills`, `${sc.abates} abates`));
+  if (typeof sc.acerto === "number")
+    parts.push(t(`${Math.round(sc.acerto * 100)}% accuracy`, `${Math.round(sc.acerto * 100)}% de acerto`));
+  if (typeof sc.pontos === "number") parts.push(t(`${sc.pontos} points`, `${sc.pontos} pontos`));
+  if (typeof sc.tempo_na_mira === "number")
+    parts.push(t(`${Math.round(sc.tempo_na_mira * 100)}% on target`, `${Math.round(sc.tempo_na_mira * 100)}% na mira`));
+  if (typeof sc.aproveitamento === "number")
+    parts.push(
+      t(
+        `${Math.round(sc.aproveitamento * 100)}% of firing on target`,
+        `${Math.round(sc.aproveitamento * 100)}% dos disparos no alvo`,
+      ),
+    );
+  if (typeof p.expired === "number" && p.expired > 0) parts.push(t(`${p.expired} got away`, `${p.expired} escaparam`));
+  if (p.adaptive?.equilibrium != null)
+    parts.push(t(`settled at ${p.adaptive.equilibrium.toFixed(2)}°`, `assentou em ${p.adaptive.equilibrium.toFixed(2)}°`));
   return parts.join(" · ") || "—";
 }
 
-const TIER_LABEL: Record<string, string> = {
-  novato: "Novice",
-  intermediario: "Intermediate",
-  avancado: "Advanced",
-  adaptativo: "Adaptive",
-  gerado: "Generated",
-  kovaaks: "KovaaK's map",
-};
+const tierLabel = (): Record<string, string> => ({
+  novato: t("Novice", "Novato"),
+  intermediario: t("Intermediate", "Intermediário"),
+  avancado: t("Advanced", "Avançado"),
+  adaptativo: t("Adaptive", "Adaptativo"),
+  gerado: t("Generated", "Gerado"),
+  kovaaks: t("KovaaK's map", "Mapa do KovaaK's"),
+});
 
 function fmt(v: number | undefined | null, digits = 1) {
   return v === undefined || v === null || !Number.isFinite(v) ? "—" : v.toFixed(digits);
 }
 
 function SummaryCard({ name, s }: { name: string; s: Summary }) {
-  const meta = LABELS[name] ?? { label: name, unit: "" };
+  const meta = labels()[name] ?? { label: name, unit: "" };
   return (
     <div className="card">
       <span className="card-label">{meta.label}</span>
@@ -133,7 +143,7 @@ export default function Results({
       <section className="panel">
         <h2>
           {analysis.spec
-            ? `${catalogName(analysis.scenario) ?? analysis.spec.name} · ${TIER_LABEL[analysis.spec.tier] ?? analysis.spec.tier}`
+            ? `${catalogName(analysis.scenario) ?? analysis.spec.name} · ${tierLabel()[analysis.spec.tier] ?? analysis.spec.tier}`
             : analysis.scenario === "flick"
               ? "Flick"
               : "Tracking"}
@@ -147,8 +157,14 @@ export default function Results({
           <details className="map-rules">
             <summary className="muted small">
               {analysis.spec.origin.sce
-                ? `${analysis.spec.origin.map}, from its KovaaK's file: you don't walk here, and the score isn't comparable to KovaaK's`
-                : `An approximation of ${analysis.spec.origin.map} in the Lakaim engine: the score isn't comparable to KovaaK's`}
+                ? t(
+                    `${analysis.spec.origin.map}, from its KovaaK's file: you don't walk here, and the score isn't comparable to KovaaK's`,
+                    `${analysis.spec.origin.map}, a partir do arquivo do KovaaK's: aqui você não anda, e o placar não se compara com o do KovaaK's`,
+                  )
+                : t(
+                    `An approximation of ${analysis.spec.origin.map} in the Lakaim engine: the score isn't comparable to KovaaK's`,
+                    `Aproximação de ${analysis.spec.origin.map} no motor do Lakaim: o placar não se compara com o do KovaaK's`,
+                  )}
             </summary>
             <ul className="small muted">
               {analysis.spec.origin.rules.map((r) => (
@@ -160,12 +176,12 @@ export default function Results({
         <div className="score-row">
           {Object.entries(score).map(([k, v]) => (
             <div key={k} className="score">
-              <span>{SCORE_LABELS[k] ?? k.replace(/_/g, " ")}</span>
+              <span>{scoreLabels()[k] ?? k.replace(/_/g, " ")}</span>
               <strong>
                 {typeof v !== "number"
                   ? "—"
                   : k === "equilibrio" && analysis.adaptive
-                    ? `${v.toFixed(1)} ${PARAM_UNIT[analysis.adaptive.param]?.unit ?? ""}`
+                    ? `${v.toFixed(1)} ${paramUnit()[analysis.adaptive.param]?.unit ?? ""}`
                     : PERCENT.has(k)
                     ? `${Math.round(v * 100)}%`
                     : Number.isInteger(v)
@@ -176,7 +192,8 @@ export default function Results({
           ))}
         </div>
         <p className="muted small">
-          Input: {quality.input_event} · {quality.unadjusted_movement ? "raw mouse" : "with OS acceleration"} ·{" "}
+          {t("Input", "Entrada")}: {quality.input_event} ·{" "}
+          {quality.unadjusted_movement ? t("raw mouse", "mouse cru") : t("with OS acceleration", "com aceleração do SO")} ·{" "}
           {Math.round(quality.sample_rate_hz)} Hz
         </p>
         {quality.warnings.map((w) => (
@@ -188,31 +205,37 @@ export default function Results({
 
       {analysis.adaptive && (
         <section className="panel">
-          <h3>The staircase</h3>
+          <h3>{t("The staircase", "A escada")}</h3>
           <p className="muted small">
             {analysis.adaptive.converged
-              ? `The difficulty adjusted to you: the equilibrium is where you hit ~70% of targets. It's your result in this mode (the score stays near 70% on purpose). ${analysis.adaptive.reversals} reversals in ${analysis.adaptive.trials} trials; success after settling: ${Math.round((analysis.adaptive.success_rate_after_convergence ?? 0) * 100)}%.`
-              : `The staircase hasn't settled yet (${analysis.adaptive.reversals} reversals in ${analysis.adaptive.trials} trials): the equilibrium needs at least 6. Play again to get the number.`}
+              ? t(
+                  `The difficulty adjusted to you: the equilibrium is where you hit ~70% of targets. It's your result in this mode (the score stays near 70% on purpose). ${analysis.adaptive.reversals} reversals in ${analysis.adaptive.trials} trials; success after settling: ${Math.round((analysis.adaptive.success_rate_after_convergence ?? 0) * 100)}%.`,
+                  `A dificuldade se ajustou a você: o equilíbrio é onde você acerta ~70% dos alvos. Ele é o seu resultado neste modo (o placar fica perto de 70% de propósito). ${analysis.adaptive.reversals} inversões em ${analysis.adaptive.trials} testes; sucesso depois de assentar: ${Math.round((analysis.adaptive.success_rate_after_convergence ?? 0) * 100)}%.`,
+                )
+              : t(
+                  `The staircase hasn't settled yet (${analysis.adaptive.reversals} reversals in ${analysis.adaptive.trials} trials): the equilibrium needs at least 6. Play again to get the number.`,
+                  `A escada ainda não assentou (${analysis.adaptive.reversals} inversões em ${analysis.adaptive.trials} testes): o equilíbrio precisa de pelo menos 6. Jogue de novo para ter o número.`,
+                )}
           </p>
           <StaircaseChart
             trace={analysis.adaptive.trace}
             equilibrium={analysis.adaptive.equilibrium}
-            unit={PARAM_UNIT[analysis.adaptive.param]?.unit ?? ""}
-            label={PARAM_UNIT[analysis.adaptive.param]?.label ?? analysis.adaptive.param}
+            unit={paramUnit()[analysis.adaptive.param]?.unit ?? ""}
+            label={paramUnit()[analysis.adaptive.param]?.label ?? analysis.adaptive.param}
           />
         </section>
       )}
 
       {analysis.phases && analysis.phases.length > 0 && (
         <section className="panel">
-          <h3>Phases</h3>
+          <h3>{t("Phases", "Fases")}</h3>
           <table className="small phases">
             <thead>
               <tr>
-                <th>Phase</th>
-                <th>Trains</th>
-                <th>Result</th>
-                <th>Why it is here</th>
+                <th>{t("Phase", "Fase")}</th>
+                <th>{t("Trains", "Treina")}</th>
+                <th>{t("Result", "Resultado")}</th>
+                <th>{t("Why it is here", "Por que está aqui")}</th>
               </tr>
             </thead>
             <tbody>
@@ -221,7 +244,7 @@ export default function Results({
                   <td>
                     {p.phase}. {p.name}
                   </td>
-                  <td>{TECHNIQUE_LABEL[p.technique] ?? p.technique}</td>
+                  <td>{techniqueLabel()[p.technique] ?? p.technique}</td>
                   <td>{phaseResult(p)}</td>
                   <td className="muted">{p.why}</td>
                 </tr>
@@ -240,34 +263,46 @@ export default function Results({
       {analysis.rates && analysis.rates.anticipated !== undefined && (
         <section className="cards">
           <Rate
-            label="Anticipation"
+            label={t("Anticipation", "Antecipação")}
             value={analysis.rates.anticipated}
-            hint="flicks that started under 100 ms: a guess, not a reaction"
+            hint={t("flicks that started under 100 ms: a guess, not a reaction", "flicks que saíram antes de 100 ms: aposta, não reação")}
           />
-          <Rate label="Past the edge" value={analysis.rates.overshoot_past_edge} hint="the flick went through the target" />
-          <Rate label="Fell short" value={analysis.rates.undershoot} hint="the flick stopped before the edge" />
-          <Rate label="Wrong direction" value={analysis.rates.wrong_direction} hint="started more than 45° off the target" />
+          <Rate
+            label={t("Past the edge", "Passou da borda")}
+            value={analysis.rates.overshoot_past_edge}
+            hint={t("the flick went through the target", "o flick atravessou o alvo")}
+          />
+          <Rate
+            label={t("Fell short", "Ficou curto")}
+            value={analysis.rates.undershoot}
+            hint={t("the flick stopped before the edge", "o flick parou antes da borda")}
+          />
+          <Rate
+            label={t("Wrong direction", "Direção errada")}
+            value={analysis.rates.wrong_direction}
+            hint={t("started more than 45° off the target", "saiu a mais de 45° do alvo")}
+          />
         </section>
       )}
 
       {analysis.by_distance && (
         <section className="panel">
-          <h3>By target distance</h3>
+          <h3>{t("By target distance", "Por distância do alvo")}</h3>
           <table>
             <thead>
               <tr>
-                <th>Distance</th>
-                <th>Targets</th>
-                <th>Reaction</th>
+                <th>{t("Distance", "Distância")}</th>
+                <th>{t("Targets", "Alvos")}</th>
+                <th>{t("Reaction", "Reação")}</th>
                 <th>Overshoot</th>
-                <th>Corrections</th>
-                <th>Time to kill</th>
+                <th>{t("Corrections", "Correções")}</th>
+                <th>{t("Time to kill", "Tempo até o abate")}</th>
               </tr>
             </thead>
             <tbody>
               {Object.entries(analysis.by_distance).map(([bin, m]) => (
                 <tr key={bin}>
-                  <td>{DISTANCE_LABEL[bin] ?? bin}</td>
+                  <td>{distanceLabel()[bin] ?? bin}</td>
                   <td>{m.time_to_kill_ms?.n ?? 0}</td>
                   <td>{fmt(m.reaction_ms?.median, 0)} ms</td>
                   <td>{fmt(m.overshoot_deg?.median, 2)}°</td>
@@ -284,7 +319,7 @@ export default function Results({
       <CoachChat sessionId={analysis.session_id} onPlay={onPlay} />
 
       <button className="primary" onClick={onAgain} style={{ marginTop: 4 }}>
-        Train again
+        {t("Train again", "Treinar de novo")}
       </button>
     </main>
   );

@@ -13,6 +13,7 @@ import {
 import { type KillSound, type SlotSound, type SoundSettings, kvkFile, soundLabel } from "../trainer/sound";
 import type { Settings } from "../trainer/types";
 import Preview from "./Preview";
+import { t } from "../i18n";
 
 interface Props {
   settings: Settings;
@@ -24,12 +25,19 @@ interface Props {
 }
 
 type Slot = "kill" | "spawn" | "missSound" | "tickSound";
-const SLOTS: { id: Slot; label: string; hint: string }[] = [
-  { id: "kill", label: "Kill", hint: "plays on every target you kill" },
-  { id: "spawn", label: "Spawn", hint: "plays when a target spawns" },
-  { id: "missSound", label: "Miss", hint: "a click that misses (turns the miss sound on)" },
-  { id: "tickSound", label: "Tick", hint: "continuous while on target, in tracking and switching" },
-];
+// built at render time, so the labels follow the current language
+function slots(): { id: Slot; label: string; hint: string }[] {
+  return [
+    { id: "kill", label: t("Kill", "Abate"), hint: t("plays on every target you kill", "toca a cada alvo abatido") },
+    { id: "spawn", label: "Spawn", hint: t("plays when a target spawns", "toca quando um alvo nasce") },
+    { id: "missSound", label: t("Miss", "Erro"), hint: t("a click that misses (turns the miss sound on)", "o clique que erra (liga o som de erro)") },
+    {
+      id: "tickSound",
+      label: t("Tick", "Tique"),
+      hint: t("continuous while on target, in tracking and switching", "contínuo com a mira no alvo, no tracking e no switching"),
+    },
+  ];
+}
 
 let previewCtx: AudioContext | null = null;
 
@@ -77,11 +85,11 @@ export default function KvkPanel(p: Props) {
     return q ? all.filter((s) => s.name.toLowerCase().includes(q)) : all;
   }, [manifest, soundQ]);
 
-  if (manifest === undefined) return <section className="panel muted">Loading the pack…</section>;
+  if (manifest === undefined) return <section className="panel muted">{t("Loading the pack…", "Carregando o pacote…")}</section>;
   if (manifest === null) {
     return (
       <section className="panel">
-        <p className="muted">The KovaaK's pack isn't published on this site (/kvk is missing).</p>
+        <p className="muted">{t("The KovaaK's pack isn't published on this site (/kvk is missing).", "O pacote do KovaaK's não está publicado neste site (falta /kvk).")}</p>
       </section>
     );
   }
@@ -105,17 +113,17 @@ export default function KvkPanel(p: Props) {
   function applyAuthor() {
     if (!author) return;
     const done: string[] = [];
-    const t = themes.find((x) => x.id === author.theme || x.name === author.theme);
-    if (t) {
-      applyTheme(t);
-      done.push(`theme ${t.name}`);
+    const th = themes.find((x) => x.id === author.theme || x.name === author.theme);
+    if (th) {
+      applyTheme(th);
+      done.push(t(`theme ${th.name}`, `tema ${th.name}`));
     }
     const kill = fileOf(author.killSound);
     const spawn = fileOf(author.spawnSound);
     const next: SoundSettings = { ...s };
     if (kill) {
       next.kill = `kvk:${kill}`;
-      done.push(`kill ${author.killSound}`);
+      done.push(t(`kill ${author.killSound}`, `abate ${author.killSound}`));
     }
     if (spawn) {
       next.spawn = `kvk:${spawn}`;
@@ -123,45 +131,52 @@ export default function KvkPanel(p: Props) {
     }
     if (author.missVolume === 0) {
       next.miss = false;
-      done.push("no miss sound");
+      done.push(t("no miss sound", "sem som de erro"));
     }
     p.onSound(next);
     if (withSens && author.sensScale === "cm/360" && author.sens && author.dpi) {
       p.onSettings({ game: "cm360", sens: author.sens, dpi: author.dpi, ...(author.fov ? { fovH: author.fov } : {}) });
       done.push(`${author.sens} cm/360, ${author.dpi} DPI, FOV ${author.fov}`);
     }
-    setApplied(`Applied: ${done.join(", ")}.`);
+    setApplied(t(`Applied: ${done.join(", ")}.`, `Aplicado: ${done.join(", ")}.`));
   }
 
   const current = (id: Slot): string => {
     const v = s[id];
-    if (id === "missSound" && !s.miss) return "No sound";
-    if (id === "tickSound" && !s.trackTick) return "No sound";
-    if (!v) return id === "spawn" ? "No sound" : "Synthesized";
+    if (id === "missSound" && !s.miss) return t("No sound", "Sem som");
+    if (id === "tickSound" && !s.trackTick) return t("No sound", "Sem som");
+    if (!v) return id === "spawn" ? t("No sound", "Sem som") : t("Synthesized", "Sintetizado");
     return soundLabel(v);
   };
+
+  const slotList = slots();
 
   return (
     <>
       <section className="panel">
         <h3>{manifest.name}</h3>
         <p className="muted small">
-          {manifest.themes} themes, {manifest.crosshairs.length} crosshairs and {manifest.sounds.length} sounds from KovaaK's. Everything is
-          saved in this browser, like the rest of your appearance settings.
+          {t(
+            `${manifest.themes} themes, ${manifest.crosshairs.length} crosshairs and ${manifest.sounds.length} sounds from KovaaK's. Everything is saved in this browser, like the rest of your appearance settings.`,
+            `${manifest.themes} temas, ${manifest.crosshairs.length} miras e ${manifest.sounds.length} sons do KovaaK's. Tudo fica salvo neste navegador, como o resto da aparência.`,
+          )}
         </p>
         {author && (
           <div className="kvk-author">
             <p>
-              The pack's settings: theme <b>{author.theme}</b>, kill <b>{author.killSound}</b>, spawn <b>{author.spawnSound}</b>
-              {author.missVolume === 0 ? ", no miss sound" : ""}.
+              {t("The pack's settings: theme", "As settings do pacote: tema")} <b>{author.theme}</b>, {t("kill", "abate")}{" "}
+              <b>{author.killSound}</b>, spawn <b>{author.spawnSound}</b>
+              {author.missVolume === 0 ? t(", no miss sound", ", sem som de erro") : ""}.
             </p>
             <label className="check">
               <input type="checkbox" checked={withSens} onChange={(e) => setWithSens(e.target.checked)} />
-              Also the pack's sensitivity and FOV ({author.sens} {author.sensScale}, {author.dpi} DPI, FOV {author.fov}). Only check this if
-              they're yours: Lakaim measures your arm.
+              {t(
+                `Also the pack's sensitivity and FOV (${author.sens} ${author.sensScale}, ${author.dpi} DPI, FOV ${author.fov}). Only check this if they're yours: Lakaim measures your arm.`,
+                `Também a sensibilidade e o FOV do pacote (${author.sens} ${author.sensScale}, ${author.dpi} DPI, FOV ${author.fov}). Só marque se forem os seus: o Lakaim mede o seu braço.`,
+              )}
             </label>
             <button className="ghost" onClick={applyAuthor} disabled={!themes.length}>
-              Apply the pack's settings
+              {t("Apply the pack's settings", "Aplicar as settings do pacote")}
             </button>
             {applied && <p className="ok small">{applied}</p>}
           </div>
@@ -169,30 +184,33 @@ export default function KvkPanel(p: Props) {
       </section>
 
       <section className="panel">
-        <h3>Theme</h3>
+        <h3>{t("Theme", "Tema")}</h3>
         <Preview a={a} />
         <input
           className="kvk-search"
           type="search"
-          placeholder={`Search ${themes.length} themes`}
+          placeholder={t(`Search ${themes.length} themes`, `Buscar entre ${themes.length} temas`)}
           value={themeQ}
           onChange={(e) => setThemeQ(e.target.value)}
         />
         <div className="kvk-themes">
-          {shownThemes.map((t) => {
-            const wall = surfaceColor(t.wall).color;
-            const floor = surfaceColor(t.floor).color;
+          {shownThemes.map((th) => {
+            const wall = surfaceColor(th.wall).color;
+            const floor = surfaceColor(th.floor).color;
             return (
               <button
-                key={t.id}
-                className={a.kvkTheme === t.id ? "kvk-theme on" : "kvk-theme"}
-                onClick={() => applyTheme(t)}
-                title={`wall ${t.wall.material ?? "?"} · floor ${t.floor.material ?? "?"}`}
+                key={th.id}
+                className={a.kvkTheme === th.id ? "kvk-theme on" : "kvk-theme"}
+                onClick={() => applyTheme(th)}
+                title={t(
+                  `wall ${th.wall.material ?? "?"} · floor ${th.floor.material ?? "?"}`,
+                  `parede ${th.wall.material ?? "?"} · chão ${th.floor.material ?? "?"}`,
+                )}
               >
                 <span className="kvk-swatch" style={{ background: `linear-gradient(${wall} 62%, ${floor} 62%)` }}>
-                  <span className="kvk-dot" style={{ background: t.enemy.body ?? "#000" }} />
+                  <span className="kvk-dot" style={{ background: th.enemy.body ?? "#000" }} />
                 </span>
-                <span className="kvk-name">{t.name}</span>
+                <span className="kvk-name">{th.name}</span>
               </button>
             );
           })}
@@ -200,10 +218,10 @@ export default function KvkPanel(p: Props) {
       </section>
 
       <section className="panel">
-        <h3>Crosshair</h3>
+        <h3>{t("Crosshair", "Mira")}</h3>
         <div className="fields">
           <label>
-            Crosshair scale ({(a.crosshairScale ?? 1).toFixed(2)}×)
+            {t("Crosshair scale", "Escala da mira")} ({(a.crosshairScale ?? 1).toFixed(2)}×)
             <input
               type="range"
               min={0.25}
@@ -223,7 +241,7 @@ export default function KvkPanel(p: Props) {
                 key={c.file}
                 className={on ? "kvk-xh on" : "kvk-xh"}
                 onClick={() => p.onAppearance({ ...a, crosshair: "imagem", crosshairImage: c.file })}
-                title={`${c.name} (${c.w}×${c.h}${overlay ? ", full screen" : ""})`}
+                title={`${c.name} (${c.w}×${c.h}${overlay ? t(", full screen", ", tela inteira") : ""})`}
               >
                 <img
                   src={`${KVK_BASE}/crosshairs/${encodeURIComponent(c.file)}`}
@@ -239,32 +257,35 @@ export default function KvkPanel(p: Props) {
       </section>
 
       <section className="panel">
-        <h3>Sounds</h3>
+        <h3>{t("Sounds", "Sons")}</h3>
         <div className="presets">
-          {SLOTS.map((sl) => (
+          {slotList.map((sl) => (
             <button key={sl.id} className={slot === sl.id ? "chip on" : "chip"} onClick={() => setSlot(sl.id)} title={sl.hint}>
               {sl.label}: {current(sl.id)}
             </button>
           ))}
         </div>
         <p className="muted small">
-          Pick a type above and click a sound: it plays and becomes your {SLOTS.find((x) => x.id === slot)!.label.toLowerCase()} sound.
+          {t(
+            `Pick a type above and click a sound: it plays and becomes your ${slotList.find((x) => x.id === slot)!.label.toLowerCase()} sound.`,
+            `Escolha o tipo acima e clique num som: ele toca e fica como o som de ${slotList.find((x) => x.id === slot)!.label.toLowerCase()}.`,
+          )}
         </p>
         <div className="presets">
           {slot !== "kill" && (
             <button className="chip" onClick={() => setSlotSound(slot, "nenhum")}>
-              No sound
+              {t("No sound", "Sem som")}
             </button>
           )}
           {slot !== "spawn" && (
             <button className="chip" onClick={() => setSlotSound(slot, slot === "kill" ? "clique" : "sintetico")}>
-              Synthesized
+              {t("Synthesized", "Sintetizado")}
             </button>
           )}
           <input
             className="kvk-search"
             type="search"
-            placeholder={`Search ${manifest.sounds.length} sounds`}
+            placeholder={t(`Search ${manifest.sounds.length} sounds`, `Buscar entre ${manifest.sounds.length} sons`)}
             value={soundQ}
             onChange={(e) => setSoundQ(e.target.value)}
           />

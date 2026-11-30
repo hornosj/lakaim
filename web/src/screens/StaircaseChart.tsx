@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { t } from "../i18n";
 
 // The adaptive scenario's staircase: the parameter's value on each trial, as steps.
 // Success and failure are shown by marker SHAPE (filled × hollow), never by color alone;
@@ -65,14 +66,18 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
         <strong>{label}</strong>
         <span className="muted small">
           {" "}
-          per trial · <span className="key-dot filled" aria-hidden /> hit · <span className="key-dot" aria-hidden /> miss
+          {t("per trial", "por teste")} · <span className="key-dot filled" aria-hidden /> {t("hit", "acerto")} ·{" "}
+          <span className="key-dot" aria-hidden /> {t("miss", "falha")}
         </span>
       </figcaption>
       <div className="stair-box" ref={box}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`${label} over ${trace.length} trials${equilibrium ? `, equilibrium ${equilibrium.toFixed(1)} ${unit}` : ""}`}
+          aria-label={t(
+            `${label} over ${trace.length} trials${equilibrium ? `, equilibrium ${equilibrium.toFixed(1)} ${unit}` : ""}`,
+            `${label} em ${trace.length} testes${equilibrium ? `, equilíbrio ${equilibrium.toFixed(1)} ${unit}` : ""}`,
+          )}
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >
@@ -105,7 +110,7 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
           {equilibrium !== null && (
             // on top of the markers, with a halo (the label is the key information)
             <text x={W - PAD.r} y={geo.y(equilibrium) - 8} className="eq-label" textAnchor="end">
-              equilibrium {equilibrium.toFixed(1)} {unit}
+              {t("equilibrium", "equilíbrio")} {equilibrium.toFixed(1)} {unit}
             </text>
           )}
           {hover !== null && <line x1={geo.x(hover)} x2={geo.x(hover)} y1={PAD.t} y2={H - PAD.b} className="cross" />}
@@ -116,19 +121,19 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
               {h[1].toFixed(1)} {unit}
             </strong>
             <span>
-              trial {hover! + 1} · {h[2] === 1 ? "hit" : "miss"}
+              {t("trial", "teste")} {hover! + 1} · {h[2] === 1 ? t("hit", "acerto") : t("miss", "falha")}
             </span>
           </div>
         )}
       </div>
       <details className="small">
-        <summary className="muted">View as table</summary>
+        <summary className="muted">{t("View as table", "Ver como tabela")}</summary>
         <table>
           <thead>
             <tr>
-              <th>Trial</th>
+              <th>{t("Trial", "Teste")}</th>
               <th>{label}</th>
-              <th>Result</th>
+              <th>{t("Result", "Resultado")}</th>
             </tr>
           </thead>
           <tbody>
@@ -138,7 +143,7 @@ export default function StaircaseChart({ trace, equilibrium, unit, label }: Prop
                 <td>
                   {r[1].toFixed(1)} {unit}
                 </td>
-                <td>{r[2] === 1 ? "hit" : "miss"}</td>
+                <td>{r[2] === 1 ? t("hit", "acerto") : t("miss", "falha")}</td>
               </tr>
             ))}
           </tbody>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { game, type Progress, type Rewards, type Trail } from "../api";
 import Radar from "./Radar";
+import { t } from "../i18n";
 
 // The end of each session (what it earned) and the reveal after placement.
 
@@ -11,10 +12,14 @@ export function RewardsPanel({ r }: { r: Rewards }) {
       <div className="reward-line">
         <span className="xp">+{r.xp} XP</span>
         <span>
-          🔥 {r.streak.days}-day streak
+          🔥{" "}
+          {t(
+            `${r.streak.days}-day streak`,
+            `${r.streak.days} ${r.streak.days === 1 ? "dia" : "dias"} de sequência`,
+          )}
         </span>
         <span>
-          {Math.round(r.daily_goal.done_minutes)}/{r.daily_goal.minutes} min today
+          {Math.round(r.daily_goal.done_minutes)}/{r.daily_goal.minutes} {t("min today", "min hoje")}
         </span>
         {scoreMoved && (
           <span className={r.score_after! > r.score_before! ? "up" : "down"}>
@@ -22,16 +27,20 @@ export function RewardsPanel({ r }: { r: Rewards }) {
           </span>
         )}
       </div>
-      {r.goal_met_now && <p className="toast ok">Daily goal done!</p>}
-      {r.rank_up && r.rank && <p className="toast ok">Rank up: {r.rank.name}!</p>}
+      {r.goal_met_now && <p className="toast ok">{t("Daily goal done!", "Meta do dia cumprida!")}</p>}
+      {r.rank_up && r.rank && (
+        <p className="toast ok">
+          {t("Rank up", "Subiu de rank")}: {r.rank.name}!
+        </p>
+      )}
       {r.quests_done_now.map((q) => (
         <p key={q.id} className="toast">
-          Quest complete: {q.text}
+          {t("Quest complete", "Missão cumprida")}: {q.text}
         </p>
       ))}
       {r.achievements_new.map((a) => (
         <p key={a.id} className="toast ok">
-          Achievement: <strong>{a.name}</strong> — {a.desc}
+          {t("Achievement", "Conquista")}: <strong>{a.name}</strong> — {a.desc}
         </p>
       ))}
       {r.fatigue.level >= 0.4 && <p className="toast warn">{r.fatigue.message}</p>}
@@ -64,13 +73,18 @@ export function Reveal({ onTrail }: { onTrail(): void }) {
     return () => cancelAnimationFrame(raf);
   }, [p?.score]);
 
-  if (!p) return <main className="center">Calculating your Score…</main>;
+  if (!p) return <main className="center">{t("Calculating your Score…", "Calculando o seu Score…")}</main>;
   if (!p.placement.done) {
     return (
       <main className="center">
-        <p>{p.placement.missing.length} skills still left in placement.</p>
+        <p>
+          {t(
+            `${p.placement.missing.length} skills still left in placement.`,
+            `Ainda faltam ${p.placement.missing.length} habilidades na avaliação.`,
+          )}
+        </p>
         <button className="primary" onClick={onTrail}>
-          Back
+          {t("Back", "Voltar")}
         </button>
       </main>
     );
@@ -79,24 +93,27 @@ export function Reveal({ onTrail }: { onTrail(): void }) {
   const strongest = [...p.skills].filter((s) => s.energy != null).sort((a, b) => b.energy! - a.energy!)[0];
   return (
     <main className="reveal">
-      <p className="muted">Placement complete</p>
+      <p className="muted">{t("Placement complete", "Avaliação completa")}</p>
       <h1 className="score-num">{shown}</h1>
       <p className="score-rank">{p.rank?.name}</p>
       <Radar skills={p.skills} size={380} />
       <section className="panel">
         <p>
-          Your strongest skill is <strong>{strongest?.name}</strong> ({strongest?.energy}); what holds your Score back the most is{" "}
-          <strong>{weakest?.name}</strong> ({weakest?.energy}).
+          {t("Your strongest skill is", "Seu ponto forte é")} <strong>{strongest?.name}</strong> ({strongest?.energy});{" "}
+          {t("what holds your Score back the most is", "o que mais segura o seu Score é")} <strong>{weakest?.name}</strong> (
+          {weakest?.energy}).
         </p>
         {trail && <p className="coach-note">{trail.note}</p>}
         {p.provisional && (
           <p className="muted small">
-            The scale is still provisional (simulated players, anchored to Voltaic ranks). Link your KovaaK's account and it
-            will be based on your own benchmarks.
+            {t(
+              "The scale is still provisional (simulated players, anchored to Voltaic ranks). Link your KovaaK's account and it will be based on your own benchmarks.",
+              "A régua ainda é provisória (jogadores simulados, ancorada nos ranks da Voltaic). Ligando a sua conta do KovaaK's, ela passa a partir dos seus benchmarks.",
+            )}
           </p>
         )}
         <button className="primary big" onClick={onTrail}>
-          See my path
+          {t("See my path", "Ver minha trilha")}
         </button>
       </section>
     </main>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Skill } from "../api";
+import { t } from "../i18n";
 
 // The "star": the 9 skills on a radar, energy from 0 to 1200 (Voltaic's
 // scale). The rings mark Silver (300), Diamond (600), Grandmaster (900) and
@@ -17,11 +18,11 @@ const SHORT: Record<string, string> = {
   esquiva: "FlyTS",
   ricochete: "Penta Bounce",
 };
-const RINGS: [number, string][] = [
-  [300, "Silver"],
-  [600, "Diamond"],
-  [900, "Grandmaster"],
-  [1200, "Celestial"],
+const rings = (): [number, string][] => [
+  [300, t("Silver", "Prata")],
+  [600, t("Diamond", "Diamante")],
+  [900, t("Grandmaster", "Grão-mestre")],
+  [1200, t("Celestial", "Celeste")],
 ];
 // the scale follows the player (600, 900 or 1200): a beginner's star doesn't
 // shrink to a dot in the middle
@@ -49,7 +50,7 @@ export default function Radar({ skills, before, size = 340 }: Props) {
     ...skills.map((s) => (before ? before[s.family] ?? 0 : 0)),
   );
   const MAX = SCALES.find((m) => top <= m * 0.92) ?? 1200;
-  const rings = RINGS.filter(([e]) => e <= MAX);
+  const shown = rings().filter(([e]) => e <= MAX);
   // ring labels go between the 1st and 2nd axes so they don't hit the names
   const ringAng = -Math.PI / 2 + Math.PI / n;
   const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
@@ -64,8 +65,8 @@ export default function Radar({ skills, before, size = 340 }: Props) {
 
   return (
     <figure className="radar">
-      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label="Energy per skill">
-        {rings.map(([e, label]) => (
+      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label={t("Energy per skill", "Energia de cada habilidade")}>
+        {shown.map(([e, label]) => (
           <g key={e} className="ring">
             <polygon points={poly(skills.map(() => e))} />
             <text x={c + (e / MAX) * R * Math.cos(ringAng) + 4} y={c + (e / MAX) * R * Math.sin(ringAng)}>
@@ -104,14 +105,14 @@ export default function Radar({ skills, before, size = 340 }: Props) {
           <span>
             <strong>{skillShort(h.family)}</strong> · {h.name}: <strong>{h.energy ?? "—"}</strong>
             {h.rank && ` (${h.rank.name})`}
-            {hasBefore && before![h.family] != null && <span className="muted"> · before {before![h.family]}</span>}
+            {hasBefore && before![h.family] != null && <span className="muted"> · {t("before", "antes")} {before![h.family]}</span>}
           </span>
         ) : hasBefore ? (
           <span className="legend">
-            <span className="key now" /> now <span className="key before" /> at placement
+            <span className="key now" /> {t("now", "agora")} <span className="key before" /> {t("at placement", "na avaliação")}
           </span>
         ) : (
-          <span className="muted">Hover a point of the star to see the number.</span>
+          <span className="muted">{t("Hover a point of the star to see the number.", "Passe o mouse numa ponta da estrela para ver o número.")}</span>
         )}
       </figcaption>
     </figure>
