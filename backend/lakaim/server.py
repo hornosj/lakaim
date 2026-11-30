@@ -27,6 +27,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import bench, game, generator, players, recording
 from .analyze import InvalidSession, analyze
+from . import i18n
 from .coach import agent, knowledge, llm
 from .coach.store import Store
 
@@ -155,11 +156,11 @@ def _resolve(request: Request) -> players.Player | None:
 @app.middleware("http")
 async def who_is_playing(request: Request, call_next):
     path = request.url.path
-    lang = agent.LANG.set("pt" if request.headers.get("x-lakaim-lang", "").lower().startswith("pt") else "en")
+    lang = i18n.LANG.set(i18n.from_header(request.headers.get("x-lakaim-lang")))
     try:
         return await _who_is_playing(request, call_next, path)
     finally:
-        agent.LANG.reset(lang)
+        i18n.LANG.reset(lang)
 
 
 async def _who_is_playing(request: Request, call_next, path: str):

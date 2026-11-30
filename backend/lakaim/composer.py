@@ -27,6 +27,35 @@ from typing import Callable
 import numpy as np
 
 from . import techniques
+from .i18n import t
+
+# The texts the player reads, in Portuguese (the phase is saved in the language of the
+# request that generated it: the generator runs inside that request)
+NAME_PT = {
+    "Stop on it": "Pare no alvo", "Tight cluster": "Grupo apertado", "Gone if you wait": "Sumiu se esperar",
+    "Head height": "Altura da cabeça", "On the head line": "Na linha da cabeça", "Your duels": "Seus duelos",
+    "Your angles, fast": "Seus ângulos, rápido", "Ride the strafe": "Cole no strafe", "Read the turn": "Leia a virada",
+    "Light hand": "Mão leve", "Across the wall": "De ponta a ponta",
+}
+WHAT_PT = {
+    "micro_static": "um alvo minúsculo parado num anel de 2–8° em volta da mira; errar reduz os pontos",
+    "cluster_precise": "três alvos minúsculos parados, juntos numa área pequena; errar reduz os pontos",
+    "timed_flicks": "um alvo parado longe do anterior que some se não for acertado a tempo (cerca de 2,3× a sua reação)",
+    "vertical_heads": "duas cabeças paradas em alturas bem diferentes; o flick precisa chegar na altura certa",
+    "head_line": "cabeças que aparecem por um instante numa linha horizontal na altura da cabeça, perto da mira",
+    "strafe_heads": "cabeças nos ângulos dos seus duelos, fazendo strafe na velocidade e no ritmo dos seus inimigos; o tamanho se adapta até a cabeça real",
+    "duel_flicks": "cabeças paradas nos ângulos dos seus duelos que somem depois de cerca de 3× a sua reação; errar reduz os pontos",
+    "strafe_track": "segure o tiro numa cabeça que faz strafe mais rápido que os seus inimigos, com trocas de lado curtas",
+    "reactive_track": "segure o tiro num alvo que muda de direção de repente",
+    "smooth_small": "segure o tiro num alvo pequeno deslizando em curvas lentas: um movimento contínuo e leve",
+    "wide_switch": "três alvos distantes que precisam de um tiro segurado curto: chegue em cada um de uma vez",
+}
+TECH_PT = {
+    "reaction": "reação", "flick_start": "início do flick", "braking": "frenagem", "commit": "comprometer o flick",
+    "micro": "microajuste", "shot_timing": "timing do tiro", "vertical": "controle vertical",
+    "placement": "crosshair placement", "strafe_follow": "acompanhar strafe", "grip": "pegada leve (fluidez)",
+    "smooth_tracking": "tracking suave", "switching": "troca de alvo", "arm_control": "controle de braço",
+}
 
 MAX_PHASES = 3
 MAX_TOTAL_S = 60
@@ -68,7 +97,7 @@ def context(duels: list[dict]) -> Ctx:
 
 
 def _phase(name, interaction, radius, motion, box, targets=1, hp_ms=0, sep=0.0, **mech) -> dict:
-    return {"name": name, "interaction": interaction, "targets": targets, "radiusDeg": round(radius, 3),
+    return {"name": t(name, NAME_PT.get(name, name)), "interaction": interaction, "targets": targets, "radiusDeg": round(radius, 3),
             "hpMs": hp_ms, "box": {"yaw": round(box[0], 1), "pitch": round(box[1], 1)}, "minSpawnSepDeg": sep,
             "motion": motion, **{k: v for k, v in mech.items() if v is not None}}
 
@@ -202,7 +231,8 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
         ph.update(durationMs=s * 1000, technique=p["technique"], why=p["why"].strip()[:200], block=b.id,
                   inspired_by=(p.get("inspired_by") or "")[:80])
         built.append(ph)
-        rules.append(f"{ph['name']} ({s} s, {techniques.BY_ID[p['technique']].name.lower()}): {b.what}")
+        tech = t(techniques.BY_ID[p["technique"]].name.lower(), TECH_PT.get(p["technique"], p["technique"]))
+        rules.append(f"{ph['name']} ({s} s, {tech}): {t(b.what, WHAT_PT.get(b.id, b.what))}")
     box = {"yaw": max(p["box"]["yaw"] for p in built), "pitch": max(p["box"]["pitch"] for p in built)}
     first = built[0]
     digest = hashlib.sha1(json.dumps([ids, secs, round(ctx.head_r, 2), round(ctx.strafe_speed, 1)]).encode()).hexdigest()[:8]
@@ -211,9 +241,9 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
     return {
         "id": f"composto-{digest}",
         "family": "gerado",
-        "name": (plan.get("name") or "Made for you").strip()[:60],
+        "name": (plan.get("name") or t("Made for you", "Feito para você")).strip()[:60],
         "category": category,
-        "subcategory": "Composed from your duels",
+        "subcategory": t("Composed from your duels", "Montado a partir dos seus duelos"),
         "tier": "gerado",
         "adaptive": None,
         "durationMs": sum(secs) * 1000,

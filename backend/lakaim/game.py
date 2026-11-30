@@ -23,6 +23,7 @@ goal and the KovaaK's anchor.
 
 from __future__ import annotations
 
+from .i18n import t
 import datetime as dt
 import hashlib
 import json
@@ -288,19 +289,19 @@ def fatigue(today_recs: list[dict]) -> dict:
 # ------------------------------------------------------------------ quests
 
 QUESTS = [
-    {"id": "tracking2", "text": "Play 2 tracking scenarios", "need": 2,
+    {"id": "tracking2", "text": "Play 2 tracking scenarios", "pt": "Jogue 2 cenários de tracking", "need": 2,
      "count": lambda rs, ev: sum(GROUP_OF.get(r["family"]) == "tracking" for r in rs)},
-    {"id": "switching2", "text": "Play 2 switching scenarios", "need": 2,
+    {"id": "switching2", "text": "Play 2 switching scenarios", "pt": "Jogue 2 cenários de switching", "need": 2,
      "count": lambda rs, ev: sum(GROUP_OF.get(r["family"]) == "switching" for r in rs)},
-    {"id": "clicking2", "text": "Play 2 clicking scenarios", "need": 2,
+    {"id": "clicking2", "text": "Play 2 clicking scenarios", "pt": "Jogue 2 cenários de clicking", "need": 2,
      "count": lambda rs, ev: sum(GROUP_OF.get(r["family"]) == "clicking" for r in rs)},
-    {"id": "pb", "text": "Beat a personal best", "need": 1, "count": lambda rs, ev: sum(e["pb"] for e in ev)},
-    {"id": "lesson2", "text": "Complete 2 trail lessons", "need": 2,
+    {"id": "pb", "text": "Beat a personal best", "pt": "Bata um recorde pessoal", "need": 1, "count": lambda rs, ev: sum(e["pb"] for e in ev)},
+    {"id": "lesson2", "text": "Complete 2 trail lessons", "pt": "Conclua 2 lições da trilha", "need": 2,
      "count": lambda rs, ev: sum(r["kind"] in ("lesson", "prova") for r in rs)},
-    {"id": "variety", "text": "Train 3 different skills", "need": 3,
+    {"id": "variety", "text": "Train 3 different skills", "pt": "Treine 3 habilidades diferentes", "need": 3,
      "count": lambda rs, ev: len({r["family"] for r in rs if r["family"]})},
-    {"id": "xp50", "text": "Earn 50 XP", "need": 50, "count": lambda rs, ev: sum(e["xp"] for e in ev)},
-    {"id": "generated", "text": "Play a map generated from your matches", "need": 1,
+    {"id": "xp50", "text": "Earn 50 XP", "pt": "Ganhe 50 XP", "need": 50, "count": lambda rs, ev: sum(e["xp"] for e in ev)},
+    {"id": "generated", "text": "Play a map generated from your matches", "pt": "Jogue um mapa gerado das suas partidas", "need": 1,
      "count": lambda rs, ev: sum(r["tier"] == "gerado" for r in rs)},
 ]
 
@@ -317,7 +318,7 @@ def quests(today: dt.date, today_recs: list[dict], today_ev: list[dict], has_gen
     out = []
     for q in picked:
         n = int(q["count"](today_recs, today_ev))
-        out.append({"id": q["id"], "text": q["text"], "progress": min(n, q["need"]), "need": q["need"],
+        out.append({"id": q["id"], "text": t(q["text"], q.get("pt", q["text"])), "progress": min(n, q["need"]), "need": q["need"],
                     "done": n >= q["need"]})
     return out
 
@@ -394,6 +395,23 @@ ACHIEVEMENTS = [
 ]
 
 
+# Portuguese names and descriptions, by achievement id (the score ranks are added below)
+ACH_PT = {
+    "primeira": ("Primeiro tiro", "Jogou a primeira sessão."),
+    "freio": ("Freio de mão", "Numa sessão de clicking estático com 10+ abates, passou da borda do alvo em no máximo 10% dos flicks."),
+    "sem_apostas": ("Sem chute", "15+ abates sem nenhum movimento antecipado (antes de 100 ms)."),
+    "reflexo": ("Reflexo", "Reação mediana abaixo de 200 ms numa sessão com 10+ abates."),
+    "colado": ("Colado", "70% do tempo na mira num cenário de tracking intermediário ou mais difícil."),
+    "avaliado": ("Avaliado", "Concluiu a avaliação das 9 habilidades."),
+    "recordista": ("Recordista", "Bateu 10 recordes pessoais."),
+    "ofensiva3": ("Esquentando", "Ofensiva de 3 dias."),
+    "ofensiva7": ("Semana cheia", "Ofensiva de 7 dias."),
+    "ofensiva30": ("Hábito", "Ofensiva de 30 dias."),
+    "cabeca_real": ("Cabeça real", "3 estrelas num mapa gerado: acertou uma cabeça do tamanho real."),
+    "transferiu": ("Transferiu", "A partida depois de treinar num mapa gerado foi melhor nos duelos."),
+}
+
+
 def achievements(recs: list[dict], ev: list[dict], streak_days: int, best_score: float | None,
                  placement_at: float | None, coll: list[dict], transfers: list[dict]) -> list[dict]:
     got: dict[str, str] = {}
@@ -405,7 +423,8 @@ def achievements(recs: list[dict], ev: list[dict], streak_days: int, best_score:
                         got[aid] = local_day(r["at"]).isoformat()
                 except (TypeError, KeyError):
                     pass
-    out = [{"id": aid, "name": n, "desc": d, "unlocked": aid in got, "at": got.get(aid)} for aid, n, d, _ in ACHIEVEMENTS]
+    out = [{"id": aid, "name": t(n, ACH_PT.get(aid, (n, d))[0]), "desc": t(d, ACH_PT.get(aid, (n, d))[1]),
+            "unlocked": aid in got, "at": got.get(aid)} for aid, n, d, _ in ACHIEVEMENTS]
     extra = [
         ("avaliado", "Placed", "Completed the placement of all 9 skills.", placement_at is not None),
         ("recordista", "Record breaker", "Beat 10 personal bests.", sum(e["pb"] for e in ev) >= 10),
@@ -419,9 +438,11 @@ def achievements(recs: list[dict], ev: list[dict], streak_days: int, best_score:
     ]
     for rank_at in (400, 500, 600, 700, 800):
         nm = ruler.rank_of(rank_at)["name"]
+        ACH_PT.setdefault(f"score{rank_at}", (f"Score {nm}", f"O Lakaim Score chegou a {nm} ({rank_at})."))
         extra.append((f"score{rank_at}", f"Score {nm}", f"Lakaim Score reached {nm} ({rank_at}).",
                       best_score is not None and best_score >= rank_at))
-    out += [{"id": a, "name": n, "desc": d, "unlocked": bool(ok), "at": None} for a, n, d, ok in extra]
+    out += [{"id": a, "name": t(n, ACH_PT.get(a, (n, d))[0]), "desc": t(d, ACH_PT.get(a, (n, d))[1]),
+             "unlocked": bool(ok), "at": None} for a, n, d, ok in extra]
     return out
 
 

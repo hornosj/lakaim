@@ -138,9 +138,37 @@ def get_session(store: Store, session_id: str) -> dict:
         keep["spec"] = {**keep["spec"], "name": keep["scenario_name"]}
     if a.get("adaptive"):
         keep["adaptive"] = _adaptive_brief(a["adaptive"])
+    if a.get("phases"):
+        keep["phases"] = [_phase_brief(ph) for ph in a["phases"]]
+        keep["note"] = ("a composed drill: read each phase on its own (its technique, why it is there, its score and "
+                        "medians); the session-level summary is empty on purpose")
+    if isinstance(keep.get("spec"), dict):
+        keep["spec"] = _lean_spec(keep["spec"])
     keep["settings"] = {k: a["settings"].get(k) for k in ("dpi", "game", "sens", "cm_per_360", "fov_h")}
     keep["session_id"] = session_id
     return _round(keep)
+
+
+def _lean_spec(spec: dict) -> dict:
+    """The spec without the spawn angle lists (hundreds of numbers the coach never needs)."""
+    def lean(x: dict) -> dict:
+        sp = x.get("spawn")
+        return {**x, "spawn": {"kind": sp.get("kind"), "points": len(sp.get("offsets") or [])}} if isinstance(sp, dict) else x
+
+    out = lean(spec)
+    if spec.get("phases"):
+        out["phases"] = [lean(p) for p in spec["phases"]]
+    return out
+
+
+def _phase_brief(ph: dict) -> dict:
+    out = {k: ph.get(k) for k in ("phase", "name", "technique", "why", "interaction", "targets", "score", "rates", "expired")
+           if ph.get(k) is not None}
+    out["duration_s"] = round((ph.get("duration_ms") or 0) / 1000)
+    out["summary"] = _drop_mean(ph.get("summary"))
+    if ph.get("adaptive"):
+        out["adaptive"] = _adaptive_brief(ph["adaptive"])
+    return out
 
 
 def get_trials(store: Store, session_id: str, distance_bin: str | None = None, limit: int = 40) -> dict:

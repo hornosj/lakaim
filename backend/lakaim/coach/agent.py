@@ -68,7 +68,7 @@ class CoachUnavailable(RuntimeError):
 # The interface language (x-lakaim-lang, set per request by the server): the coach
 # writes in it. It goes in a short block AFTER the cached one, so the cached prefix is
 # the same in both languages.
-LANG: contextvars.ContextVar[str] = contextvars.ContextVar("lakaim_lang", default="en")
+from ..i18n import LANG  # noqa: E402  (the request's interface language)
 LANG_NOTE = {
     "pt": "Language: write every message to the player in Brazilian Portuguese, with correct accents "
           "(\u00e1, \u00e7, \u00e3...). Keep KovaaK's map names, Lakaim scenario names and units as they are. "

@@ -131,3 +131,17 @@ def test_inspired_by_is_a_real_map_name(rec):
     ph = store.generated()[0]["phases"]
     assert ph[0]["inspired_by"] == "Counterstrafing Floating Heads Hard"
     assert ph[1]["inspired_by"] == ""
+
+
+def test_a_drill_generated_in_portuguese_reads_in_portuguese(rec):
+    from lakaim import i18n
+
+    _, _, rep = rec
+    tok = i18n.LANG.set("pt")
+    try:
+        spec = composer.compose(rep["duels"], PLAN)
+    finally:
+        i18n.LANG.reset(tok)
+    assert [p["name"] for p in spec["phases"]] == ["Pare no alvo", "Sumiu se esperar", "Seus duelos"]
+    assert "timing do tiro" in spec["source"]["rules"][0]
+    assert composer.compose(rep["duels"], json.loads(json.dumps(PLAN)), recent=[])["phases"][0]["name"] == "Stop on it"
