@@ -687,6 +687,8 @@ def download_recorder() -> FileResponse:
 
 if WEB.exists():
     app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
+    if (WEB / "art").exists():  # the drawn crew and doodles of the home (web/public/art, cut from the design brief)
+        app.mount("/art", StaticFiles(directory=WEB / "art"), name="art")
     if (WEB / "kvk").exists():  # the KovaaK's pack (themes, crosshairs and sounds), from web/public/kvk
         app.mount("/kvk", StaticFiles(directory=WEB / "kvk"), name="kvk")
 

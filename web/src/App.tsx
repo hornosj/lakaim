@@ -4,7 +4,8 @@ import Results from "./screens/Results";
 import { placementSpec } from "./screens/Journey";
 import { RewardsPanel, Reveal } from "./screens/Rewards";
 import { skillShort } from "./screens/Radar";
-import Setup from "./screens/Setup";
+import Setup, { type Tab } from "./screens/Setup";
+import { Doodles } from "./screens/Home";
 import Trainer from "./screens/Trainer";
 import type { ScenarioId, SessionPayload, Settings } from "./trainer/types";
 import { degPerCount } from "./trainer/types";
@@ -198,6 +199,17 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
   const [sound, setSound] = useState<SoundSettings>(() => loadPref("lakaim.sound", DEFAULT_SOUND));
   const [controls, setControls] = useState<Controls>(() => normalizeControls(loadPref<Partial<Controls>>("lakaim.controls", {})));
   // #revelacao reopens the Score reveal (to show it again, or for a demo)
+  const [tab, setTab] = useState<Tab>("trilha");
+  // the header's sections and the home's buttons: open the tab and bring it into view
+  // (`top` = back to the page's top, the home)
+  function go(id: Tab, top = false) {
+    setTab(id);
+    setScreen((sc) => (sc.kind === "setup" ? sc : { kind: "setup" }));
+    requestAnimationFrame(() => {
+      if (top) window.scrollTo({ top: 0, behavior: "smooth" });
+      else document.getElementById("tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
   const [screen, setScreen] = useState<Screen>(() => (location.hash === "#revelacao" ? { kind: "reveal" } : { kind: "setup" }));
 
   // ?s=<id> reopens an already analyzed session (share link, history)
@@ -258,8 +270,24 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
     <div className="app">
       {screen.kind !== "train" && (
         <header className="top">
-          <span className="brand">Lakaim</span>
-          <span className="tag">{t("your aim coach", "seu coach de mira")}</span>
+          <a className="brand" href="#" onClick={(e) => { e.preventDefault(); go("trilha", true); }}>
+            <img src="/art/logo-star.png" alt="" width="30" height="30" />
+            LAKAIM
+          </a>
+          <nav className="mainnav" aria-label={t("Sections", "Seções")}>
+            {(
+              [
+                ["trilha", t("Train", "Treinar")],
+                ["cenarios", t("Scenarios", "Cenários")],
+                ["mapas", t("Maps", "Mapas")],
+                ["gravador", t("Recorder", "Gravador")],
+              ] as [Tab, string][]
+            ).map(([id, label]) => (
+              <button key={id} className={tab === id && screen.kind === "setup" ? "on" : ""} onClick={() => go(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
           {me && (
             <span className="me">
               {me.demo ? t("Demo account", "Conta demo") : me.guest ? t("Guest", "Convidado") : me.name}
@@ -271,6 +299,11 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
             </span>
           )}
           <LangSwitch />
+          {screen.kind === "setup" && (
+            <button className="primary cta" onClick={() => go("trilha")}>
+              {t("Start training", "Começar a treinar")}
+            </button>
+          )}
         </header>
       )}
       {screen.kind === "setup" && (
@@ -299,8 +332,12 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
             setScreen({ kind: "train", scenario, spec, ctx });
           }}
           onPlacement={(families) => startPlacement(families)}
+          tab={tab}
+          onTab={setTab}
+          onGo={(id) => go(id)}
         />
       )}
+      {screen.kind === "setup" && <Doodles />}
       {screen.kind === "train" && (
         <Trainer
           key={screen.run ?? 0}

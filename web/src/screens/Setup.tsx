@@ -15,6 +15,7 @@ import { KILL_SOUNDS, Sounds, kvkFile, soundLabel, type KillSound, type SoundSet
 import type { GameSens, ScenarioId, Settings } from "../trainer/types";
 import { cmPer360, degPerCount } from "../trainer/types";
 import { t } from "../i18n";
+import Home from "./Home";
 
 // functions, not constants: they read the current language at render time
 const GAMES = (): { id: GameSens; label: string }[] => [
@@ -61,9 +62,13 @@ function killSoundText(id: string, label: string): string {
   return pt[id] ? t(label, pt[id]) : label;
 }
 
-type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
+export type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
 
 interface Props {
+  tab: Tab;
+  onTab(tab: Tab): void;
+  /** the home's buttons: open a tab and bring it into view */
+  onGo(tab: Tab): void;
   isOwner: boolean;
   settings: Settings;
   appearance: Appearance;
@@ -79,8 +84,7 @@ interface Props {
 }
 
 export default function Setup(p: Props) {
-  const { settings } = p;
-  const [tab, setTab] = useState<Tab>("trilha");
+  const { settings, tab, onTab: setTab } = p;
 
   function update(patch: Partial<Settings>) {
     const next = { ...settings, ...patch };
@@ -93,7 +97,9 @@ export default function Setup(p: Props) {
 
   return (
     <main className="setup">
-      <section className="panel">
+      <Home onGo={(target) => p.onGo(target)} />
+
+      <section className="panel sens" id="sens">
         <h2>{t("Your sensitivity", "Sua sensibilidade")}</h2>
         <p className="muted">
           {t(
@@ -130,7 +136,7 @@ export default function Setup(p: Props) {
 
       {p.error && <p className="error">{p.error}</p>}
 
-      <nav className="tabs" role="tablist">
+      <nav className="tabs" role="tablist" id="tabs">
         {(
           [
             ["trilha", t("Path", "Trilha")],

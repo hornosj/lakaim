@@ -100,7 +100,10 @@ export function CoachReadingPanel({ sessionId, onPlay }: { sessionId: string; on
 
   return (
     <section className="panel coach">
-      <h3>{t("Coach's read", "Leitura do coach")}</h3>
+      <h3 className="coach-title">
+        <img src="/art/pet-bunny.png" alt="" width="58" height="52" />
+        {t("Coach's read", "Leitura do coach")}
+      </h3>
       {failed && <p className="error">{failed}</p>}
       {reading.status === "pending" && (
         <p className="muted pulse">
