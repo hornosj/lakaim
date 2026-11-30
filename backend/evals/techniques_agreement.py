@@ -8,7 +8,12 @@ Per labeled map:
 - `weight`: mean model weight (0–3) of the owner's picks.
 Baseline: the same hit@3 if the model's top 3 were 3 random techniques (3/13 ≈ 23%).
 
-    python -m evals.techniques_agreement <folder with labels/*.json from ArtifactData out_dir>
+When a map has an ordered `technique_top3` (classification v2) it is used as is: no
+ties. The maps shown to the model as examples (techniques_build.EXAMPLES) are
+reported apart ("held out" = the others).
+
+    python -m evals.techniques_agreement                  # the labels saved in evals/techniques_labels.json
+    python -m evals.techniques_agreement <folder>         # labels/*.json from an ArtifactData out_dir
 """
 
 from __future__ import annotations
@@ -28,19 +33,19 @@ def top3(profile: dict[str, int]) -> set[str]:
     return {t for t, w in profile.items() if w >= max(cut, 1)}
 
 
-def agreement(labels: list[dict], maps: dict[str, dict]) -> dict:
+def agreement(labels: list[dict], maps: dict[str, dict], skip: set[str] | None = None) -> dict:
     rows = []
     for lab in labels:
         picks = [t for t in lab.get("techniques") or [] if t in techniques.BY_ID]
         m = maps.get(lab.get("map"))
-        if lab.get("skip") or not picks or not m or not m.get("techniques"):
+        if lab.get("skip") or not picks or not m or not m.get("techniques") or lab.get("map") in (skip or set()):
             continue
         prof = m["techniques"]
-        top = top3(prof)
+        top = set(m["technique_top3"]) if m.get("technique_top3") else top3(prof)
         rows.append({
             "map": m["name"],
             "owner": picks,
-            "model_top": sorted(top, key=lambda t: -prof[t]),
+            "model_top": m.get("technique_top3") or sorted(top, key=lambda t: -prof[t]),
             "hit3": sum(t in top for t in picks) / len(picks),
             "first": prof.get(picks[0], 0) >= 2,
             "weight": sum(prof.get(t, 0) for t in picks) / len(picks),
@@ -58,10 +63,15 @@ def agreement(labels: list[dict], maps: dict[str, dict]) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    folder = Path(argv[0])
-    labels = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.rglob("*.json"))]
-    labels = [lab.get("data", lab) for lab in labels]
+    if argv:
+        labels = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(argv[0]).rglob("*.json"))]
+        labels = [lab.get("data", lab) for lab in labels]
+    else:
+        labels = json.loads((Path(__file__).parent / "techniques_labels.json").read_text(encoding="utf-8"))["labels"]
     maps = {m["id"]: m for m in json.loads(MAPS.read_text(encoding="utf-8"))["maps"]}
+    from kvk_maps.techniques_build import EXAMPLES
+
+    held = agreement(labels, maps, skip=set(EXAMPLES))
     res = agreement(labels, maps)
     for r in sorted(res["rows"], key=lambda r: r["hit3"]):
         print(f"{r['hit3']:.2f} {'✓' if r['first'] else '✗'} {r['map'][:40]:40s} owner {r['owner']}  model {r['model_top']}"
@@ -69,6 +79,9 @@ def main(argv: list[str]) -> int:
     if res["labeled"]:
         print(f"\n{res['labeled']} maps · hit@3 {res['hit3']:.0%} (random {res['baseline_hit3']:.0%}) · "
               f"owner's first pick weighted ≥ 2: {res['first']:.0%} · mean weight of owner's picks {res['weight']:.2f}/3")
+        if held["labeled"] != res["labeled"]:
+            print(f"held out ({held['labeled']} maps, not shown as examples): hit@3 {held['hit3']:.0%} · "
+                  f"first pick ≥ 2: {held['first']:.0%} · mean weight {held['weight']:.2f}/3")
     return 0
 
 

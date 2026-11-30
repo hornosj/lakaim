@@ -50,11 +50,12 @@ def test_a_plan_becomes_three_phases_with_the_match_numbers(rec):
 
 
 @pytest.mark.parametrize("change, msg", [
-    (lambda p: p["phases"].pop(), "exactly 3 phases"),
+    (lambda p: p["phases"].clear(), "1 to 3 phases"),
+    (lambda p: p["phases"].append(dict(p["phases"][0], block="vertical_heads", technique="vertical")), "1 to 3 phases"),
     (lambda p: p["phases"].reverse(), "transfer block"),
     (lambda p: p["phases"][0].update(block="nope"), "unknown blocks"),
     (lambda p: p["phases"][1].update(block="micro_static"), "each block only once"),
-    (lambda p: p["phases"][0].update(seconds=40), "10–30 s"),
+    (lambda p: p["phases"][0].update(seconds=40), "each lasts 10–30 s"),
     (lambda p: p["phases"][0].update(technique="arm_control"), "does not train"),
     (lambda p: p["phases"][0].update(why=" "), "say why"),
 ])
@@ -64,6 +65,27 @@ def test_bad_plans_are_refused_with_a_reason(rec, change, msg):
     change(plan)
     with pytest.raises(composer.PlanError, match=msg):
         composer.compose(rep["duels"], plan)
+
+
+def test_one_or_two_phases_when_the_data_calls_for_it(rec):
+    _, _, rep = rec
+    one = {"name": "Confirm, then fire", "phases": [
+        {"block": "micro_static", "technique": "shot_timing", "why": "first shots before reaching the head", "seconds": 60}]}
+    spec = composer.compose(rep["duels"], one)
+    assert len(spec["phases"]) == 1 and spec["durationMs"] == 60000
+    assert composer.validate(spec) == []
+    two = {"name": "Two", "phases": [
+        {"block": "vertical_heads", "technique": "vertical", "why": "height error 1.5°", "seconds": 30},
+        {"block": "strafe_heads", "technique": "strafe_follow", "why": "2° behind", "seconds": 30}]}
+    assert len(composer.compose(rep["duels"], two)["phases"]) == 2
+    # with two phases the last one brings it back to the game
+    two["phases"].reverse()
+    with pytest.raises(composer.PlanError, match="transfer block"):
+        composer.compose(rep["duels"], two)
+    # one phase of 20 s is too short to settle anything
+    one["phases"][0]["seconds"] = 20
+    with pytest.raises(composer.PlanError, match="30–60 s"):
+        composer.compose(rep["duels"], one)
 
 
 def test_the_tool_publishes_once_and_refuses_the_same_drill_again(rec):

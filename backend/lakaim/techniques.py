@@ -154,13 +154,18 @@ TECHNIQUES: tuple[Technique, ...] = (
         ("match", "trainer"), ("strafe reading", "reactivity"),
     ),
     Technique(
-        "grip", "Light, stable grip",
-        "Holding an angle without the crosshair wandering: a light grip, no squeeze.",
+        # The owner's definition (2026-11-29): a light grip means FLUIDITY, not only tracking. A tense hand
+        # shakes on small targets, jerks in tracking and makes every target switch slow and stiff.
+        "grip", "Light grip (fluidity)",
+        "A loose, fluid hand: the crosshair glides on and between targets with no tension, in tracking, "
+        "in fast target switching and on small targets alike.",
         (Measure("jitter_deg", "crosshair wander while holding still (RMS)", "°", 0.02, 0.08, kinematic=True),),
-        "Hold the mouse like something light: fingertips resting, no squeeze; precision comes from calm, not force.",
-        "Squeezing the mouse to be precise, which amplifies tremor.",
-        ("tiny static targets held for a while", "slow smooth tracking of a small target", "long holds with a timer"),
-        ("match", "trainer"), ("stability", "smoothness"),
+        "Hold the mouse like something light: fingertips resting, no squeeze; let the hand glide from one target "
+        "to the next. Precision and speed come from a loose hand, not force.",
+        "Squeezing the mouse to be precise: it shakes on small targets, jerks in tracking and makes switches stiff.",
+        ("tiny targets that punish a tense hand", "fast target switching that needs loose transitions",
+         "smooth tracking of a small target", "long holds with a timer"),
+        ("match", "trainer"), ("stability", "smoothness", "target switching"),
     ),
     # measured in the trainer only (the match does not expose them), but in the vocabulary so maps can be found
     Technique(

@@ -103,14 +103,20 @@ def _blocks() -> str:
                      for b in BLOCKS)
 
 
-GEN_SYSTEM = """You are the Lakaim map generator. From a recorded Valorant match you compose ONE training drill of three phases, at most 60 seconds, built for HOW this player aims, and you explain it.
+GEN_SYSTEM = """You are the Lakaim map generator. From a recorded Valorant match you compose ONE training drill of 1 to 3 phases, at most 60 seconds, built for HOW this player aims, and you explain it.
 
-Training is not copying the game. A phase isolates or exaggerates the technique that is missing (a tiny target that punishes misses trains confirming before firing; a target that vanishes trains committing to the flick); only the LAST phase brings it back to the game (a transfer block, with the player's own duel angles and enemy movement).
+Training is not copying the game. A phase isolates or exaggerates the technique that is missing (a tiny target that punishes misses trains confirming before firing; a target that vanishes trains committing to the flick); in a drill of several phases, the LAST one brings it back to the game (a transfer block, with the player's own duel angles and enemy movement).
+
+## How many phases (decide from the data, and say why)
+- 1 phase (30-60 s) when one gap clearly dominates (its gap well above the next ones) or when the recording is weak (few duels, low confidence): one focused drill beats a mix.
+- 2 phases when two gaps stand out: isolate the worst, then a transfer block that also trains the second.
+- 3 phases only when three distinct gaps with high or medium confidence each deserve their own time.
+More phases is not better: each one costs time on the others.
 
 ## Steps
 1. get_technique_gaps: the gap 0-1 per technique, worst first, with the numbers and the confidence. Attack the top gaps with high or medium confidence; low confidence (few duels, a slow mouse) is context, not a target.
 2. find_maps: KovaaK's maps from the player's playlists that cover those gaps with DIFFERENT mechanics. They are your references: say which one inspired each phase (exact name).
-3. compose_scenario, once: three phases, each a block below, the technique it attacks, why (the player's number, from a tool) and the seconds (10-30 each, at most 60 in total). Usual arc: isolate the worst gap, overload the second (or the same one harder), then transfer. Do not repeat a block. If the plan is rejected, read the error, fix the plan and call again.
+3. compose_scenario, once: the phases you decided on, each a block below, the technique it attacks, why (the player's number, from a tool) and the seconds (1 phase: 30-60; 2: 15-45 each; 3: 10-30 each; at most 60 in total). Do not repeat a block. If the plan is rejected, read the error, fix the plan and call again.
 Only if get_technique_gaps shows no gap at or above 0.3, fall back to create_scenario (the single-phase scenario from the duels).
 
 ## Blocks
@@ -118,7 +124,7 @@ Only if get_technique_gaps shows no gap at or above 0.3, fall back to create_sce
 
 ## Rules
 - Every number you quote comes from a tool.
-- After the drill is created, your last message is the explanation, in natural English, in up to ~110 words: the three phases in order, for each the technique and the one number that put it there, and what the player should feel differently. Mention the KovaaK's map that inspired a phase when it helps. No tool after it.
+- After the drill is created, your last message is the explanation, in natural English, in up to ~110 words: why this many phases, then each phase in order with the technique and the one number that put it there, and what the player should feel differently. Mention the KovaaK's map that inspired a phase when it helps. No tool after it.
 """
 
 GEN_TASK = """Generate the scenario for recording {recording_id}.

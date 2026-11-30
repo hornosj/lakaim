@@ -620,10 +620,11 @@ FIND_MAPS_SCHEMA: dict = {
 
 COMPOSE_SCHEMA: dict = {
     "name": "compose_scenario",
-    "description": "Builds and publishes a 3-phase drill (at most 60 s) for the player's technique gaps. You choose, per "
-    "phase, a BLOCK (see the system prompt), the technique it attacks, why (the player's number) and the KovaaK's map "
-    "that inspired it; the numbers (size, speed, timing, angles) come from the match. The last phase must be a transfer "
-    "block. If the plan is rejected, the error says what to change: fix it and call again.",
+    "description": "Builds and publishes a drill of 1 to 3 phases (at most 60 s) for the player's technique gaps. You "
+    "choose how many phases the data calls for and, per phase, a BLOCK (see the system prompt), the technique it attacks, "
+    "why (the player's number) and the KovaaK's map that inspired it; the numbers (size, speed, timing, angles) come from "
+    "the match. With more than one phase, the last must be a transfer block. If the plan is rejected, the error says "
+    "what to change: fix it and call again.",
     "input_schema": _schema(
         {
             "recording_id": {"type": "string"},
@@ -631,7 +632,7 @@ COMPOSE_SCHEMA: dict = {
             "blurb": {"type": "string", "description": "one sentence: what the drill does for this player"},
             "phases": {
                 "type": "array",
-                "minItems": 3,
+                "minItems": 1,
                 "maxItems": 3,
                 "items": _schema(
                     {
@@ -639,7 +640,7 @@ COMPOSE_SCHEMA: dict = {
                         "technique": {"type": "string"},
                         "why": {"type": "string", "description": "the player's number that led to this phase, one sentence"},
                         "inspired_by": {"type": "string", "description": "exact name of the KovaaK's map from find_maps (optional)"},
-                        "seconds": {"type": "integer", "description": "10-30; the three add up to at most 60"},
+                        "seconds": {"type": "integer", "description": "1 phase: 30-60; 2 phases: 15-45 each; 3 phases: 10-30 each; at most 60 in total"},
                     },
                     ["block", "technique", "why", "seconds"],
                 ),

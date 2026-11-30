@@ -1,14 +1,16 @@
-"""Composed scenarios: a 3-phase, ≤ 60 s drill built for the player's technique gaps
-(ADR 0016, step 5).
+"""Composed scenarios: a drill of 1 to 3 phases, ≤ 60 s, built for the player's
+technique gaps (ADR 0016, step 5).
 
 Division of labour:
-- the LLM (the generator agent) DECIDES the plan: three blocks from `BLOCKS`, the
+- the LLM (the generator agent) DECIDES the plan: HOW MANY phases (1 to 3, from the
+  data: one dominant gap is one focused phase), which blocks from `BLOCKS`, the
   technique each one attacks, the reason (a number from the recording) and the KovaaK's
   map that inspired it;
 - this module COMPUTES the numbers from the match (head size, strafe speed and rhythm,
-  reaction, the duel angles) and VALIDATES the plan: three phases, 10–30 s each,
-  ≤ 60 s total, the last one a transfer block, no block twice, and not the same plan
-  as one of the player's recent composed scenarios (novelty).
+  reaction, the duel angles) and VALIDATES the plan: 1 to 3 phases, the seconds
+  within the range for that count, ≤ 60 s total, with more than one phase the last
+  one a transfer block, no block twice, and not the same plan as one of the player's
+  recent composed scenarios (novelty).
 
 A block is a parametric phase recipe, written once and tested; the variety comes from
 combining them for each player, not from free-form parameters the model would invent.
@@ -26,9 +28,10 @@ import numpy as np
 
 from . import techniques
 
-PHASES = 3
+MAX_PHASES = 3
 MAX_TOTAL_S = 60
-PHASE_S = (10, 30)
+# seconds per phase, by how many phases the drill has
+PHASE_S = {1: (30, 60), 2: (15, 45), 3: (10, 30)}
 NOVELTY_WINDOW = 5  # a plan may not repeat any of the player's last 5 composed scenarios
 
 
@@ -158,8 +161,8 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
     inspired_by, seconds}]}."""
     phases = plan.get("phases") or []
     problems = []
-    if len(phases) != PHASES:
-        problems.append(f"the drill has exactly {PHASES} phases (got {len(phases)})")
+    if not (1 <= len(phases) <= MAX_PHASES):
+        problems.append(f"the drill has 1 to {MAX_PHASES} phases (got {len(phases)})")
     ids = [p.get("block") for p in phases]
     unknown = [b for b in ids if b not in BY_ID]
     if unknown:
@@ -167,11 +170,12 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
     if len(set(ids)) != len(ids):
         problems.append("each block only once")
     secs = [int(p.get("seconds") or 20) for p in phases]
-    if any(not (PHASE_S[0] <= s <= PHASE_S[1]) for s in secs):
-        problems.append(f"each phase lasts {PHASE_S[0]}–{PHASE_S[1]} s (got {secs})")
+    lo, hi = PHASE_S.get(len(phases), (10, 30))
+    if any(not (lo <= s <= hi) for s in secs):
+        problems.append(f"with {len(phases)} phase(s) each lasts {lo}–{hi} s (got {secs})")
     if sum(secs) > MAX_TOTAL_S:
         problems.append(f"the drill lasts at most {MAX_TOTAL_S} s (got {sum(secs)})")
-    if phases and ids[-1] in BY_ID and not BY_ID[ids[-1]].transfer:
+    if len(phases) > 1 and ids[-1] in BY_ID and not BY_ID[ids[-1]].transfer:
         transfer = [b.id for b in BLOCKS if b.transfer]
         problems.append(f"the last phase brings it back to the game: use a transfer block ({', '.join(transfer)})")
     for p in phases:
@@ -207,7 +211,7 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
     return {
         "id": f"composto-{digest}",
         "family": "gerado",
-        "name": (plan.get("name") or "Composed for you").strip()[:60],
+        "name": (plan.get("name") or "Made for you").strip()[:60],
         "category": category,
         "subcategory": "Composed from your duels",
         "tier": "gerado",
