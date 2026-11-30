@@ -49,7 +49,7 @@ Secrets: they only exist in the user variables on the owner's PC (`CLAUDE_API_KE
 | Languages | the whole interface and the coach in English or Brazilian Portuguese (`x-lakaim-lang`) | checked on the site |
 | Playable maps | Maps tab with the 749 maps (search and filters), each playable on the engine by approximation, with the rules in view and the link to open it in KovaaK's; Play button on maps the coach mentions; coach variations (`create_map_variant`) ([ADR 0011](adr/0011-kovaaks-maps-playable-by-approximation.md)) | bot: 749 converted with no out-of-range value, 33 played and analyzed; 154 tests; tab checked in the browser (desktop and phone). Not published yet |
 
-## In progress: scenes and variety (branch `variety`, 2026-11-30, not published)
+## Scenes and variety (2026-11-30, published: `78ff79b`, Sprite and Machine; recorder 0.3.5 served)
 
 [ADR 0018](adr/0018-scenes-with-humanoid-agents-and-research-backed-variety.md) and
 [design-scenes](design-scenes.md): humanoid agents with walls, windows, crates,

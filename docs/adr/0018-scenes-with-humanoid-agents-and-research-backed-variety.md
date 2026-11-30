@@ -1,6 +1,6 @@
 # 0018 — Scenes with humanoid agents, and variety backed by research
 
-Date: 2026-11-30 · Status: accepted; on the `variety` branch, not published
+Date: 2026-11-30 · Status: accepted; published 2026-11-30 (`78ff79b`, Sprite and Machine)
 
 ## Context
 

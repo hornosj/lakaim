@@ -1,6 +1,6 @@
 # Scenes: humanoid agents, walls and scenery
 
-Status: in the code on the `variety` branch (2026-11-30), not published. Decision:
+Status: published 2026-11-30 (`78ff79b`). Decision:
 [ADR 0018](adr/0018-scenes-with-humanoid-agents-and-research-backed-variety.md).
 Research behind it: [aim-training-theory](research/aim-training-theory.md),
 [scenario-archetypes](research/scenario-archetypes.md),
