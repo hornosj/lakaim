@@ -1,6 +1,6 @@
 # 0013 — Demo account: a visitor without a code enters a shared, empty account
 
-Date: 2026-11-29 · Status: accepted; not published
+Date: 2026-11-29 · Status: amended by [0017](0017-an-account-per-browser-for-visitors.md) (the demo account is now the fallback)
 
 ## Context
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { checkAccess, fetchSession, forgetCode, setCode, uploadSession, type Analysis, type Me, type SessionKind } from "./api";
+import { checkAccess, createGuest, currentCode, fetchSession, forgetCode, getCode, setCode, uploadSession, type Analysis, type Me, type SessionKind } from "./api";
 import Results from "./screens/Results";
 import { placementSpec } from "./screens/Journey";
 import { RewardsPanel, Reveal } from "./screens/Rewards";
@@ -41,6 +41,32 @@ export default function App() {
   return <Gate key={lang} />;
 }
 
+// A guest's data lives under the code this browser keeps: shown on request, so the
+// player can continue on another device (sign in with it there).
+function GuestCode() {
+  const [open, setOpen] = useState(false);
+  const code = currentCode();
+  if (!code) return null;
+  return open ? (
+    <small className="muted">
+      {" · "}
+      {t("your code", "seu código")}: <code className="guest-code">{code}</code>{" "}
+      <button
+        className="link"
+        onClick={() => {
+          navigator.clipboard?.writeText(code).catch(() => undefined);
+        }}
+      >
+        {t("copy", "copiar")}
+      </button>
+    </small>
+  ) : (
+    <button className="link" onClick={() => setOpen(true)} title={t("to continue on another device", "para continuar em outro aparelho")}>
+      {t("my code", "meu código")}
+    </button>
+  );
+}
+
 function LangSwitch() {
   const lang = getLang();
   return (
@@ -63,36 +89,45 @@ function Gate() {
   const [wrong, setWrong] = useState(false);
 
   useEffect(() => {
-    checkAccess()
-      .then((a) => {
-        setMe(a.player);
-        setState(!a.required || a.ok ? "ok" : "need");
-      })
-      .catch(() => setState("ok"));
+    (async () => {
+      let a = await checkAccess();
+      // first visit without a code: this browser gets an account of its own (ADR 0017);
+      // if the server refuses, the shared demo account is the fallback
+      if (a.required && a.guests && !getCode() && (await createGuest())) a = await checkAccess();
+      setMe(a.player);
+      setState(!a.required || a.ok ? "ok" : "need");
+    })().catch(() => setState("ok"));
   }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const previous = getCode(); // a guest's code: put back if the typed one is refused
     setCode(draft.trim());
     const a = await checkAccess();
     setWrong(!a.ok);
     if (a.ok) {
       setMe(a.player);
       setState("ok");
+    } else if (previous) {
+      setCode(previous);
+    } else {
+      forgetCode();
     }
   }
 
   function logout() {
-    forgetCode();
+    // a guest's code is kept until another code signs in: it is the only way back to their data
+    if (!me?.guest) forgetCode();
     setMe(null);
     setDraft("");
     setWrong(false);
     setState("need");
   }
 
-  // no code = the shared demo account (when the server has it on)
+  // no code: an account of its own for this browser, or else the shared demo account
   async function tryDemo() {
-    forgetCode();
+    // back to this browser's guest account if it has one; else a new one (or the demo)
+    if (!getCode()) await createGuest();
     const a = await checkAccess();
     setWrong(!a.ok);
     if (a.ok) {
@@ -129,7 +164,7 @@ function Gate() {
             <p className="muted small">
               {t("No code?", "Sem código?")}{" "}
               <button type="button" className="link" onClick={tryDemo}>
-                {t("Try the demo account", "Experimente a conta demo")}
+                {t("Try it without a code", "Experimente sem código")}
               </button>
             </p>
           </form>
@@ -227,10 +262,11 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
           <span className="tag">{t("your aim coach", "seu coach de mira")}</span>
           {me && (
             <span className="me">
-              {me.demo ? t("Demo account", "Conta demo") : me.name}
+              {me.demo ? t("Demo account", "Conta demo") : me.guest ? t("Guest", "Convidado") : me.name}
               {me.owner && <small className="muted"> · {t("owner", "dono")}</small>}
+              {me.guest && <GuestCode />}
               <button className="link" onClick={onLogout}>
-                {me.demo ? t("sign in with a code", "entrar com um código") : t("sign out", "sair")}
+                {me.demo || me.guest ? t("sign in with a code", "entrar com um código") : t("sign out", "sair")}
               </button>
             </span>
           )}

@@ -48,11 +48,29 @@ export interface Me {
   owner: boolean;
   /** the shared demo account a visitor without a code lands in */
   demo?: boolean;
+  /** an account of its own for this browser, created without a code (ADR 0017) */
+  guest?: boolean;
 }
 
-export async function checkAccess(): Promise<{ required: boolean; ok: boolean; player: Me | null }> {
+export async function checkAccess(): Promise<{ required: boolean; ok: boolean; player: Me | null; guests?: boolean }> {
   const res = await api("/api/access");
   return res.ok ? res.json() : { required: false, ok: true, player: null };
+}
+
+/** An account of its own for this browser (ADR 0017): the server returns its code
+ * once, and it is kept like a personal code. null when the server refuses
+ * (too many new accounts from this network, or guests turned off). */
+export async function createGuest(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/guest", { method: "POST" });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { code?: string };
+    if (!body.code) return null;
+    setCode(body.code);
+    return body.code;
+  } catch {
+    return null;
+  }
 }
 
 export function forgetCode() {
