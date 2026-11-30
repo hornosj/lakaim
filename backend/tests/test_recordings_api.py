@@ -120,3 +120,63 @@ def test_processing_runs_in_the_background_and_reports_progress(tmp_path, monkey
     assert st["status"] == "done" and st["summary"]["duels"] == len(DUELS)
     # the generator reads what the job saved
     assert c.post(f"/api/recordings/{rid}/generate", json={"focus": "todos"}).status_code == 200
+
+
+def test_processing_runs_in_a_child_process_and_reports_progress(tmp_path, monkeypatch):
+    """Production: each recording is analyzed in a process of its own (process_job.py),
+    with a time limit, and the page polls for the stage."""
+    import time
+
+    c = client(tmp_path, monkeypatch)
+    monkeypatch.setattr(server, "RUN_JOBS_INLINE", False)
+    rid = upload(c, write(tmp_path / "rec", DUELS))
+    assert c.post(f"/api/recordings/{rid}/process").status_code == 202
+    for _ in range(300):
+        st = c.get(f"/api/recordings/{rid}/process").json()
+        if st["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert st["status"] == "done" and st["summary"]["duels"] == len(DUELS)
+
+
+def test_a_child_that_hangs_is_killed_and_reported(tmp_path, monkeypatch):
+    import time
+
+    c = client(tmp_path, monkeypatch)
+    monkeypatch.setattr(server, "RUN_JOBS_INLINE", False)
+    monkeypatch.setattr(server, "PROCESS_TIMEOUT_S", 0.01)
+    rid = upload(c, write(tmp_path / "rec", DUELS))
+    c.post(f"/api/recordings/{rid}/process")
+    for _ in range(300):
+        st = c.get(f"/api/recordings/{rid}/process").json()
+        if st["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert st["status"] == "error" and "analysis stopped" in st["detail"]
+
+
+def test_build_scenario_goes_through_the_generator_agent(tmp_path, monkeypatch):
+    """The Recorder page's button composes the drill (ADR 0016), not the old single-phase map."""
+    from lakaim.coach import agent, llm, tools
+
+    c = client(tmp_path, monkeypatch)
+    rid = upload(c, write(tmp_path / "rec", DUELS))
+    c.post(f"/api/recordings/{rid}/process")
+    monkeypatch.setattr(llm, "mode", lambda: "key")
+    seen = {}
+
+    def fake_generate_map(store, recording_id, request="", client=None, model=None):
+        seen["request"] = request
+        out = tools.compose_scenario(store, recording_id, name="Arrive, then fire", phases=[
+            {"block": "micro_static", "technique": "shot_timing", "why": "first shots before the head", "seconds": 60}])
+        return agent.MapResult(text="One phase: shot timing.", spec=out["created"], model="fake", turns=1)
+
+    monkeypatch.setattr(agent, "generate_map", fake_generate_map)
+    spec = c.post(f"/api/recordings/{rid}/generate", json={"focus": "overshoot"}).json()
+    assert spec["id"].startswith("composto-") and len(spec["phases"]) == 1
+    assert spec["explanation"] == "One phase: shot timing."
+    assert "past the head" in seen["request"]
+    # if the agent makes nothing, the old map is the fallback
+    monkeypatch.setattr(agent, "generate_map", lambda *a, **k: agent.MapResult(text="", spec=None, model="f", turns=1))
+    old = c.post(f"/api/recordings/{rid}/generate", json={}).json()
+    assert old["id"].startswith("gerado-")

@@ -18,7 +18,7 @@ import { t } from "../i18n";
 // The tables below are built at render time, so they follow the current language.
 function focusOptions(): { id: string; label: string }[] {
   return [
-    { id: "todos", label: t("All duels", "Todos os duelos") },
+    { id: "todos", label: t("Coach decides", "O coach decide") },
     { id: "lentos", label: t("The slow ones", "Os lentos") },
     { id: "primeiro_tiro", label: t("First shot missed", "Primeiro tiro errado") },
     { id: "overshoot", label: t("Overshot the head", "Passou da cabeça") },
@@ -320,6 +320,7 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
       {spec && (
         <div className="gen">
           <strong>{spec.name}</strong>
+          {spec.explanation && <p className="small">{spec.explanation}</p>}
           <ul className="small">
             {spec.source?.rules.map((r) => (
               <li key={r}>{r}</li>

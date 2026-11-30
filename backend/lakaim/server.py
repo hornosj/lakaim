@@ -16,6 +16,9 @@ import logging
 import os
 import re
 import secrets
+import asyncio
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -53,6 +56,13 @@ DEMO = os.environ.get("LAKAIM_DEMO", "1") not in ("", "0", "false", "no")
 DEMO_NAME = os.environ.get("LAKAIM_DEMO_NAME", "Demo")
 # guests spend the owner's Claude credits: cap on coach calls per day
 GUEST_LLM_PER_DAY = int(os.environ.get("LAKAIM_GUEST_LLM_PER_DAY", "30"))
+PROCESS_TIMEOUT_S = float(os.environ.get("LAKAIM_PROCESS_TIMEOUT_S", "240"))
+# what the focus picked on the Recorder page asks of the generator agent ("todos" = the agent decides)
+GEN_REQUEST = {
+    "lentos": "Focus on the duels where the crosshair took the longest to reach the head.",
+    "primeiro_tiro": "Focus on the first shot: the duels where it landed off the body.",
+    "overshoot": "Focus on the duels where the crosshair went past the head.",
+}
 # Accounts per browser (ADR 0017): a visitor without a code gets an account of its own.
 # Guards for the owner's API budget: accounts per IP per hour, coach calls of ALL guests
 # per day, and idle guests removed after some days.
@@ -415,14 +425,45 @@ else:
         def say(stage: str, frac: float) -> None:
             job.update(stage=stage, progress=round(0.1 + 0.9 * frac, 3))
 
+        job.update(stage="reading the recording", progress=0.02)
+        if RUN_JOBS_INLINE:
+            try:
+                rep = recording.extract(recording.load(d), say).to_dict()
+                (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+                job.update(status="done", stage="done", progress=1.0, result=_process_result(rid, rep))
+            except Exception as e:  # noqa: BLE001 — corrupt parquet, malformed manifest: reported to the player
+                logging.exception("processing %s", rid)
+                job.update(status="error", detail=f"unreadable recording: {type(e).__name__}: {e}")
+            return
+        # A process of its own per recording (process_job.py): a thread of this long-lived
+        # server hung for good in production; a child can be killed after PROCESS_TIMEOUT_S.
+        proc = subprocess.Popen([sys.executable, "-m", "lakaim.process_job", str(d)], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+        timer = threading.Timer(PROCESS_TIMEOUT_S, proc.kill)
+        timer.start()
+        error = None
         try:
-            job.update(stage="reading the recording", progress=0.02)
-            rep = recording.extract(recording.load(d), say).to_dict()
-            (d / "duels.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+            for line in proc.stdout:  # type: ignore[union-attr]
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                if "stage" in msg:
+                    say(msg["stage"], float(msg.get("frac") or 0))
+                elif "error" in msg:
+                    error = msg["error"]
+            code = proc.wait()
+        finally:
+            timer.cancel()
+        if code == 0 and (d / "duels.json").exists():
+            rep = json.loads((d / "duels.json").read_text(encoding="utf-8"))
             job.update(status="done", stage="done", progress=1.0, result=_process_result(rid, rep))
-        except Exception as e:  # noqa: BLE001 — corrupt parquet, malformed manifest: reported to the player
-            logging.exception("processing %s", rid)
-            job.update(status="error", detail=f"unreadable recording: {type(e).__name__}: {e}")
+        elif error:
+            job.update(status="error", detail=f"unreadable recording: {error}")
+        else:
+            logging.error("processing %s: exit %s (timeout %ss)", rid, code, PROCESS_TIMEOUT_S)
+            job.update(status="error", detail=f"the analysis stopped (more than {PROCESS_TIMEOUT_S:.0f} s or it crashed): "
+                                              "try again; if it repeats, tell Lakaim with this recording")
 
     def _public(job: dict) -> dict:
         out = {k: job[k] for k in ("status", "stage", "progress") if k in job}
@@ -491,10 +532,25 @@ else:
         duels = s.duels(rid)
         if duels is None:
             raise HTTPException(404, "process the recording first")
+        focus = str(body.get("focus") or "todos")
+        # The generator agent composes the drill from the technique gaps (ADR 0016). The
+        # deterministic single-phase generator below is the fallback: coach off, today's
+        # cap reached, or the agent did not create a drill.
+        if llm.mode() != "off" and len([d for d in duels["duels"] if d.get("flick_deg") is not None]) >= generator.MIN_DUELS:
+            if llm_budget_ok():
+                try:
+                    res = await asyncio.to_thread(agent.generate_map, s, rid, GEN_REQUEST.get(focus, ""))
+                except Exception:  # noqa: BLE001 — the agent failing falls back to the deterministic map
+                    logging.exception("generator agent on %s", rid)
+                    res = None
+                made = (res.spec or {}).get("id") if res is not None else None
+                spec = next((g for g in s.generated() if g.get("id") == made), None) if made else None
+                if spec is not None:
+                    return JSONResponse({**spec, "explanation": res.text})
         try:
             spec = generator.generate(
                 duels["duels"],
-                focus=str(body.get("focus") or "todos"),
+                focus=focus,
                 scores={
                     "faisca_equilibrium": s.faisca_equilibrium(),
                     "first_shot_on_body_rate": duels["summary"].get("first_shot_on_body_rate"),

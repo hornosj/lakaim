@@ -105,6 +105,8 @@ export interface ScenarioSpec {
   lifetimeMs?: number;
   spawnNear?: { minDeg: number; maxDeg: number };
   accuracyWeighted?: boolean;
+  // the generator agent's explanation, returned with a drill it just composed (not saved in the spec)
+  explanation?: string;
 }
 
 interface Family {
