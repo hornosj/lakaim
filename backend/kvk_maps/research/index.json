@@ -1,0 +1,801 @@
+{
+"3711135549": {
+"name": "Smoothsphere Viscose",
+"summary": {
+"workshop_id": "3711135549",
+"targets": 1,
+"radius_deg": 0.924,
+"distance": 1799,
+"interaction": "track",
+"moving": true,
+"speed_deg": 44.6,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3711138190": {
+"name": "Whisphere Viscose",
+"summary": {
+"workshop_id": "3711138190",
+"targets": 1,
+"radius_deg": 1.339,
+"distance": 3850,
+"interaction": "track",
+"moving": true,
+"speed_deg": 31.3,
+"timelimit": 60.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3711772695": {
+"name": "SmoothBot Perfected",
+"summary": {
+"workshop_id": "3711772695",
+"targets": 1,
+"radius_deg": 1.073,
+"distance": 4807,
+"interaction": "track",
+"moving": true,
+"speed_deg": 56.6,
+"timelimit": 60.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3712430350": {
+"name": "Leapstrafes Control wobin",
+"summary": {
+"workshop_id": "3712430350",
+"targets": 1,
+"radius_deg": 0.756,
+"distance": 2880,
+"interaction": "track",
+"moving": true,
+"speed_deg": 29.8,
+"timelimit": 60.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3711898508": {
+"name": "Controlsphere SuperbAim Viscose",
+"summary": {
+"workshop_id": "3711898508",
+"targets": 1,
+"radius_deg": 0.624,
+"distance": 1928,
+"interaction": "track",
+"moving": true,
+"speed_deg": 19.5,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3711239365": {
+"name": "VT Controlsphere Viscose",
+"summary": {
+"workshop_id": "3711239365",
+"targets": 3,
+"radius_deg": 1.239,
+"distance": 1664,
+"interaction": "track",
+"moving": true,
+"speed_deg": 3442.8,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3712351372": {
+"name": "cloverRawControl Viscose 50cm",
+"summary": {
+"workshop_id": "3712351372",
+"targets": 5,
+"radius_deg": 1.176,
+"distance": 1120,
+"interaction": "track",
+"moving": true,
+"speed_deg": 153.4,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3712453512": {
+"name": "Flower 50cm",
+"summary": {
+"workshop_id": "3712453512",
+"targets": 5,
+"radius_deg": 0.448,
+"distance": 2432,
+"interaction": "track",
+"moving": true,
+"speed_deg": 23.6,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3071851197": {
+"name": "Air CELESTIAL No UFO",
+"summary": {
+"workshop_id": "3071851197",
+"targets": 1,
+"radius_deg": 1.312,
+"distance": 2881,
+"interaction": "track",
+"moving": true,
+"speed_deg": 23.9,
+"timelimit": 1000.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3711772198": {
+"name": "RawControlSphere",
+"summary": {
+"workshop_id": "3711772198",
+"targets": 5,
+"radius_deg": 1.358,
+"distance": 928,
+"interaction": "track",
+"moving": true,
+"speed_deg": 185.2,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3574766938": {
+"name": "Air Spectral",
+"summary": {
+"workshop_id": "3574766938",
+"targets": 1,
+"radius_deg": 1.73,
+"distance": 2880,
+"interaction": "track",
+"moving": true,
+"speed_deg": 27.9,
+"timelimit": 1000.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3712430432": {
+"name": "Plink Palace",
+"summary": {
+"workshop_id": "3712430432",
+"targets": 1,
+"radius_deg": 1.588,
+"distance": 1984,
+"interaction": "track",
+"moving": true,
+"speed_deg": 46.2,
+"timelimit": 60.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2568994726": {
+"name": "Air Pure",
+"summary": {
+"workshop_id": "2568994726",
+"targets": 1,
+"radius_deg": 1.69,
+"distance": 2881,
+"interaction": "track",
+"moving": true,
+"speed_deg": 19.9,
+"timelimit": 1000.0,
+"weapon": "test1",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2297636132": {
+"name": "Air Voltaic Invincible 4",
+"summary": {
+"workshop_id": "2297636132",
+"targets": 1,
+"radius_deg": 1.511,
+"distance": 2882,
+"interaction": "track",
+"moving": true,
+"speed_deg": 29.8,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2940435181": {
+"name": "aimerz+ Static Switching",
+"summary": {
+"workshop_id": "2940435181",
+"targets": 4,
+"radius_deg": 0.871,
+"distance": 9866,
+"interaction": "hold-kill",
+"moving": false,
+"speed_deg": 0.0,
+"timelimit": 75.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2284936303": {
+"name": "1w5ts reload",
+"summary": {
+"workshop_id": "2284936303",
+"targets": 5,
+"radius_deg": 0.416,
+"distance": 8271,
+"interaction": "click",
+"moving": false,
+"speed_deg": 0.0,
+"timelimit": 60.0,
+"weapon": "BB Gun",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2630001594": {
+"name": "StaticSwitchingVox",
+"summary": {
+"workshop_id": "2630001594",
+"targets": 4,
+"radius_deg": 0.701,
+"distance": 13486,
+"interaction": "hold-kill",
+"moving": false,
+"speed_deg": 0.0,
+"timelimit": 60.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2112170820": {
+"name": "1w2ts reload smallflicks",
+"summary": {
+"workshop_id": "2112170820",
+"targets": 2,
+"radius_deg": 0.466,
+"distance": 1844,
+"interaction": "click",
+"moving": false,
+"speed_deg": 0.0,
+"timelimit": 60.0,
+"weapon": "BB Gun",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2506841134": {
+"name": "kinTS Voltaic",
+"summary": {
+"workshop_id": "2506841134",
+"targets": 5,
+"radius_deg": 1.149,
+"distance": 3242,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 24.7,
+"timelimit": 60.0,
+"weapon": "MGV2",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"2507543342": {
+"name": "B180T Voltaic",
+"summary": {
+"workshop_id": "2507543342",
+"targets": 4,
+"radius_deg": 0.965,
+"distance": 2078,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 36.4,
+"timelimit": 51.0,
+"weapon": "B180T LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3645020136": {
+"name": "Pasu Voltaic Reload",
+"summary": {
+"workshop_id": "3645020136",
+"targets": 5,
+"radius_deg": 0.888,
+"distance": 3098,
+"interaction": "click",
+"moving": true,
+"speed_deg": 16.8,
+"timelimit": 60.0,
+"weapon": "pistol",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3694082173": {
+"name": "CatClick",
+"summary": {
+"workshop_id": "3694082173",
+"targets": 4,
+"radius_deg": 0.902,
+"distance": 1588,
+"interaction": "click",
+"moving": true,
+"speed_deg": 21.7,
+"timelimit": 60.0,
+"weapon": "pistol",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3138141411": {
+"name": "Popcorn MV",
+"summary": {
+"workshop_id": "3138141411",
+"targets": 5,
+"radius_deg": 0.447,
+"distance": 2881,
+"interaction": "click",
+"moving": true,
+"speed_deg": 25.9,
+"timelimit": 57.0,
+"weapon": "pistol",
+"projectile": false,
+"player_moves": true,
+"notes": []
+}
+},
+"2385074185": {
+"name": "VoxTS Click",
+"summary": {
+"workshop_id": "2385074185",
+"targets": 6,
+"radius_deg": 0.853,
+"distance": 8056,
+"interaction": "click",
+"moving": true,
+"speed_deg": 8.5,
+"timelimit": 60.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3713012780": {
+"name": "VT Floating Heads Viscose",
+"summary": {
+"workshop_id": "3713012780",
+"targets": 5,
+"radius_deg": 0.839,
+"distance": 2048,
+"interaction": "click",
+"moving": true,
+"speed_deg": 18.2,
+"timelimit": 60.0,
+"weapon": "BB Gun",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3715121422": {
+"name": "psalmTS Viscose Click",
+"summary": {
+"workshop_id": "3715121422",
+"targets": 5,
+"radius_deg": 0.914,
+"distance": 2443,
+"interaction": "click",
+"moving": true,
+"speed_deg": 17.6,
+"timelimit": 60.0,
+"weapon": "pistolz",
+"projectile": false,
+"player_moves": true,
+"notes": []
+}
+},
+"3333089967": {
+"name": "VT Pasu Intermediate S5",
+"summary": {
+"workshop_id": "3333089967",
+"targets": 12,
+"radius_deg": 1.261,
+"distance": 3408,
+"interaction": "click",
+"moving": true,
+"speed_deg": 16.8,
+"timelimit": 60.0,
+"weapon": "pistol",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3333089912": {
+"name": "VT Popcorn Intermediate S5",
+"summary": {
+"workshop_id": "3333089912",
+"targets": 5,
+"radius_deg": 0.93,
+"distance": 1997,
+"interaction": "click",
+"moving": true,
+"speed_deg": 25.7,
+"timelimit": 60.0,
+"weapon": "BB Gun",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3778105601": {
+"name": "VT domiClick Intermediate S5",
+"summary": {
+"workshop_id": "3778105601",
+"targets": 4,
+"radius_deg": 1.157,
+"distance": 1584,
+"interaction": "click",
+"moving": true,
+"speed_deg": 18.1,
+"timelimit": 60.0,
+"weapon": "pistol",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3365695379": {
+"name": "VT 1w3ts Intermediate S5",
+"summary": {
+"workshop_id": "3365695379",
+"targets": 3,
+"radius_deg": 0.487,
+"distance": 2103,
+"interaction": "click",
+"moving": false,
+"speed_deg": 0.0,
+"timelimit": 60.0,
+"weapon": "BB Gun",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3333089918": {
+"name": "VT ww5t Intermediate S5",
+"summary": {
+"workshop_id": "3333089918",
+"targets": 5,
+"radius_deg": 0.902,
+"distance": 1984,
+"interaction": "click",
+"moving": false,
+"speed_deg": 0.0,
+"timelimit": 60.0,
+"weapon": "BB Gun",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3383937227": {
+"name": "VT Frogtagon Intermediate S5",
+"summary": {
+"workshop_id": "3383937227",
+"targets": 4,
+"radius_deg": 1.126,
+"distance": 1909,
+"interaction": "click",
+"moving": true,
+"speed_deg": 22.5,
+"timelimit": 60.0,
+"weapon": "pistol",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3333090934": {
+"name": "VT Floating Heads Intermediate S5",
+"summary": {
+"workshop_id": "3333090934",
+"targets": 5,
+"radius_deg": 0.629,
+"distance": 2048,
+"interaction": "click",
+"moving": true,
+"speed_deg": 15.4,
+"timelimit": 60.0,
+"weapon": "BB Gun",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3333089945": {
+"name": "VT PGT Intermediate S5",
+"summary": {
+"workshop_id": "3333089945",
+"targets": 1,
+"radius_deg": 0.671,
+"distance": 2048,
+"interaction": "track",
+"moving": true,
+"speed_deg": 25.2,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3333089842": {
+"name": "VT Snake Track Intermediate S5",
+"summary": {
+"workshop_id": "3333089842",
+"targets": 1,
+"radius_deg": 0.614,
+"distance": 2054,
+"interaction": "track",
+"moving": true,
+"speed_deg": 55.8,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3351168797": {
+"name": "VT Aether Intermediate S5",
+"summary": {
+"workshop_id": "3351168797",
+"targets": 1,
+"radius_deg": 1.398,
+"distance": 2049,
+"interaction": "track",
+"moving": true,
+"speed_deg": 36.4,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3779498637": {
+"name": "VT Air Angelic Intermediate S5",
+"summary": {
+"workshop_id": "3779498637",
+"targets": 1,
+"radius_deg": 1.611,
+"distance": 2881,
+"interaction": "track",
+"moving": true,
+"speed_deg": 12.9,
+"timelimit": 120.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3350071059": {
+"name": "VT Ground Intermediate S5",
+"summary": {
+"workshop_id": "3350071059",
+"targets": 1,
+"radius_deg": 1.214,
+"distance": 2062,
+"interaction": "track",
+"moving": true,
+"speed_deg": 41.7,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3333089867": {
+"name": "VT Raw Control Intermediate S5",
+"summary": {
+"workshop_id": "3333089867",
+"targets": 7,
+"radius_deg": 1.229,
+"distance": 1664,
+"interaction": "track",
+"moving": true,
+"speed_deg": 3442.2,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3369386818": {
+"name": "VT Controlsphere Intermediate S5",
+"summary": {
+"workshop_id": "3369386818",
+"targets": 3,
+"radius_deg": 1.346,
+"distance": 1665,
+"interaction": "track",
+"moving": true,
+"speed_deg": 3442.2,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3376926337": {
+"name": "VT DotTS Intermediate S5",
+"summary": {
+"workshop_id": "3376926337",
+"targets": 5,
+"radius_deg": 0.84,
+"distance": 2046,
+"interaction": "hold-kill",
+"moving": false,
+"speed_deg": 0.0,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3778094370": {
+"name": "VT voxTS Intermediate S5",
+"summary": {
+"workshop_id": "3778094370",
+"targets": 4,
+"radius_deg": 0.932,
+"distance": 6150,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 7.0,
+"timelimit": 60.0,
+"weapon": "LG",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3376930131": {
+"name": "VT EddieTS Intermediate S5",
+"summary": {
+"workshop_id": "3376930131",
+"targets": 4,
+"radius_deg": 1.163,
+"distance": 2661,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 15.1,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3778118845": {
+"name": "VT AvasiveTS Intermediate S5",
+"summary": {
+"workshop_id": "3778118845",
+"targets": 5,
+"radius_deg": 0.891,
+"distance": 2186,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 17.0,
+"timelimit": 60.0,
+"weapon": "Poke-Drill",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3376931932": {
+"name": "VT FlyTS Intermediate S5",
+"summary": {
+"workshop_id": "3376931932",
+"targets": 4,
+"radius_deg": 1.342,
+"distance": 2049,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 20.1,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3376924216": {
+"name": "VT ControlTS Intermediate S5",
+"summary": {
+"workshop_id": "3376924216",
+"targets": 4,
+"radius_deg": 0.941,
+"distance": 1680,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 19.1,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+},
+"3337348609": {
+"name": "VT Penta Bounce Intermediate S5",
+"summary": {
+"workshop_id": "3337348609",
+"targets": 5,
+"radius_deg": 0.595,
+"distance": 1501,
+"interaction": "hold-kill",
+"moving": true,
+"speed_deg": 16.0,
+"timelimit": 60.0,
+"weapon": "Track Master 100",
+"projectile": false,
+"player_moves": false,
+"notes": []
+}
+}
+}

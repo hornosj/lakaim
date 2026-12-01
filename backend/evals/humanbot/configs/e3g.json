@@ -1,0 +1,45 @@
+{
+ "maps": [
+  "Counterstrafing Floating Heads",
+  "VT PeekShot Valorant",
+  "1w5ts reload",
+  "VT Bounceshot Intermediate",
+  "Smoothsphere Viscose",
+  "Air Pure"
+ ],
+ "players": {
+  "population": 16,
+  "seed": 37,
+  "gear": true
+ },
+ "deficits": [
+  "none",
+  "slow_reaction",
+  "flick_noise",
+  "overflick",
+  "heavy_underflick",
+  "micro_noise",
+  "finger_noise",
+  "arm_noise",
+  "death_grip",
+  "loose_grip",
+  "vertical",
+  "no_predict",
+  "over_predict",
+  "jerky_pursuit",
+  "shoot_through",
+  "over_confirm",
+  "slow_correction",
+  "poor_blend",
+  "no_fingers",
+  "tension_stop",
+  "handoff_delay",
+  "poor_reading"
+ ],
+ "seeds": [
+  2
+ ],
+ "durationMs": 40000,
+ "out": "<out>/e3g",
+ "sessions": true
+}

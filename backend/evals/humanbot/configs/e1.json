@@ -1,0 +1,103 @@
+{
+ "maps": [
+  "Smoothsphere Viscose",
+  "SmoothBot Perfected",
+  "VT Controlsphere Viscose",
+  "Leapstrafes Control wobin",
+  "Air Angelic 4 Voltaic Easy",
+  "cloverRawControl Viscose 50cm",
+  "RawControlSphere",
+  "Air CELESTIAL No UFO",
+  "Ground Plaza Sparky V3",
+  "Plink Palace",
+  "Air Pure",
+  "Air Voltaic Invincible 4",
+  "voxTargetSwitch 2",
+  "1w5ts reload",
+  "StaticSwitchingVox",
+  "1w2ts reload smallflicks",
+  "waldoTS",
+  "kinTS Voltaic",
+  "B180T Voltaic",
+  "Pasu Voltaic Reload",
+  "CatClick",
+  "VT Bounceshot Intermediate",
+  "1w3ts Pasu Perfected Micro Goated",
+  "VoxTS Click",
+  "psalmTS Viscose Click",
+  "VT Floating Heads Viscose",
+  "VT PeekShot Valorant",
+  "Counterstrafing Floating Heads",
+  "VT AngleShot Micro Valorant",
+  "Flux Valorant Reflex Flick"
+ ],
+ "players": {
+  "styles": {
+   "cm3": {
+    "body": {
+     "cm360": 3,
+     "dpi": 3200
+    }
+   },
+   "cm5": {
+    "body": {
+     "cm360": 5,
+     "dpi": 3200
+    }
+   },
+   "cm8": {
+    "body": {
+     "cm360": 8,
+     "dpi": 1600
+    }
+   },
+   "cm15": {
+    "body": {
+     "cm360": 15,
+     "dpi": 1600
+    }
+   },
+   "cm25": {
+    "body": {
+     "cm360": 25,
+     "dpi": 800
+    }
+   },
+   "cm40": {
+    "body": {
+     "cm360": 40,
+     "dpi": 800
+    }
+   },
+   "cm60": {
+    "body": {
+     "cm360": 60,
+     "dpi": 800
+    }
+   },
+   "cm100": {
+    "body": {
+     "cm360": 100,
+     "dpi": 800
+    }
+   },
+   "cm160": {
+    "body": {
+     "cm360": 160,
+     "dpi": 800
+    }
+   }
+  }
+ },
+ "deficits": [
+  "none"
+ ],
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "durationMs": 40000,
+ "out": "<out>/e1",
+ "sessions": true
+}

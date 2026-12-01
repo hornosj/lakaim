@@ -1444,6 +1444,24 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     draw,
     over: () => ended,
     // for scripts/sce-debug.ts: what a ray at `cam` meets, walls ignored, and the wall in front
+    /** research hook (scripts/humanbot): where a player should aim on each bot,
+     *  the radius of that part, and whether a wall hides it from the camera */
+    aimPoints() {
+      const o = { x: 0, y: 0, z: 0 };
+      return bots.map((b) => {
+        const ch = b.profile.char;
+        const headPays = ch.head && ch.headRadius > 0.5 && w.headshot && (w.bodyMult === 0 || w.headMult > (w.bodyMult ?? 1));
+        const p = headPays ? headCenter(b) : b.pos;
+        const r = headPays ? ch.headRadius : Math.min(ch.radius, height(b) / 2);
+        const dist = Math.hypot(p.x, p.y, p.z) || 1;
+        const d = { x: p.x / dist, y: p.y / dist, z: p.z / dist };
+        const hidden = shotBlockers.some((br) => {
+          const t = rayBrush(o, d, br);
+          return t !== null && t < dist - r;
+        });
+        return { id: b.live.rec.id, pos: { x: p.x, y: p.y, z: p.z }, r, hidden };
+      });
+    },
     inspect(cam: Camera) {
       const o = { x: 0, y: 0, z: 0 };
       const d = forward(cam);
