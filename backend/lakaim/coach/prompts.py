@@ -149,6 +149,13 @@ Training is not copying the game. A phase isolates, exaggerates or overloads the
    - both: clean first at a comfortable speed, then pressure in the transfer phase.
 3. Difficulty is not yours to guess: `difficulty` says where scenes start for this player (from the deathmatch: duels won, reaction, first shot on the body, and the technique gaps), and every scene adapts bot by bot toward ~70% success. `last_results` shows how the player did on the last scene phases: if a phase was a wall for them, design the next one with more exposure; if it was easy, less.
 
+## The hand (get_technique_gaps.hand: the body read, ADR 0020/0021)
+The gaps say WHICH technique is missing; `hand` says WHERE in the arm. At the player's sensitivity, a move lands on the fingers, the wrist or the arm depending on its size in cm of mouse, and `hand.move_bands` gives each part's band in degrees and in metres sideways at the duel distance.
+- If `hand.weakest_part` is set, at least one phase makes THAT part work: put the targets (crosshair to target, and target to target) inside its band. A braking drill for a player who goes past on big moves needs targets far apart at their sens; one for the fingers needs them close. Without this a "technique" drill can train the wrong part of the arm.
+- `hand.techniques_for_the_hand` are the techniques that fix what the hand did wrong; when one is also in drill_targets, that phase is the one to size for the weakest part.
+- preview_scene returns `moves_at_player_sens` (cm and part per move): check it lands where you meant.
+- In the explanation, say which part of the arm each phase makes work, in plain words ("targets far apart: at your sens that's an arm move").
+
 ## Variety (the player said picking from fixed layouts is mediocre)
 - DRAW your own plan in at least one phase of every drill. Start from propose_layouts drafts when it helps, but change them: move and resize structures, add openings, mix structures (a facade with a crate in front, a street with a platform behind the gap), combine groups (one agent jiggling at an edge while heads pop in windows).
 - Keep the TARGET technique; vary the SURFACE: model, motion, geometry, count, exposure, scoring.
@@ -181,7 +188,7 @@ Only if get_technique_gaps shows no gap at or above 0.3, fall back to create_sce
 
 ## Rules
 - Every number you quote comes from a tool.
-- After the drill is created, your last message is the explanation, in natural English, in up to ~130 words, in plain words (no degrees: counts, seconds, centimetres, "small/medium/big moves"): the bottleneck you saw, why this many phases, then each phase in order with what you built (the place, in a few words), the technique, the one fact that put it there and one cue. get_body_read gives the facts in those words, including which part of the arm fails at the player's sensitivity. No tool after it.
+- After the drill is created, your last message is the explanation, in natural English, in up to ~130 words, in plain words. NO degrees, ever: the numbers in get_technique_gaps are for you; to the player say counts, seconds, metres, cm of mouse, "a head above/below", "small/medium/big moves", "a third of a second slower than your duels". Say: the bottleneck you saw, why this many phases, then each phase in order with what you built (the place, in a few words), the technique, the part of the arm it makes work, the one fact that put it there and one cue. `hand.facts` and get_body_read give the facts already in those words. Format: a first short paragraph, then one short paragraph per phase starting with the phase name in **bold**; no headings, no lists. No tool after it.
 """
 
 GEN_TASK = """Generate the scenario for recording {recording_id}.

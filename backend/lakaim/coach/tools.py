@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 from typing import Any, Callable
 
 from .. import names
 from ..trials import distance_bin as _distance_bin
 from .store import Store
+
+log = logging.getLogger(__name__)
 
 # the distance bins exactly as trials.distance_bin labels them (near, medium, far)
 DISTANCE_BINS = [_distance_bin(5.0), _distance_bin(15.0), _distance_bin(30.0)]
@@ -283,6 +286,48 @@ def _scene_ctx(store: Store, recording_id: str):
     return ctx, {"profile": prof, "results": res, "shift": shift}
 
 
+def _hand_for_generator(store: Store, duels: dict, gap_rows: list[dict], ctx) -> dict | None:
+    """The body read of the match, for the generator (ADR 0020/0021): what the hand did
+    wrong, the techniques that fix it, which part of the arm fails, and how far apart
+    targets must be for a move to land on each part at THIS player's sensitivity."""
+    import math
+
+    from .. import handmaps
+
+    read = duels.get("body") or {}
+    cm = read.get("cm_per_360") or _player_cm360(store)
+    fs = handmaps.findings(read, gap_rows)
+    if not fs and not cm:
+        return None
+    w = handmaps._defect_weights(fs) if fs else {}
+    tech: dict[str, float] = {}
+    for d, x in w.items():
+        for t, y in handmaps.DEFECT_TECH.get(d, {}).items():
+            tech[t] = tech.get(t, 0.0) + x * y
+    parts = read.get("parts") or {}
+    out: dict = {
+        "weakest_part": parts.get("weakest"), "main_part": parts.get("main"),
+        "findings": [f["say"] for f in fs][:6],
+        "techniques_for_the_hand": [t for t, _ in sorted(tech.items(), key=lambda kv: -kv[1])][:4],
+        "facts": body.facts(read)[:6] if read else [],
+    }
+    if cm:
+        dpcm = 360.0 / float(cm)
+        dist_cm = ctx.scene_ctx().distance if ctx else 1500.0
+        bands = {}
+        for part in ("fingers", "wrist", "arm"):
+            b = body.part_band(part, dpcm)
+            lo, hi = b["deg"]
+            side = lambda deg: round(dist_cm * math.tan(math.radians(min(deg, 80.0))) / 100, 1)  # noqa: E731
+            bands[part] = {"mouse_cm": b["cm"], "deg": [lo, hi],
+                           "m_sideways_at_duel_distance": [side(lo), side(hi) if hi else None]}
+        out |= {"cm_per_360": round(float(cm), 1), "duel_distance_m": round(dist_cm / 100, 1), "move_bands": bands}
+    out["note"] = ("which part of the arm a move lands on depends on its size in cm of mouse at this sensitivity: "
+                   "to train the weakest part, spread the targets (or the gap between crosshair and target) inside "
+                   "its move_band; preview_scene reports the moves of a scene in cm and the part they land on")
+    return out
+
+
 def get_technique_gaps(store: Store, recording_id: str) -> dict:
     """HOW the hand moved in the match's duels: a gap 0-1 per technique (worst first),
     with the numbers behind it and how to execute each one (ADR 0016)."""
@@ -316,8 +361,14 @@ def get_technique_gaps(store: Store, recording_id: str) -> dict:
                   "shift_from_last_drills": extra["shift"] if extra else 0.0,
                   "note": "scenes adapt bot by bot toward ~70% success (scale 0.8 = smaller/faster than the game, "
                           "1 = the real agent, 2.4 = twice as wide and slower); they START at scene_start_scale"}
+    try:
+        hand = _hand_for_generator(store, duels, diag["techniques"], ctx)
+    except Exception:  # noqa: BLE001 - the body read is optional for the generator
+        log.exception("hand read for the generator")
+        hand = None
     return _round({"recording_id": recording_id, "gaps": rows, "notes": diag.get("notes", []),
                    "drill_targets": targets,
+                   "hand": hand,
                    "skill": prof,
                    "difficulty": difficulty,
                    "last_results": (extra or {}).get("results", {}).get("phases", [])[:8],
@@ -451,7 +502,24 @@ def preview_scene(store: Store, recording_id: str, scene: dict) -> dict:
         if bad:
             out["ok"] = False
             out["problems"] = bad
+        cm = _player_cm360(store)
+        if cm:
+            out["moves_at_player_sens"] = _scene_moves(out.get("groups") or [], 360.0 / cm)
     return _round(out, 2)
+
+
+def _scene_moves(groups: list[dict], dpcm: float) -> dict:
+    """How big the moves of a previewed scene are in cm of mouse at this sensitivity, and the
+    part of the arm they land on: from the crosshair to each group, and between groups."""
+    centres = [(sum(g["yaw_deg"]) / 2, sum(g["pitch_deg"]) / 2) for g in groups if g.get("yaw_deg")]
+    to_group = [{"group": g["group"], "cm": round(max(abs(g["yaw_deg"][0]), abs(g["yaw_deg"][1])) / dpcm, 1)}
+                for g in groups if g.get("yaw_deg")]
+    for x in to_group:
+        x["part"] = body.part_of(x["cm"])
+    between = [round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 / dpcm, 1)
+               for i, a in enumerate(centres) for b in centres[i + 1:]]
+    return {"crosshair_to_group": to_group,
+            "between_groups_cm": between, "between_groups_part": [body.part_of(c) for c in between]}
 
 
 def create_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:

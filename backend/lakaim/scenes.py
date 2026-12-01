@@ -116,6 +116,23 @@ LAYOUTS_PT = {
     "heights": "plataformas e degraus", "arena": "um pátio de deathmatch", "corridor": "um corredor",
 }
 MODELS_PT = {"agent": "agente", "head": "cabeça", "ball": "bola"}
+MODELS_PT_PL = {"agent": "agentes", "head": "cabeças", "ball": "bolas"}
+MODELS_EN_PL = {"agent": "agents", "head": "heads", "ball": "balls"}
+BEHAVIORS_PT_PL = {
+    "still": "parados", "adad": "em ADAD", "wide_swing": "fazem wide swing", "run_through": "atravessam correndo",
+    "jiggle": "fazem jiggle peek", "crouch_spam": "fazem strafe e agacham", "strafe_jump": "fazem strafe e pulam",
+    "bounce": "quicam rápido", "approach": "vêm e vão fazendo strafe",
+}
+# structures in the player's words: "da parede 1", "da caixa 2"
+STRUCT_PT = {"wall": ("parede", "da"), "crate": ("caixa", "da"), "pillar": ("pilar", "do"), "platform": ("plataforma", "da")}
+STRUCT_EN = {"wall": "wall", "crate": "crate", "pillar": "pillar", "platform": "platform"}
+BEHAVIORS_EN_SHORT = {
+    "still": ("holds still", "hold still"), "adad": ("strafes A-D", "strafe A-D"),
+    "wide_swing": ("wide-swings", "wide-swing"), "run_through": ("runs across", "run across"),
+    "jiggle": ("jiggle-peeks", "jiggle-peek"), "crouch_spam": ("strafes and crouches", "strafe and crouch"),
+    "strafe_jump": ("strafes and jumps", "strafe and jump"), "bounce": ("bounces around fast", "bounce around fast"),
+    "approach": ("comes and goes while strafing", "come and go while strafing"),
+}
 BEHAVIORS_PT = {
     "still": "parado", "adad": "em ADAD", "wide_swing": "faz wide swing", "run_through": "atravessa correndo",
     "jiggle": "faz jiggle peek", "crouch_spam": "faz strafe e agacha", "strafe_jump": "faz strafe e pula",
@@ -123,8 +140,8 @@ BEHAVIORS_PT = {
 }
 ANCHOR_EN = {"edge": "from the {side} edge of {ref}", "behind": "behind {ref}", "opening": "in the openings of {ref}",
              "on": "on {ref}", "area": "in the open"}
-ANCHOR_PT = {"edge": "pela quina {side_pt} de {ref}", "behind": "atrás de {ref}", "opening": "nas aberturas de {ref}",
-             "on": "em cima de {ref}", "area": "a céu aberto"}
+ANCHOR_PT = {"edge": "pela quina {side_pt} {ref}", "behind": "atrás {ref}", "opening": "nas aberturas {ref}",
+             "on": "em cima {ref}", "area": "a céu aberto"}
 # moving out of cover needs cover to come out of
 NEEDS_COVER = {"wide_swing", "run_through", "jiggle"}
 COVER_ANCHORS = {"edge", "behind", "opening"}
@@ -1060,13 +1077,30 @@ def _describe(lay: Layout) -> tuple[str, str]:
     """The groups in words, EN and PT."""
     en, pt = [], []
     names = {s.id: s.type for s in lay.solids}
+    # the n-th structure of its type, as the player would count them ("wall 2"), or just "the wall"
+    nth: dict[str, str] = {}
+    for typ in set(names.values()):
+        ids = [s.id for s in lay.solids if s.type == typ]
+        for i, sid in enumerate(ids):
+            nth[sid] = "" if len(ids) == 1 else f" {i + 1}"
     for g in lay.groups:
-        ref = f"{names.get(g.ref, '')} {g.ref}".strip() if g.ref else ""
+        typ = names.get(g.ref, "") if g.ref else ""
+        word_pt, art = STRUCT_PT.get(typ, (typ, "de"))
+        ref_pt = f"{art} {word_pt}{nth.get(g.ref, '')}" if g.ref else ""
+        ref_en = f"the {STRUCT_EN.get(typ, typ)}{nth.get(g.ref, '')}" if g.ref else ""
         side = g.anchor.get("side", "")
-        en.append(f"{g.count} × {g.model} {BEHAVIORS[g.behavior]} "
-                  + ANCHOR_EN[g.kind].format(side=side, ref=ref))
-        pt.append(f"{g.count} × {MODELS_PT[g.model]} {BEHAVIORS_PT[g.behavior]} "
-                  + ANCHOR_PT[g.kind].format(side_pt={"left": "esquerda", "right": "direita"}.get(side, ""), ref=ref))
+        many = g.count > 1
+        who_en = f"{g.count} {MODELS_EN_PL[g.model]}" if many else f"one {g.model}"
+        en.append(f"{who_en} {BEHAVIORS_EN_SHORT[g.behavior][1 if many else 0]} "
+                  + ANCHOR_EN[g.kind].format(side=side, ref=ref_en))
+        fem = g.model in ("head", "ball")  # "cabeça", "bola": "uma cabeça parada"
+        verb_pt = (BEHAVIORS_PT_PL if many else BEHAVIORS_PT)[g.behavior]
+        if fem and g.behavior == "still":
+            verb_pt = "paradas" if many else "parada"
+        who_pt = (f"{g.count} {MODELS_PT_PL[g.model]} {verb_pt}" if many else
+                  f"{'uma' if fem else 'um'} {MODELS_PT[g.model]} {verb_pt}")
+        pt.append(f"{who_pt} "
+                  + ANCHOR_PT[g.kind].format(side_pt={"left": "esquerda", "right": "direita"}.get(side, ""), ref=ref_pt))
     return "; ".join(en), "; ".join(pt)
 
 

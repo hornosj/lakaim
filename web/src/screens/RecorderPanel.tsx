@@ -1,4 +1,5 @@
 import BodyCard from "./BodyCard";
+import Markdown from "./Markdown";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   generateScenario,
@@ -328,7 +329,7 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
       {spec && (
         <div className="gen">
           <strong>{spec.name}</strong>
-          {spec.explanation && <p className="small">{spec.explanation}</p>}
+          {spec.explanation && <div className="small gen-explanation"><Markdown text={spec.explanation} /></div>}
           <ul className="small">
             {spec.source?.rules.map((r) => (
               <li key={r}>{r}</li>

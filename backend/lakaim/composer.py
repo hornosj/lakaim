@@ -41,18 +41,18 @@ NAME_PT = {
     "Stop on their heads": "Pare na cabeça deles", "Two peekers": "Dois no peek",
 }
 WHAT_PT = {
-    "micro_static": "um alvo minúsculo parado num anel de 2–8° em volta da mira; errar reduz os pontos",
+    "micro_static": "um alvo minúsculo parado bem perto da mira (um ajuste curtinho); errar reduz os pontos",
     "cluster_precise": "três alvos minúsculos parados, juntos numa área pequena; errar reduz os pontos",
-    "timed_flicks": "um alvo parado longe do anterior que some se não for acertado a tempo (cerca de 2,3× a sua reação)",
+    "timed_flicks": "um alvo parado longe do anterior que some se você demorar (pouco mais que o dobro do seu tempo de reação)",
     "vertical_heads": "duas cabeças paradas em alturas bem diferentes; o flick precisa chegar na altura certa",
     "head_line": "cabeças que aparecem por um instante numa linha horizontal na altura da cabeça, perto da mira",
     "strafe_heads": "cabeças nos ângulos dos seus duelos, fazendo strafe na velocidade e no ritmo dos seus inimigos; o tamanho se adapta até a cabeça real",
-    "duel_flicks": "cabeças paradas nos ângulos dos seus duelos que somem depois de cerca de 3× a sua reação; errar reduz os pontos",
+    "duel_flicks": "cabeças paradas onde seus inimigos apareceram na partida; somem se você demorar (umas três reações); errar reduz os pontos",
     "strafe_track": "segure o tiro numa cabeça que faz strafe mais rápido que os seus inimigos, com trocas de lado curtas",
     "reactive_track": "segure o tiro num alvo que muda de direção de repente",
     "smooth_small": "segure o tiro num alvo pequeno deslizando em curvas lentas: um movimento contínuo e leve",
     "wide_switch": "três alvos distantes que precisam de um tiro segurado curto: chegue em cada um de uma vez",
-    "far_stop": "um alvo pequeno parado a 25–40°: o flick longo tem que parar exatamente nele; errar reduz os pontos",
+    "far_stop": "um alvo pequeno parado longe da mira: o flick longo tem que parar exatamente nele; errar reduz os pontos",
     "hold_tiny": "segure o tiro num alvo minúsculo que quase não se mexe: fique nele com a mão solta, sem apertar",
     "long_flicks": "um alvo que pula de um lado ao outro da parede e some se você hesitar: cubra a distância de uma vez",
     "light_switch": "cinco alvos pequenos parados que morrem com um tiro segurado curto: deslize de um para o outro sem apertar",
@@ -308,6 +308,13 @@ WHAT_PT.update({
     "stair_strafers": "agentes em strafe em plataformas de alturas diferentes: o flick chega na altura certa e pega o strafe; só headshot",
 })
 BLOCKS = BLOCKS + SCENE_BLOCKS
+# what the PLAYER reads in English when the block's own text (which the agent reads) has degrees
+WHAT_EN = {
+    "micro_static": "one tiny still target right next to the crosshair (a short adjustment); misses cut the score",
+    "timed_flicks": "one still target far from the last that vanishes if you take too long (a bit over twice your reaction time)",
+    "duel_flicks": "still heads where your enemies showed up in the match; they vanish if you take too long (about three reactions); misses cut the score",
+    "far_stop": "one small still target far from the crosshair: the long flick has to stop exactly on it; misses cut the score",
+}
 BY_ID = {b.id: b for b in BLOCKS}
 ROTATE_AFTER = 2  # a block in each of the player's last 2 composed drills must rest
 
@@ -451,7 +458,7 @@ def compose(duels: list[dict], plan: dict, recent: list[dict] | None = None,
                 raise PlanError(f"{b.id}: {e}") from e
             # a scene block's geometry is drawn anew each time: its rule describes this one
             what = ph.pop("rule", None) if b.scene else None
-            what = what or t(b.what, WHAT_PT.get(b.id, b.what))
+            what = what or t(WHAT_EN.get(b.id, b.what), WHAT_PT.get(b.id, b.what))
             bid = b.id
         if ph.get("scene"):
             ph["scene"]["timelimit"] = float(s)

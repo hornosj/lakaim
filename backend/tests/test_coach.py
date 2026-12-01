@@ -410,3 +410,23 @@ def test_the_coach_writes_in_the_interface_language(store):
     assert len(sys_en) == 1 and len(sys_pt) == 2
     assert sys_pt[0] == sys_en[0] and "cache_control" in sys_pt[0]
     assert "Brazilian Portuguese" in sys_pt[1]["text"] and "cache_control" not in sys_pt[1]
+
+
+def test_degrees_in_the_final_text_get_one_rewrite(store):
+    # the player never reads degrees (ADR 0020): a session read with "2,34°" is sent back once
+    fake = FakeClient([reply("end_turn", text("Seu erro de altura é de 2,34°.")),
+                       reply("end_turn", text("Sua mira chega meia cabeça abaixo."))])
+    res = agent.run(store, [{"role": "user", "content": "x"}], fake, plain=True)
+    assert res.text == "Sua mira chega meia cabeça abaixo."
+    assert fake.calls[-1]["messages"][-1]["content"][0]["text"] == agent.ASK_PLAIN
+    # only once: a second answer with degrees is kept rather than looping
+    fake = FakeClient([reply("end_turn", text("2,34°")), reply("end_turn", text("3 graus"))])
+    assert agent.run(store, [{"role": "user", "content": "x"}], fake, plain=True).text == "3 graus"
+    # the chat can talk degrees when the player asks for them
+    fake = FakeClient([reply("end_turn", text("2,34°"))])
+    assert agent.run(store, [{"role": "user", "content": "x"}], fake).text == "2,34°"
+
+
+def test_has_degrees():
+    assert agent.has_degrees("de 2,34°") and agent.has_degrees("12 graus") and agent.has_degrees("3 degrees off")
+    assert not agent.has_degrees("uma cabeça acima, 5 cm de mouse")
