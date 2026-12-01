@@ -1,3 +1,4 @@
+import BodyCard from "./BodyCard";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   generateScenario,
@@ -291,8 +292,8 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
       {result && (
         <p className="muted small">
           {t(
-            `${result.summary.duels} duels (enemies you reacted to) · reaction ${fmt(result.summary.reaction_ms, 0, " ms")} · flick ${fmt(result.summary.flick_deg, 1, "°")} · head ${fmt(result.summary.head_offset_pitch, 1, "°")} from crosshair · first shot on body ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")}`,
-            `${result.summary.duels} duelos (inimigos a que você reagiu) · reação ${fmt(result.summary.reaction_ms, 0, " ms")} · flick ${fmt(result.summary.flick_deg, 1, "°")} · cabeça ${fmt(result.summary.head_offset_pitch, 1, "°")} da mira · 1º tiro no corpo ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")}`,
+            `${result.summary.duels} duels (enemies you reacted to) · reaction ${fmt((result.summary.reaction_ms ?? NaN) / 1000, 2, " s")} · first shot on the body ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")} of the time`,
+            `${result.summary.duels} duelos (inimigos a que você reagiu) · reação ${fmt((result.summary.reaction_ms ?? NaN) / 1000, 2, " s")} · 1º tiro no corpo em ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")} das vezes`,
           )}
           {result.quality?.recording_s !== undefined && (
             <>
@@ -314,6 +315,7 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
           )}
         </p>
       )}
+      {result?.body && <BodyCard body={result.body} context="match" train={result.train_maps} onPlay={onPlay} />}
       {problems.length > 0 && (
         <ul className="rec-problems small">
           {problems.map((p) => (

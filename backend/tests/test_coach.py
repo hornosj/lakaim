@@ -134,8 +134,8 @@ def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
     models = [c["model"] for c in fake.calls]
     assert models == [llm.MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.MODEL]
     gen_tools = {t["name"] for t in fake.calls[1]["tools"]}
-    assert gen_tools == {"list_recordings", "get_duels", "get_technique_gaps", "find_maps", "drill_ideas", "propose_layouts", "preview_scene", "compose_scenario",
-                         "create_scenario"}
+    assert gen_tools == {"list_recordings", "get_duels", "get_technique_gaps", "get_body_read", "maps_for_my_hand", "find_maps", "drill_ideas",
+                         "propose_layouts", "preview_scene", "compose_scenario", "create_scenario"}
     coach_result = json.loads(fake.calls[4]["messages"][-1]["content"][0]["content"])
     assert coach_result["cenario"]["focus"] == "overshoot" and "overshoot" in coach_result["explicacao_do_gerador"]
 

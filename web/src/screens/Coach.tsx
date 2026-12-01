@@ -41,7 +41,7 @@ export function mentionedMaps(text: string, maps: KvkMap[], variants: KvkVariant
 }
 
 /** "Play" buttons for the maps the coach mentioned. */
-function PlayChips({ text, onPlay }: { text: string; onPlay?: Play }) {
+export function PlayChips({ text, onPlay }: { text: string; onPlay?: Play }) {
   const [found, setFound] = useState<{ label: string; spec: ScenarioSpec }[]>([]);
   useEffect(() => {
     if (!onPlay) return;

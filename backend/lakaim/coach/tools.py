@@ -28,6 +28,9 @@ FLICK_KEYS = [
 TRACKING_KEYS = ["error_deg", "lead_deg", "reversal_lag_ms"]
 
 
+from .. import body  # noqa: E402  (the body read: plain words for the player)
+
+
 def _round(v: Any, nd: int = 3) -> Any:
     if isinstance(v, float):
         return round(v, nd)
@@ -131,6 +134,8 @@ def get_session(store: Store, session_id: str) -> dict:
         )
     }
     keep["trainer_version"] = keep["trainer_version"] or 1
+    # the body read in the player's words (body.py): talk with these, not with the degrees below
+    keep["body_facts"] = body.facts(a.get("body"))
     keep["summary"] = _drop_mean(keep.get("summary"))
     keep["by_distance"] = _medians_by_bin(keep.get("by_distance"))
     keep["scenario_name"] = _scenario_name(a)
@@ -337,6 +342,9 @@ def find_maps(store: Store, recording_id: str, k: int = 8) -> dict:
     if not gaps:
         return {"maps": [], "note": "no technique gap at or above 0.3 with enough confidence"}
     maps = techniques.maps_for(gaps, knowledge.raw_maps().get("maps", []), k=max(3, min(int(k), 12)))
+    cm = _player_cm360(store)
+    if cm:
+        maps = [{**m, "at_player_sens": body.map_demand(m.get("id", ""), cm)} for m in maps]
     return _round({"gaps_used": gaps, "maps": maps}, 2)
 
 
@@ -496,6 +504,97 @@ def generate_scenario(store: Store, recording_id: str, request: str = "", client
     return {"cenario": res.spec, "explicacao_do_gerador": res.text, "modelo": res.model,
             "note": "relay the explanation to the player in your own words; the scenario is already under Scenarios → Made for you"}
 
+def _player_cm360(store: Store) -> float | None:
+    """The player's sensitivity (cm per 360) from their latest session or recording with a known DPI."""
+    for sid in store.session_ids()[:15]:
+        a = store.analysis(sid) or {}
+        cm = (a.get("body") or {}).get("cm_per_360")
+        if cm:
+            return float(cm)
+    for rid in store.recording_ids()[:5]:
+        d = store.duels(rid) or {}
+        cm = (d.get("body") or {}).get("cm_per_360")
+        if cm:
+            return float(cm)
+    return None
+
+
+def get_body_read(store: Store, session_id: str | None = None, recording_id: str | None = None) -> dict:
+    """What the HAND did, in the player's words: which part of the arm made the moves
+    and where the aim broke (by the move's size on the pad at their sensitivity),
+    reaction, tension hints, how they click, how they follow a target."""
+    if recording_id:
+        d = store.duels(recording_id)
+        if d is None:
+            return {"error": f"recording {recording_id} does not exist or has not been processed"}
+        read = d.get("body")
+        if not read:
+            return {"recording_id": recording_id, "facts": [],
+                    "note": "this recording was processed before the body read existed: reprocess it to get one"}
+        src = {"recording_id": recording_id}
+    else:
+        sid = session_id or (store.session_ids() or [None])[0]
+        a = store.analysis(sid) if sid else None
+        if a is None:
+            return {"error": f"session {session_id} does not exist"}
+        read = a.get("body")
+        if not read:
+            return {"session_id": sid, "facts": [], "note": "this session was analyzed before the body read existed"}
+        src = {"session_id": sid}
+    compact = {
+        "cm_per_360": read.get("cm_per_360"),
+        "main_part": (read.get("parts") or {}).get("main"),
+        "weakest_part": (read.get("parts") or {}).get("weakest"),
+        "flick_habit": (read.get("flicks") or {}).get("habit"),
+        "reaction_band": (read.get("reaction") or {}).get("band"),
+        "tension_level": (read.get("tension") or {}).get("level"),
+        "tension_signs": [x["sign"] for x in (read.get("tension") or {}).get("signs", [])],
+        "loose_click": bool((read.get("tension") or {}).get("loose_click")),
+        "tracking": (read.get("tracking") or {}).get("pattern"),
+    }
+    return _round({**src, "facts": body.facts(read), "read": compact,
+                   "note": "Talk with these facts (centimetres, counts, seconds), never with degrees. Body parts come "
+                           "from the size of each move on the pad at this sensitivity; tension signs are hints to "
+                           "confirm with the player, not a measurement. Tips: search_knowledge with "
+                           "kind='metodo' and the topic (tension, body part, reaction, prediction, clicking)."}, 2)
+
+
+def maps_for_my_hand(store: Store, session_id: str | None = None, recording_id: str | None = None, k: int = 5) -> dict:
+    """The maps that train what THIS hand did wrong: each finding of the body read
+    (and of a match's technique gaps) points to the technique that fixes it; maps
+    are ranked by how much they train that technique (their technique profile, with
+    a small share of the simulated "what it costs here" profile) and by whether their
+    typical move, at the player's sensitivity, falls on the part of the arm that fails."""
+    from .. import handmaps
+
+    gaps = None
+    if recording_id:
+        d = store.duels(recording_id)
+        if d is None:
+            return {"error": f"recording {recording_id} does not exist or has not been processed"}
+        read = d.get("body")
+        diag = d.get("technique") or {}
+        gaps = diag.get("techniques")
+        src = {"recording_id": recording_id}
+    else:
+        sid = session_id or (store.session_ids() or [None])[0]
+        a = store.analysis(sid) if sid else None
+        if a is None:
+            return {"error": f"session {session_id} does not exist"}
+        read = a.get("body")
+        src = {"session_id": sid}
+    fs = handmaps.findings(read, gaps)
+    if not fs:
+        return {**src, "findings": [], "maps": [],
+                "note": "nothing in this read points to a defect: praise what works, or train the path's weakest skill"}
+    maps = handmaps.rank(fs, (read or {}).get("cm_per_360"), ((read or {}).get("parts") or {}).get("weakest"),
+                         k=max(1, min(int(k), 8)))
+    return _round({**src, "findings": [{"finding": f["finding"], "say": f["say"]} for f in fs], "maps": maps,
+                   "note": "These maps train the technique behind the player's specific errors, with moves on the part "
+                           "of the arm that fails at their sens. Quote the map by its exact name, say in plain words what "
+                           "it trains, what error it fixes and why it fits their hand; pick one or two, not the list."}, 1)
+
+
 def get_progress(store: Store) -> dict:
     """The gamification scoreboard (game.py): energy of the 9 skills, Lakaim
     Score, streak, daily goal, fatigue, progress over the week and the path."""
@@ -591,7 +690,18 @@ def search_knowledge(store: Store, query: str = "", kind: str | None = None, fam
     player (`store` is only there for the common signature)."""
     from . import knowledge
 
-    return knowledge.search(query, kind=kind, family=family, measure=measure, weakness=weakness, limit=limit)
+    res = knowledge.search(query, kind=kind, family=family, measure=measure, weakness=weakness, limit=limit)
+    cm = _player_cm360(store)
+    if cm:
+        cards = []
+        for c in res.get("cards", []):
+            if c.get("kind") == "mapa":
+                dem = body.map_demand(c["id"], cm)
+                if dem:
+                    c = {**c, "at_player_sens": dem}
+            cards.append(c)
+        res = {**res, "cards": cards}
+    return res
 
 # --------------------------------------------------------------- schemas
 
@@ -750,6 +860,30 @@ TOOLS += [
     },
 ]
 
+HANDMAPS_SCHEMA: dict = {
+    "name": "maps_for_my_hand",
+    "description": "The KovaaK's maps (playable on the site) that train what THIS player's hand did wrong, for a "
+    "session (session_id, default the latest) or a match (recording_id). Each finding of the body read points to a "
+    "defect (going past the target, trailing a moving target, hesitating to click, shaky stops...) and to the "
+    "technique that fixes it; maps come ranked by how much they train that technique and whether their moves, at the "
+    "player's sensitivity, fall on the part of the arm that fails. Use it to pick the map to prescribe, instead of a "
+    "map that only looks like the game.",
+    "input_schema": _schema({"session_id": {"type": "string"}, "recording_id": {"type": "string"},
+                             "k": {"type": "integer", "description": "how many maps (1 to 8, default 5)"}}, []),
+}
+TOOLS.append(HANDMAPS_SCHEMA)
+
+BODY_SCHEMA: dict = {
+    "name": "get_body_read",
+    "description": "What the player's HAND did, in plain words: which part of the arm made the moves (fingers, wrist "
+    "or arm, from each move's size on the mousepad at their sensitivity) and where the aim broke, reaction time, "
+    "tension hints (shaky stops, moves in steps, tremor, a click that pushes the mouse), how they click (sliding, "
+    "hesitating, before reaching the head) and how they follow a target. For a trainer session (session_id, default "
+    "the latest) or a recorded match (recording_id). Use these facts to talk to the player.",
+    "input_schema": _schema({"session_id": {"type": "string"}, "recording_id": {"type": "string"}}, []),
+}
+TOOLS.append(BODY_SCHEMA)
+
 GAPS_SCHEMA: dict = {
     "name": "get_technique_gaps",
     "description": "HOW the player's hand moved in a recorded match: a gap 0-1 per aim technique (reaction, flick start, "
@@ -892,7 +1026,7 @@ COMPOSE_SCHEMA: dict = {
 }
 
 # the map generator agent: reads matches and creates the scenario (composed, or the single-phase one)
-GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps")] + [
+GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps", "get_body_read", "maps_for_my_hand")] + [
     FIND_MAPS_SCHEMA, DRILL_IDEAS_SCHEMA, PROPOSE_SCHEMA, PREVIEW_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
 
 HANDLERS: dict[str, Callable[..., dict]] = {
@@ -905,6 +1039,8 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "generate_scenario": generate_scenario,
     "create_scenario": create_scenario,
     "get_technique_gaps": get_technique_gaps,
+    "get_body_read": get_body_read,
+    "maps_for_my_hand": maps_for_my_hand,
     "find_maps": find_maps,
     "compose_scenario": compose_scenario,
     "drill_ideas": drill_ideas,

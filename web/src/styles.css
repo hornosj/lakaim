@@ -1918,3 +1918,112 @@ button.danger {
   min-width: 0;
   font-family: ui-monospace, monospace;
 }
+
+/* ------------------------------------------------ the body read (BodyCard.tsx) */
+.body-card h4 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+}
+.body-since {
+  background: var(--sunk);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 6px 0 12px;
+}
+.body-since h4 {
+  margin-top: 0;
+}
+.body-changes {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+.body-better {
+  color: var(--ok);
+}
+.body-worse {
+  color: var(--warn);
+}
+.body-parts {
+  margin: 6px 0 8px;
+}
+.body-part {
+  display: grid;
+  grid-template-columns: 70px minmax(80px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.body-part.weak .body-part-name {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+.body-bar {
+  height: 10px;
+  background: var(--sunk);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.body-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px;
+}
+.body-part.weak .body-bar span {
+  background: var(--accent-deep);
+}
+.body-focus {
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.body-lines {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.body-lines li {
+  margin: 3px 0;
+}
+.body-good {
+  color: var(--ok);
+}
+.body-bad {
+  color: var(--text);
+}
+.body-tension {
+  margin-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+.tech-numbers {
+  margin-bottom: 18px;
+}
+.tech-numbers > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+@media (max-width: 520px) {
+  .body-part {
+    grid-template-columns: 56px 1fr;
+  }
+  .body-part > .small {
+    grid-column: 1 / -1;
+  }
+}
+.body-train {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+.body-train ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.body-train li {
+  margin: 4px 0;
+}

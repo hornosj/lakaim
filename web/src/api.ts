@@ -189,6 +189,61 @@ export interface Analysis {
     trace: [number, number, number][];
   };
   tremor?: { band_power_ratio: number; peak_freq_hz: number; total_quiet_s: number } | null;
+  /** what the hand did, in the player's terms (backend/lakaim/body.py) */
+  body?: BodyRead | null;
+  /** against the previous session of the same scenario */
+  since_last?: SinceLast | null;
+  /** the maps that punish what this hand did wrong (backend/lakaim/handmaps.py) */
+  train_maps?: TrainMaps | null;
+}
+
+export interface TrainMaps {
+  findings: { finding: string; say: string }[];
+  maps: {
+    name: string;
+    id: string;
+    subcategory: string;
+    trains: string;
+    trains_name: string;
+    punishes: string | null;
+    defect: string | null;
+    measured_cost_pct?: number | null;
+    at_player_sens?: { typical_move_cm: number; big_move_cm: number; trains: BodyPart; big_moves_need: BodyPart; kind: string } | null;
+  }[];
+}
+
+export type BodyPart = "fingers" | "wrist" | "arm";
+
+export interface BodyPartRead {
+  moves?: number;
+  share: number;
+  past?: number | null;
+  short?: number | null;
+  fixed?: number | null;
+  clean?: number | null;
+  band?: { cm: [number, number | null] };
+  speed_cm_s?: [number, number | null];
+}
+
+export interface BodyRead {
+  cm_per_360?: number | null;
+  missing?: string;
+  error?: string;
+  parts?: { by_part: Partial<Record<BodyPart, BodyPartRead>>; main: BodyPart | null; weakest: BodyPart | null; kind?: "pursuit"; median_cm_s?: number } | null;
+  flicks?: { moves: number; past: number; short: number; two_plus_fixes: number | null; habit: "past" | "short" | null } | null;
+  reaction?: { median_ms: number; n: number; band: "fast" | "normal" | "slow" } | null;
+  tension?: {
+    level: "none" | "some" | "several";
+    signs: { sign: "shaky_landing" | "stepped_moves" | "tremor_holding"; rate?: number; n?: number; ratio?: number }[];
+    loose_click: { mm: number; n: number } | null;
+  } | null;
+  clicks?: { clicks: number; sliding?: number; hesitating?: number; still_before_ms?: number; before_reaching?: number } | null;
+  tracking?: { pattern?: "behind" | "ahead" | "on_it"; turn_ms?: number; strafe_gap_in_heads?: number } | null;
+}
+
+export interface SinceLast {
+  previous: string;
+  changes: { key: string; before: number; after: number; better: boolean; unit: "%" | "ms" | "per_min" | "count" }[];
 }
 
 export interface CoachReading {

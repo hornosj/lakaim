@@ -7,6 +7,21 @@ This is the first step of the coach's "RAG" stage. The decision to separate
 language (distilled into the prompt) from searchable knowledge (map cards,
 later on) is in [ADR 0009](adr/0009-distilled-language-in-prompt-knowledge-via-tools.md).
 
+## Revision of 2026-12-01 (ADR 0020)
+
+The owner: "nobody measures a flick in degrees; be direct and clear; give human tips: body parts,
+reaction, tension". The playbook now has 13 principles. What changed:
+- **Plain words.** No degrees, °/s, medians or ids to the player: moves are small/medium/big (fingers,
+  wrist, arm) or centimetres on the pad; errors are counts ("7 of 10"); reaction is seconds.
+- **The body first, then a cue on the effect.** Which part of the arm fails comes from the body read;
+  the execution cue still points at the crosshair (external focus).
+- **Tension is a hint and a question**, never a verdict.
+- **Real progress, from the player's own past** ("last time 6 of 10, today 3 of 10").
+- A section on what the body read means, with the tip for each finding, and new examples.
+
+The session reading follows one card: what I saw, **since last time**, **your hand**, **what to do**,
+**you'll know it worked when**. The sections below describe the first version (2026-11-24).
+
 ## What the playbook says
 
 `prompts.SYSTEM` is the sum of two texts: the rules and the measures, plus the

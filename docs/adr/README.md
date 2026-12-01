@@ -27,5 +27,7 @@ which Lakaim evolved from.
 | [0017](0017-an-account-per-browser-for-visitors.md) | An account of its own per browser for visitors without a code (the demo account becomes the fallback) | accepted; not published |
 | [0018](0018-scenes-with-humanoid-agents-and-research-backed-variety.md) | Scenes with humanoid agents (walls, windows, crates, wide swings, jiggles), the player's level and bottleneck, variety enforced in code and research as knowledge; the player's own Valorant crosshair | accepted; published |
 | [0019](0019-the-generator-draws-its-scenes-and-difficulty-adapts.md) | The generator draws its scenes (structures + groups, drafts and previews); layouts are generators; difficulty starts from the deathmatch, adapts bot by bot and is gated for beginners | accepted; published |
+| [0020](0020-the-coach-reads-the-body-and-talks-like-a-player.md) | The coach reads the body (body part by move size at the player's sens, reaction, tension hints, clicks), talks in plain words with no degrees, picks maps by body part, and shows "since last time" | accepted; local branch, not published |
+| [0021](0021-maps-chosen-by-what-they-punish-measured.md) | Maps are chosen for the technique behind the player's errors, on the part of the arm that fails at their sens (`maps_for_my_hand`); a simulated "what it costs" profile was measured for all 735 maps and agreed less with the owner (37% vs 53%), so it only breaks ties | accepted; local branch, not published |
 
 The project's current state and timeline are in [../current-state.md](../current-state.md).

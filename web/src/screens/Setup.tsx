@@ -134,7 +134,14 @@ export default function Setup(p: Props) {
             <input type="number" min={60} max={130} value={settings.fovH} onChange={(e) => update({ fovH: Number(e.target.value) })} />
           </label>
         </div>
-        <p className="muted small">{Number.isFinite(cm) ? `${cm.toFixed(1)} cm/360` : t("Fill in the fields", "Preencha os campos")}</p>
+        <p className="muted small">
+          {Number.isFinite(cm)
+            ? t(
+                `${cm.toFixed(1)} cm/360: a quarter turn is ${(cm / 4).toFixed(1)} cm of mousepad. With your real DPI, Lakaim can tell which part of your arm (fingers, wrist or arm) makes each move.`,
+                `${cm.toFixed(1).replace(".", ",")} cm/360: um quarto de volta são ${(cm / 4).toFixed(1).replace(".", ",")} cm de mousepad. Com o seu DPI real, o Lakaim diz qual parte do braço (dedos, punho ou braço) faz cada movimento.`,
+              )
+            : t("Fill in the fields", "Preencha os campos")}
+        </p>
       </section>
 
       {p.error && (

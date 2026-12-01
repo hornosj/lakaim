@@ -114,6 +114,9 @@ export interface ProcessResult {
   /** why the match yielded few (or no) duels, most serious first */
   problems?: Problem[];
   quality?: { screen_s?: number; recording_s?: number; screen_coverage?: number };
+  /** the body read of the match (backend/lakaim/body.py) */
+  body?: import("./api").BodyRead | null;
+  train_maps?: import("./api").TrainMaps | null;
 }
 
 /** PUT with upload progress (fetch can't report it) */

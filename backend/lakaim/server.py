@@ -332,6 +332,18 @@ if UPSTREAM:
 
 else:
 
+    def _since_last(s, result: dict) -> dict | None:
+        """The previous session of the same scenario (and the same map), for 'since last time'."""
+        from . import body
+
+        spec_id = (result.get("spec") or {}).get("id")
+        for prev_id in s.session_ids()[:60]:
+            a = s.analysis(prev_id)
+            if not a or a.get("scenario") != result.get("scenario") or (a.get("spec") or {}).get("id") != spec_id:
+                continue
+            return body.since_last({**a, "session_id": prev_id}, result)
+        return None
+
     @app.post("/api/sessions")
     async def create_session(request: Request) -> JSONResponse:
         session = await _json_body(request, MAX_BODY)
@@ -343,6 +355,10 @@ else:
             raise HTTPException(422, f"invalid session: {e}") from e
         sid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
         result["session_id"] = sid
+        result["since_last"] = _since_last(store(), result)
+        from . import handmaps
+
+        result["train_maps"] = handmaps.for_read(result.get("body"))
         result["played_at"] = time.time()
         ctx = session.get("context") if isinstance(session.get("context"), dict) else {}
         result["context"] = {"kind": ctx.get("kind") if ctx.get("kind") in game.KINDS else "livre"}
@@ -438,7 +454,15 @@ else:
         return {"id": rid, "summary": rep["summary"], "dropped_hud": rep["dropped_hud"],
                 "dropped_static": rep.get("dropped_static", 0), "dropped_short": rep["dropped_short"],
                 "candidates": rep["candidates"], "boxes": rep["boxes"], "dropped_shape": rep["dropped_shape"],
-                "quality": rep["quality"], "problems": rep["problems"]}
+                "quality": rep["quality"], "problems": rep["problems"], "body": rep.get("body"),
+                "train_maps": _train_maps(rep)}
+
+    def _train_maps(rep: dict) -> dict | None:
+        """The maps that train what the hand did wrong in this match (handmaps.py)."""
+        from . import handmaps
+
+        gaps = (rep.get("technique") or {}).get("techniques")
+        return handmaps.for_read(rep.get("body"), gaps)
 
     def _run_process(d: Path, rid: str, job: dict) -> None:
         def say(stage: str, frac: float) -> None:

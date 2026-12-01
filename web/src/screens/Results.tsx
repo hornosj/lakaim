@@ -3,6 +3,7 @@ import { catalogName, type ScenarioSpec } from "../trainer/catalog";
 import { CoachChat, CoachReadingPanel } from "./Coach";
 import StaircaseChart from "./StaircaseChart";
 import { RewardsPanel } from "./Rewards";
+import BodyCard from "./BodyCard";
 import { t } from "../i18n";
 
 const labels = (): Record<string, { label: string; unit: string; digits?: number }> => ({
@@ -215,6 +216,8 @@ export default function Results({
         ))}
       </section>
 
+      <BodyCard body={analysis.body} since={analysis.since_last} context="session" train={analysis.train_maps} onPlay={onPlay} />
+
       {analysis.adaptive && (
         <section className="panel">
           <h3>{t("The staircase", "A escada")}</h3>
@@ -266,6 +269,8 @@ export default function Results({
         </section>
       )}
 
+      <details className="tech-numbers">
+        <summary>{t("Technical numbers (degrees, medians)", "Números técnicos (graus, medianas)")}</summary>
       <section className="cards">
         {Object.entries(summary ?? {}).map(([k, s]) => (
           <SummaryCard key={k} name={k} s={s} />
@@ -326,6 +331,7 @@ export default function Results({
           </table>
         </section>
       )}
+      </details>
 
       <CoachReadingPanel sessionId={analysis.session_id} onPlay={onPlay} />
       <CoachChat sessionId={analysis.session_id} onPlay={onPlay} />
