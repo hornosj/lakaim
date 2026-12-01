@@ -178,7 +178,7 @@ def test_loop_runs_the_tool_and_returns_the_text(store):
     first = fake.calls[0]
     assert first["model"] == llm.MODEL
     assert first["thinking"] == {"type": "adaptive"}
-    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps", "drill_ideas", "propose_layouts", "preview_scene"}
+    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps", "drill_ideas", "propose_layouts", "preview_scene", "save_routine"}
 
 
 def test_loop_stops_at_the_turn_cap(store, monkeypatch):

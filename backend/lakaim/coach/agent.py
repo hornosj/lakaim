@@ -299,3 +299,35 @@ def generate_map(store: Store, recording_id: str, request: str = "", client=None
                      input_tokens=res.input_tokens, output_tokens=res.output_tokens,
                      cache_write_tokens=res.cache_write_tokens, cache_read_tokens=res.cache_read_tokens,
                      usd=res.usd)
+
+
+# ------------------------------------------------------------ routine (ADR 0022)
+
+
+def build_routine(store: Store, request: str = "", client=None, model: str | None = None) -> MapResult:
+    """The routine agent: reads the dossier (every match together), picks maps and one
+    generated drill, saves the routine and explains it."""
+    from .tools import ROUTINE_TOOLS
+
+    m = model or llm.GEN_MODEL
+    msgs: list[dict] = [{"role": "user", "content": prompts.ROUTINE_TASK.format(
+        request=request.strip() or "(no specific request)")}]
+    res = run(store, msgs, client, model=m, tools=ROUTINE_TOOLS, system=prompts.ROUTINE_SYSTEM,
+              max_turns=GEN_MAX_TURNS, plain=True)
+    saved = None
+    for msg in msgs:
+        if msg["role"] != "user" or not isinstance(msg["content"], list):
+            continue
+        for b in msg["content"]:
+            if isinstance(b, dict) and b.get("type") == "tool_result":
+                try:
+                    out = json.loads(b["content"])
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(out, dict) and out.get("saved"):
+                    saved = out["saved"]
+    log.info("routine: %s", res.usage_line())
+    return MapResult(text=res.text, spec=saved, model=m, turns=res.turns, tool_calls=res.tool_calls,
+                     input_tokens=res.input_tokens, output_tokens=res.output_tokens,
+                     cache_write_tokens=res.cache_write_tokens, cache_read_tokens=res.cache_read_tokens,
+                     usd=res.usd)

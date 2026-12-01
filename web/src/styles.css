@@ -2027,3 +2027,122 @@ button.danger {
 .body-train li {
   margin: 4px 0;
 }
+
+/* ---------------------------------------------------------- routine (ADR 0022) */
+
+.rec-ingest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0 10px;
+}
+
+.rec-in {
+  color: var(--accent);
+}
+
+.dossier {
+  margin: 10px 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.dossier ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.rt-make {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0 14px;
+}
+
+.rt-make input {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.routine {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.routine h3 {
+  margin: 0 0 2px;
+}
+
+.rt-expl p {
+  margin: 6px 0;
+}
+
+.rt-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.rt-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.rt-day {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.rt-day h4 {
+  margin: 2px 0 6px;
+}
+
+.rt-day ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.rt-block {
+  margin: 0 0 10px;
+}
+
+.rt-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.rt-kind {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.rt-what {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.rt-what .play-chips {
+  margin-top: 4px;
+}
+
+.rt-cue {
+  margin: 2px 0 0;
+  color: var(--muted);
+}

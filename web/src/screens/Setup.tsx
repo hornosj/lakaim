@@ -11,6 +11,7 @@ import ValCrosshairPanel from "./ValCrosshairPanel";
 import MapsPanel from "./MapsPanel";
 import PlayersPanel from "./PlayersPanel";
 import type { SessionKind } from "../api";
+import RoutinePanel from "./RoutinePanel";
 import RecorderPanel from "./RecorderPanel";
 import { KILL_SOUNDS, Sounds, kvkFile, soundLabel, type KillSound, type SoundSettings } from "../trainer/sound";
 import type { GameSens, ScenarioId, Settings } from "../trainer/types";
@@ -63,7 +64,7 @@ function killSoundText(id: string, label: string): string {
   return pt[id] ? t(label, pt[id]) : label;
 }
 
-export type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
+export type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "rotina" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
 
 interface Props {
   /** a played session that didn't reach the server: send it again */
@@ -184,6 +185,7 @@ export default function Setup(p: Props) {
       {tab === "cenarios" && <Scenarios valid={valid} onStart={p.onStart} />}
       {tab === "mapas" && <MapsPanel valid={valid} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "gravador" && <RecorderPanel settings={settings} onPlay={(spec) => p.onStart(spec.id, spec)} />}
+      {tab === "rotina" && <RoutinePanel onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "aparencia" && <AppearancePanel value={p.appearance} onChange={p.onAppearance} />}
       {tab === "som" && <SoundPanel value={p.sound} onChange={p.onSound} />}
       {tab === "kovaaks" && (

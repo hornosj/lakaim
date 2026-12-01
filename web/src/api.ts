@@ -542,3 +542,77 @@ export function fetchSce(workshopId: string): Promise<SceMap> {
 export function fetchKvkVariants(): Promise<KvkVariant[]> {
   return getJson<KvkVariant[]>("/api/kovaaks/variants", "the coach's variants").catch(() => []);
 }
+
+// ---------------------------------------------------------------- dossier and routine (ADR 0022)
+
+export interface DossierGap {
+  technique: string;
+  name: string;
+  gap: number;
+  seen_in: number;
+  of: number;
+  consistent: boolean;
+  /** newer matches minus older ones: negative = the gap is closing */
+  trend: number | null;
+  confidence: "high" | "medium" | "low";
+}
+
+export interface Dossier {
+  matches: number;
+  duels: number;
+  modes: Record<string, number>;
+  ready: boolean;
+  missing: { matches: number; duels: number };
+  gaps: DossierGap[];
+  focus: DossierGap[];
+  hand: (BodyRead & { tension?: { level: string; signs: { sign: string; matches: number }[] } | null }) | null;
+}
+
+export interface RoutineBlock {
+  kind: "warmup" | "technique" | "drill" | "check" | "game";
+  minutes: number;
+  technique: string | null;
+  cue: string;
+  why: string;
+  map?: string;
+  map_id?: string;
+  drill_id?: string;
+  name?: string;
+  task?: string;
+}
+
+export interface Routine {
+  id: string;
+  title: string;
+  summary: string;
+  explanation?: string;
+  focus: { technique: string; why: string }[];
+  days: { name: string; minutes: number; blocks: RoutineBlock[] }[];
+  check: { map: string; map_id: string; how: string };
+  review_when: string;
+  per_week: number;
+  created_at: string;
+  based_on: { matches: number; duels: number; modes: Record<string, number> };
+}
+
+export async function fetchDossier(): Promise<Dossier> {
+  const r = await apiFetch("/api/dossier");
+  if (!r.ok) throw new Error(`dossier unavailable (${r.status})`);
+  return r.json();
+}
+
+export async function fetchRoutine(): Promise<Routine | null> {
+  const r = await apiFetch("/api/routine");
+  if (!r.ok) return null;
+  return (await r.json()).routine ?? null;
+}
+
+export async function buildRoutine(request: string): Promise<Routine> {
+  const r = await apiFetch("/api/routine", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ request }),
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `the routine failed (${r.status})`);
+  return (await r.json()).routine;
+}

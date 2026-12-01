@@ -74,6 +74,8 @@ export const recorder = {
     fov_h: number;
     /** recorder 0.3.1+: save what the detector saw in <session>\debug (stays on the PC) */
     debug_frames?: boolean;
+    /** free text kept in the recording's manifest: "mode=deathmatch" */
+    notes?: string;
   }) =>
     local<{ session: string; screen_warning: string | null }>("/record/start", { method: "POST", body: JSON.stringify(body) }),
   stop: () => local<{ session: string }>("/record/stop", { method: "POST" }),
@@ -140,11 +142,12 @@ export async function uploadSession(
   s: LocalSession,
   onStep: (msg: string) => void,
   onProgress: (frac: number) => void = () => {},
+  mode?: GameMode | null,
 ): Promise<string> {
   const created = await apiFetch("/api/recordings", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: s.name, game: s.game, local_session: s.name }),
+    body: JSON.stringify({ name: s.name, game: s.game, local_session: s.name, mode: mode ?? undefined }),
   });
   if (!created.ok) throw new Error(`the server rejected the recording (${created.status})`);
   const { id } = await created.json();
@@ -213,4 +216,56 @@ export async function valorantCrosshairProfile(): Promise<any | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const r = await local<{ profile: any | null }>("/crosshair");
   return r.profile ?? null;
+}
+
+// ---------------------------------------------------------------- what was played (ADR 0022)
+
+export type GameMode = "deathmatch" | "team_deathmatch" | "competitive" | "unrated" | "swiftplay" | "other";
+export const GAME_MODES: GameMode[] = ["deathmatch", "team_deathmatch", "competitive", "unrated", "swiftplay", "other"];
+
+const MODES_KEY = "lakaim.recordingModes";
+/** the mode chosen when a recording started, by local session name (this browser only) */
+export function localModes(): Record<string, GameMode> {
+  try {
+    return JSON.parse(localStorage.getItem(MODES_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+export function rememberMode(session: string, mode: GameMode) {
+  try {
+    localStorage.setItem(MODES_KEY, JSON.stringify({ ...localModes(), [session]: mode }));
+  } catch {
+    /* private window: the mode is chosen again on the row */
+  }
+}
+
+export interface ServerRecording {
+  id: string;
+  name?: string;
+  local_session?: string;
+  mode?: GameMode | null;
+  summary: DuelSummary | null;
+}
+
+/** the recordings already in the player's account */
+export async function serverRecordings(): Promise<ServerRecording[]> {
+  const r = await apiFetch("/api/recordings");
+  return r.ok ? r.json() : [];
+}
+
+export async function setRecordingMode(id: string, mode: GameMode | null): Promise<void> {
+  await apiFetch(`/api/recordings/${id}/mode`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ mode }),
+  });
+}
+
+/** an already processed recording's result (duels, body read, maps), without processing again */
+export async function recordingResult(id: string): Promise<ProcessResult | null> {
+  const r = await apiFetch(`/api/recordings/${id}/process`);
+  if (!r.ok) return null;
+  const j = await r.json();
+  return j.status === "done" ? (j as ProcessResult) : null;
 }

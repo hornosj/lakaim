@@ -627,7 +627,8 @@ def get_body_read(store: Store, session_id: str | None = None, recording_id: str
                            "kind='metodo' and the topic (tension, body part, reaction, prediction, clicking)."}, 2)
 
 
-def maps_for_my_hand(store: Store, session_id: str | None = None, recording_id: str | None = None, k: int = 5) -> dict:
+def maps_for_my_hand(store: Store, session_id: str | None = None, recording_id: str | None = None, k: int = 5,
+                     all_matches: bool = False) -> dict:
     """The maps that train what THIS hand did wrong: each finding of the body read
     (and of a match's technique gaps) points to the technique that fixes it; maps
     are ranked by how much they train that technique (their technique profile, with
@@ -636,7 +637,15 @@ def maps_for_my_hand(store: Store, session_id: str | None = None, recording_id: 
     from .. import handmaps
 
     gaps = None
-    if recording_id:
+    if all_matches:
+        from .. import dossier
+
+        dz = dossier.build(store)
+        if not dz["matches"]:
+            return {"error": "no processed match yet"}
+        read, gaps = dz["hand"], dossier.gaps_for_handmaps(dz)
+        src = {"all_matches": dz["matches"]}
+    elif recording_id:
         d = store.duels(recording_id)
         if d is None:
             return {"error": f"recording {recording_id} does not exist or has not been processed"}
@@ -937,6 +946,8 @@ HANDMAPS_SCHEMA: dict = {
     "player's sensitivity, fall on the part of the arm that fails. Use it to pick the map to prescribe, instead of a "
     "map that only looks like the game.",
     "input_schema": _schema({"session_id": {"type": "string"}, "recording_id": {"type": "string"},
+                             "all_matches": {"type": "boolean", "description": "read every recorded match together "
+                                             "(the dossier) instead of one session or match"},
                              "k": {"type": "integer", "description": "how many maps (1 to 8, default 5)"}}, []),
 }
 TOOLS.append(HANDMAPS_SCHEMA)
@@ -1097,7 +1108,61 @@ COMPOSE_SCHEMA: dict = {
 GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps", "get_body_read", "maps_for_my_hand")] + [
     FIND_MAPS_SCHEMA, DRILL_IDEAS_SCHEMA, PROPOSE_SCHEMA, PREVIEW_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
 
+def get_player_dossier(store: Store, mode: str | None = None) -> dict:
+    """Every recorded match read together (dossier.py, ADR 0022)."""
+    from .. import dossier
+
+    d = dossier.build(store, mode if mode in dossier.MODES else None)
+    if d["hand"]:
+        d["hand_facts"] = body.facts(d["hand"])
+    return _round(d, 2)
+
+
+def save_routine(store: Store, routine: dict) -> dict:
+    """The ROUTINE AGENT's tool: checks the routine and keeps it for the player."""
+    from .. import dossier
+    from .. import routine as R
+
+    try:
+        clean = R.check(store, routine)
+    except R.RoutineError as e:
+        return {"error": f"routine rejected: {e}"}
+    d = dossier.build(store)
+    item = R.save(store, clean, {"matches": d["matches"], "duels": d["duels"], "modes": d["modes"],
+                                 "recordings": [r["id"] for r in d["recordings"]]})
+    return {"saved": {"id": item["id"], "days": len(item["days"])},
+            "note": "the routine is on the player's Routine tab; now write the explanation"}
+
+
+DOSSIER_SCHEMA: dict = {
+    "name": "get_player_dossier",
+    "description": "Every recorded match and deathmatch of the player read TOGETHER: technique gaps pooled across "
+    "matches (each says in how many matches it showed up and whether it is getting better), the hand pooled move by "
+    "move (which part of the arm fails, with enough moves), reaction, clicks, tracking and tension hints that came "
+    "back in more than one match; and whether there is enough data for a routine (ready, missing).",
+    "input_schema": _schema({"mode": {"type": "string", "description": "only one mode: deathmatch, team_deathmatch, "
+                                      "competitive, unrated, swiftplay, other (default: all)"}}, []),
+}
+SAVE_ROUTINE_SCHEMA: dict = {
+    "name": "save_routine",
+    "description": "Saves the player's routine. Rejected with the reason if something does not fit (a map not in the "
+    "catalog or not playable on the site, a drill_id never generated, minutes out of range): fix it and call again.",
+    "input_schema": _schema({"routine": {"type": "object", "description": (
+        "{title, summary (plain words, the player reads it), per_week (sessions per week), "
+        "focus: [{technique (id), why}], "
+        "days: [{name, blocks: [{kind: warmup|technique|drill|check|game, minutes, technique (id), map (exact KovaaK's "
+        "name, for warmup/technique/check), drill_id (for drill), task (for game: what to do in the next deathmatch), "
+        "cue (one hand cue), why (the player's fact that put it there)}]}], "
+        "check: {map, how}, review_when}")}}, ["routine"]),
+}
+TOOLS.append(DOSSIER_SCHEMA)
+ROUTINE_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in (
+    "get_player_dossier", "maps_for_my_hand", "search_knowledge", "list_recordings", "generate_scenario")] + [
+    FIND_MAPS_SCHEMA, SAVE_ROUTINE_SCHEMA]
+
 HANDLERS: dict[str, Callable[..., dict]] = {
+    "get_player_dossier": get_player_dossier,
+    "save_routine": save_routine,
     "list_sessions": list_sessions,
     "get_session": get_session,
     "get_trials": get_trials,

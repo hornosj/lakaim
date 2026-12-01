@@ -31,7 +31,7 @@ const defectSay = (): Record<string, string> => ({
   jerky_pursuit: t("jerky following", "acompanhar aos trancos"),
 });
 
-const techSay = (): Record<string, string> => ({
+export const techSay = (): Record<string, string> => ({
   reaction: t("reaction", "reação"),
   flick_start: t("the start of the flick", "o começo do flick"),
   braking: t("braking on the target", "frear no alvo"),
@@ -78,13 +78,13 @@ function TrainList({ train, onPlay }: { train?: TrainMaps | null; onPlay?: (spec
   );
 }
 
-const partName = (): Record<BodyPart, string> => ({
+export const partName = (): Record<BodyPart, string> => ({
   fingers: t("Fingers", "Dedos"),
   wrist: t("Wrist", "Punho"),
   arm: t("Arm", "Braço"),
 });
 
-const partSize = (): Record<BodyPart, string> => ({
+export const partSize = (): Record<BodyPart, string> => ({
   fingers: t("small moves, under ~1 cm on the pad", "movimentos pequenos, até ~1 cm no mousepad"),
   wrist: t("medium moves, ~1–5 cm on the pad", "movimentos médios, ~1–5 cm no mousepad"),
   arm: t("big moves, over ~5 cm on the pad", "movimentos grandes, mais de ~5 cm no mousepad"),

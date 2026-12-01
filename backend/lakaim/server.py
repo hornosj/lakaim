@@ -433,8 +433,67 @@ else:
     async def create_recording(request: Request) -> JSONResponse:
         body = await _json_body(request, 16 * 1024)
         meta = body if isinstance(body, dict) else {}
+        from . import dossier
+
+        mode = meta.get("mode") if meta.get("mode") in dossier.MODES else None
         meta = {k: meta.get(k) for k in ("name", "game", "local_session") if isinstance(meta.get(k), (str, type(None)))}
+        if mode:
+            meta["mode"] = mode
         return JSONResponse({"id": store().new_recording(meta)})
+
+    @app.post("/api/recordings/{rid}/mode")
+    async def set_recording_mode(rid: str, request: Request) -> JSONResponse:
+        """What was played in this recording (deathmatch, competitive...): the dossier groups by it."""
+        from . import dossier
+
+        body = await _json_body(request, 1024)
+        mode = (body or {}).get("mode") if isinstance(body, dict) else None
+        d = store().recording_dir(rid)
+        if d is None:
+            raise HTTPException(404)
+        if mode is not None and mode not in dossier.MODES:
+            raise HTTPException(422, f"mode must be one of {', '.join(dossier.MODES)}")
+        p = d / "meta.json"
+        meta = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        meta["mode"] = mode
+        p.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        return JSONResponse({"id": rid, "mode": mode})
+
+    # ---------------------------------------- dossier and routine (ADR 0022)
+
+    @app.get("/api/dossier")
+    def get_dossier(mode: str | None = None) -> JSONResponse:
+        from .coach import tools as coach_tools
+
+        return JSONResponse(coach_tools.get_player_dossier(store(), mode))
+
+    @app.get("/api/routine")
+    def get_routine() -> JSONResponse:
+        from . import routine
+
+        return JSONResponse({"routine": routine.latest(store())})
+
+    @app.post("/api/routine")
+    async def make_routine(request: Request) -> JSONResponse:
+        from . import dossier, routine
+
+        body = await _json_body(request, 4 * 1024)
+        req = str((body or {}).get("request") or "")[:500] if isinstance(body, dict) else ""
+        s = store()
+        d = dossier.build(s)
+        if not d["ready"]:
+            m = d["missing"]
+            raise HTTPException(422, f"not enough matches yet: record {m['matches']} more match(es) "
+                                     f"and {m['duels']} more duels")
+        if llm.mode() == "off":
+            raise HTTPException(503, "the coach is off")
+        if not llm_budget_ok():
+            raise HTTPException(429, "today's coach limit was reached")
+        res = await asyncio.to_thread(agent.build_routine, s, req)
+        if res.spec is None:
+            raise HTTPException(502, "the planner did not save a routine: " + (res.text or "")[:300])
+        item = routine.set_explanation(s, res.spec["id"], res.text)
+        return JSONResponse({"routine": item})
 
     @app.put("/api/recordings/{rid}/files/{name}")
     async def put_recording_file(rid: str, name: str, request: Request) -> JSONResponse:

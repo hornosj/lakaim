@@ -282,6 +282,7 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
                 ["cenarios", t("Scenarios", "Cenários")],
                 ["mapas", t("Maps", "Mapas")],
                 ["gravador", t("Recorder", "Gravador")],
+                ["rotina", t("Routine", "Rotina")],
               ] as [Tab, string][]
             ).map(([id, label]) => (
               <button key={id} className={tab === id && screen.kind === "setup" ? "on" : ""} onClick={() => go(id)}>
