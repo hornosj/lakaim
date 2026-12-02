@@ -5,6 +5,8 @@ import StaircaseChart from "./StaircaseChart";
 import { RewardsPanel } from "./Rewards";
 import BodyCard from "./BodyCard";
 import { t } from "../i18n";
+import { lastKovaaksScore } from "../trainer/engine";
+import type { KovaaksScore } from "../trainer/types";
 
 const labels = (): Record<string, { label: string; unit: string; digits?: number }> => ({
   reaction_ms: { label: t("Reaction (excluding anticipations)", "Reação (sem as antecipadas)"), unit: "ms", digits: 0 },
@@ -140,6 +142,35 @@ function Rate({ label, value, hint }: { label: string; value: number | null; hin
   );
 }
 
+/** "This score would have been X in KovaaK's", with what Lakaim could not reproduce. */
+function KovaaksLine({ k }: { k: KovaaksScore }) {
+  const n = (v: number) => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v).toLocaleString() : v.toFixed(1));
+  const why: string[] = [];
+  if (k.notes.includes("distance") || k.notes.includes("mbs"))
+    why.push(
+      k.movementMax > 0
+        ? t(`without the movement bonus (up to +${n(k.movementMax)}), since you don't walk here`, `sem o bônus de movimento (até +${n(k.movementMax)}), já que aqui você não anda`)
+        : t("without the movement bonus, since you don't walk here", "sem o bônus de movimento, já que aqui você não anda"),
+    );
+  if (k.notes.includes("kill-efficiency")) why.push(t("kill efficiency not counted", "sem a eficiência de kills"));
+  if (k.notes.includes("reload")) why.push(t("no reloads here", "aqui não há recarga"));
+  if (k.notes.includes("damage-taken")) why.push(t("the bots don't shoot back here", "aqui os bots não atiram de volta"));
+  if (k.notes.includes("variant")) why.push(t("a coach variant, not the original map", "uma variação do coach, não o mapa original"));
+  if (k.notes.includes("duration")) why.push(t("the run's length differs from KovaaK's timer", "a duração difere do timer do KovaaK's"));
+  return (
+    <p className="small">
+      <strong>
+        {t(`This score would have been ${n(k.score)} in KovaaK's`, `Esse score teria sido ${n(k.score)} no KovaaK's`)}
+      </strong>
+      {why.length ? ` (${t("approximate", "aproximado")}: ${why.join("; ")})` : ""}
+      <span className="muted">
+        {" "}
+        · {k.kills} kills · {k.hits}/{k.shots} {t("hits", "acertos")}
+      </span>
+    </p>
+  );
+}
+
 export default function Results({
   analysis,
   onAgain,
@@ -150,6 +181,10 @@ export default function Results({
   onPlay?(spec: ScenarioSpec): void;
 }) {
   const { score, summary, quality } = analysis;
+  // the run scored with KovaaK's rules (the server echoes it; right after a run, the trainer has it)
+  const kvk: KovaaksScore | null =
+    (analysis as Analysis & { kovaaks_score?: KovaaksScore | null }).kovaaks_score ??
+    (analysis.spec?.origin?.sce ? lastKovaaksScore(analysis.scenario) : null);
   return (
     <main className="results">
       {analysis.rewards && <RewardsPanel r={analysis.rewards} />}
@@ -170,10 +205,15 @@ export default function Results({
           <details className="map-rules">
             <summary className="muted small">
               {analysis.spec.origin.sce
-                ? t(
-                    `${analysis.spec.origin.map}, from its KovaaK's file: you don't walk here, and the score isn't comparable to KovaaK's`,
-                    `${analysis.spec.origin.map}, a partir do arquivo do KovaaK's: aqui você não anda, e o placar não se compara com o do KovaaK's`,
-                  )
+                ? kvk
+                  ? t(
+                      `${analysis.spec.origin.map}, from its KovaaK's file: you don't walk here`,
+                      `${analysis.spec.origin.map}, a partir do arquivo do KovaaK's: aqui você não anda`,
+                    )
+                  : t(
+                      `${analysis.spec.origin.map}, from its KovaaK's file: you don't walk here, and the score isn't comparable to KovaaK's`,
+                      `${analysis.spec.origin.map}, a partir do arquivo do KovaaK's: aqui você não anda, e o placar não se compara com o do KovaaK's`,
+                    )
                 : t(
                     `An approximation of ${analysis.spec.origin.map} in the Lakaim engine: the score isn't comparable to KovaaK's`,
                     `Aproximação de ${analysis.spec.origin.map} no motor do Lakaim: o placar não se compara com o do KovaaK's`,
@@ -204,6 +244,7 @@ export default function Results({
             </div>
           ))}
         </div>
+        {kvk && <KovaaksLine k={kvk} />}
         <p className="muted small">
           {t("Input", "Entrada")}: {quality.input_event} ·{" "}
           {quality.unadjusted_movement ? t("raw mouse", "mouse cru") : t("with OS acceleration", "com aceleração do SO")} ·{" "}

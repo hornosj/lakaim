@@ -7,7 +7,7 @@ import type { Appearance } from "./appearance";
 import { buildSpec, type Interaction, type ScenarioSpec, type Tier } from "./catalog";
 import { getSce, sceScenario } from "./sce";
 import { startStaircase, stepStaircase, type StaircaseState } from "./staircase";
-import type { ScenarioId, TargetRecord } from "./types";
+import type { ScenarioId, TargetRecord, KovaaksScore } from "./types";
 import { Camera, Vec3, WALL_Z, angularSep, isOnTarget, radiusForAngle, wallPoint } from "./world";
 
 export interface LiveTarget {
@@ -45,6 +45,8 @@ export interface Scenario {
   draw?(ctx: CanvasRenderingContext2D, a: Appearance, cam: Camera, w: number, h: number, fov: number, dpr: number, live: boolean): void;
   /** ended before the time limit (every bot used up its lives) */
   over?(t: number): boolean;
+  /** a KovaaK's map: the run scored with KovaaK's rules (sce.ts) */
+  kovaaks?(): KovaaksScore;
 }
 
 const NO_EVENTS: FrameEvents = { kills: [], onTarget: false };

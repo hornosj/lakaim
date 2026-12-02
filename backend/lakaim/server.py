@@ -360,6 +360,16 @@ else:
 
         result["train_maps"] = handmaps.for_read(result.get("body"))
         result["played_at"] = time.time()
+        ks = session.get("kovaaks_score")
+        if isinstance(ks, dict) and isinstance(ks.get("score"), (int, float)):
+            # what this run would have scored in KovaaK's (sce.ts kovaaks()): comparable with the player's
+            # imported KovaaK's runs (ADR 0023)
+            result["kovaaks_score"] = {
+                **{k: ks[k] for k in ("score", "movementMax", "kills", "hits", "shots", "damage")
+                   if isinstance(ks.get(k), (int, float))},
+                "exact": bool(ks.get("exact")),
+                "notes": [str(n)[:40] for n in ks.get("notes") or []][:8] if isinstance(ks.get("notes"), list) else [],
+            }
         ctx = session.get("context") if isinstance(session.get("context"), dict) else {}
         result["context"] = {"kind": ctx.get("kind") if ctx.get("kind") in game.KINDS else "livre"}
         s = store()

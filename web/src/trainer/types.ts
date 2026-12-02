@@ -67,6 +67,23 @@ export interface SessionPayload {
   target_path: [number, number, number, number][];
   // adaptive: one trial per target, [t_ms, parameter value, 1 success | 0 failure]
   adaptive_trace: [number, number, number][];
+  // a KovaaK's map (.sce): the score this run would have had in KovaaK's (sce.ts kovaaks())
+  kovaaks_score?: KovaaksScore;
+}
+
+/** A run scored with KovaaK's own rules for its scenario (the .sce's Score* fields). */
+export interface KovaaksScore {
+  score: number;
+  // false when the .sce scores something Lakaim can't reproduce; `notes` says what:
+  // "distance" / "mbs" (the player's own movement, worth up to `movementMax` more),
+  // "kill-efficiency", "reload", "damage-taken", "variant" (a coach variant), "duration"
+  exact: boolean;
+  notes: string[];
+  movementMax: number;
+  kills: number;
+  hits: number;
+  shots: number;
+  damage: number;
 }
 
 export const YAW_PER_COUNT: Record<Exclude<GameSens, "cm360">, number> = {
