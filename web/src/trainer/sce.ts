@@ -22,6 +22,10 @@ import { type Camera, type Vec3, forward, project, projectPoly, projectSeg, radi
 
 // ------------------------------------------------------------------ data
 
+// physics step for the bots (ms) and the longest stall a frame may simulate
+const SUB_STEP_MS = 8;
+const MAX_STALL_MS = 100;
+
 export interface SceWeapon {
   name: string;
   type: string; // Hitscan | Projectile
@@ -605,6 +609,21 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   const far = brushes.length
     ? Math.max(...brushes.flatMap((b) => [Math.abs(b.min.x), Math.abs(b.max.x), Math.abs(b.min.z), Math.abs(b.max.z)])) * 2 + 10000
     : Infinity;
+  // a closed room (walls on every side): a bot outside its box got out through a wall
+  // (it can't come back), so it dies at once instead of at `far`
+  const room = brushes.length
+    ? {
+        min: { x: Math.min(...brushes.map((b) => b.min.x)), y: Math.min(...brushes.map((b) => b.min.y)), z: Math.min(...brushes.map((b) => b.min.z)) },
+        max: { x: Math.max(...brushes.map((b) => b.max.x)), y: Math.max(...brushes.map((b) => b.max.y)), z: Math.max(...brushes.map((b) => b.max.z)) },
+      }
+    : null;
+  const closed = !!room && (["x", "z"] as const).every((a) =>
+    [room.min[a], room.max[a]].every((edge) =>
+      brushes.some((b) => Math.abs((edge === room.min[a] ? b.min[a] : b.max[a]) - edge) < 1 && b.max.y - b.min.y > 200),
+    ),
+  );
+  const outside = (b: { pos: Vec3 }) =>
+    closed && !!room && (b.pos.x < room.min.x - 50 || b.pos.x > room.max.x + 50 || b.pos.z < room.min.z - 50 || b.pos.z > room.max.z + 50);
   let viewCam: Camera = { yaw: 0, pitch: 0 }; // the player's view, for the spawn cone rules
   const ts = m.timescale || 1;
   const w = m.player.weapon;
@@ -1646,24 +1665,34 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
         }
       }
       holdingNow = holding;
-      const dt = (dtMs / 1000) * ts;
-      for (const b of [...bots]) {
-        // too slow on this one: a failed trial (the bot stays)
-        if (ad && b.trial && !b.trial.closed && t - b.trial.spawn > ad.trialTimeoutMs) closeTrial(b, t, false);
-        if (t >= b.dieAt) {
-          remove(b, t, false); // self destruct: gone without a kill
-          continue;
+      // Bots move in small steps: one long frame (alt-tab, fullscreen, a screenshot, a GC
+      // pause) moved them by speed x the whole stall in one go, straight through the walls,
+      // and a bot outside the room is never seen again ("Floating Heads Timing 400%": after
+      // a 1 s stall two of the six heads were out of the map for good). A stall longer than
+      // MAX_STALL_MS freezes the bots for the rest of it, like a game that hitches.
+      const simMs = Math.min(dtMs, MAX_STALL_MS);
+      const steps = Math.max(1, Math.ceil(simMs / SUB_STEP_MS));
+      const dt = (simMs / steps / 1000) * ts;
+      for (let k = 1; k <= steps; k++) {
+        const tk = t - simMs + (simMs * k) / steps;
+        for (const b of [...bots]) {
+          // too slow on this one: a failed trial (the bot stays)
+          if (ad && b.trial && !b.trial.closed && tk - b.trial.spawn > ad.trialTimeoutMs) closeTrial(b, tk, false);
+          if (tk >= b.dieAt) {
+            remove(b, tk, false); // self destruct: gone without a kill
+            continue;
+          }
+          if (abilities(b, tk)) {
+            remove(b, tk, false); // its own ability used up its health
+            continue;
+          }
+          stepBot(b, tk, dt);
+          if (b.pos.y < killBelow || Math.abs(b.pos.x) > far || Math.abs(b.pos.z) > far || outside(b)) {
+            remove(b, tk, false); // out of the world (Unreal's KillZ): gone, and its slot respawns
+            continue;
+          }
+          record(b, tk, false);
         }
-        if (abilities(b, t)) {
-          remove(b, t, false); // its own ability used up its health
-          continue;
-        }
-        stepBot(b, t, dt);
-        if (b.pos.y < killBelow || Math.abs(b.pos.x) > far || Math.abs(b.pos.z) > far) {
-          remove(b, t, false); // out of the world (Unreal's KillZ): gone, and its slot respawns
-          continue;
-        }
-        record(b, t, false);
       }
       slots.forEach((st, i) => {
         if (st.respawnAt !== null && t >= st.respawnAt && !st.done) {

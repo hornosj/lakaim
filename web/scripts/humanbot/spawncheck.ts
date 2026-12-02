@@ -27,6 +27,9 @@ const verbose = !!filter;
 // within ±FOV_YAW° of the spawn's facing and ±FOV_PITCH° of the horizon (0 = anywhere)
 const FOV_YAW = +(process.env.FOV_YAW ?? 0);
 const FOV_PITCH = +(process.env.FOV_PITCH ?? 0);
+// a slower player: one shot every FIRE_MS (the oracle default is 60 ms)
+const FIRE_MS = +(process.env.FIRE_MS ?? 60);
+const HITCH_MS = +(process.env.HITCH_MS ?? 0);
 
 type Row = {
   id: string;
@@ -71,7 +74,8 @@ for (const m of maps) {
     let gap = 0;
     let maxGap = 0;
     let lastFire = -1e9;
-    for (let t = FRAME; t <= dur; t += FRAME) {
+    // HITCH_MS: one long frame every 5 s (the browser stalls: alt-tab, a screenshot, a GC pause)
+    for (let t = FRAME; t <= dur; t += HITCH_MS && t % 5000 < FRAME ? HITCH_MS : FRAME) {
       const inView = (a: any) => {
         if (!FOV_YAW) return true;
         const yaw = Math.abs((Math.atan2(a.pos.x, a.pos.z) * 180) / Math.PI);
@@ -89,7 +93,7 @@ for (const m of maps) {
         cam.pitch = (Math.atan2(p.y, Math.hypot(p.x, p.z)) * 180) / Math.PI;
       }
       sc.update(t, cam, hold && aims.length > 0);
-      if (!hold && aims.length && t - lastFire >= 60) {
+      if (!hold && aims.length && t - lastFire >= FIRE_MS) {
         sc.fire(t, cam);
         lastFire = t;
       }
