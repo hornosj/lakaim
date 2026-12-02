@@ -64,7 +64,8 @@ def test_pools_matches_and_counts_where_a_weakness_showed_up(store):
 def test_routine_check_rejects_what_the_site_cannot_play(store, monkeypatch):
     from lakaim.coach import knowledge
 
-    maps = {"vt pasu": {"id": "mapa:vt-pasu", "name": "VT Pasu"}, "pw tracking": {"id": "mapa:pw", "name": "PW Tracking"}}
+    maps = {"vt pasu": {"id": "mapa:vt-pasu", "name": "VT Pasu", "subcategory": "Dynamic Clicking"},
+            "pw tracking": {"id": "mapa:pw", "name": "PW Tracking"}}
     monkeypatch.setattr(knowledge, "find_map", lambda ref: maps.get((ref or "").lower()))
     monkeypatch.setattr(knowledge, "sce_index", lambda: {})
     from lakaim import handmaps
@@ -129,7 +130,7 @@ def test_two_routines_kovaaks_only_and_mixed(store, monkeypatch):
     from lakaim import handmaps
     from lakaim.coach import knowledge
 
-    monkeypatch.setattr(knowledge, "find_map", lambda ref: {"id": "mapa:vt-pasu", "name": "VT Pasu"} if ref else None)
+    monkeypatch.setattr(knowledge, "find_map", lambda ref: {"id": "mapa:vt-pasu", "name": "VT Pasu", "subcategory": "Static Clicking"} if ref else None)
     monkeypatch.setattr(knowledge, "sce_index", lambda: {})
     monkeypatch.setattr(handmaps, "punish_table", lambda: {})
     monkeypatch.setattr(store, "generated", lambda: [{"id": "composto-x", "name": "Freio no braço"}])

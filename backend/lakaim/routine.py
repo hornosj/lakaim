@@ -31,6 +31,8 @@ BLOCKS = (2, 6)
 DAY_MIN = (8, 45)
 BLOCK_MIN = (1, 15)
 FILE = "routines.jsonl"
+# Valorant is a clicking game: every routine keeps at least one of these (the owner, 2026-12-02)
+CLICKING = {"Static Clicking", "Dynamic Clicking"}
 VARIANTS = ("kovaaks", "mixed")
 MAX_DRILLS = 2  # generated drills in a MIXED routine (each a different technique or arm part)
 
@@ -64,6 +66,11 @@ def _map(ref: str) -> dict:
         raise RoutineError(f"map {m['name']!r} does not run well enough on the site: pick another")
     if (knowledge.sce_index().get(m["id"]) or {}).get("player_moves"):
         raise RoutineError(f"map {m['name']!r} makes the player walk, which the site does not do: pick another")
+    if m.get("valorant") == "low":
+        tags = ", ".join(m.get("kovaaks_tags") or [])
+        raise RoutineError(f"map {m['name']!r} is made for another game ({tags or 'its Valorant fit is low'}): the "
+                           "player trains for Valorant (first person, small heads, click timing, counter-strafe). "
+                           "Pick a map whose Valorant fit is high (or medium) that trains the same technique")
     return m
 
 
@@ -76,6 +83,7 @@ def check(store: Store, plan: dict, variant: str = "mixed") -> dict:
         raise RoutineError(f"days: {DAYS[0]} to {DAYS[1]} training days")
     drills = {g.get("id"): g for g in store.generated()}
     out_days = []
+    subs: set[str] = set()
     for i, day in enumerate(days, 1):
         blocks = (day or {}).get("blocks")
         if not isinstance(blocks, list) or not BLOCKS[0] <= len(blocks) <= BLOCKS[1]:
@@ -111,11 +119,16 @@ def check(store: Store, plan: dict, variant: str = "mixed") -> dict:
             else:
                 m = _map(str(b.get("map") or ""))
                 item |= {"map": m["name"].strip(), "map_id": m["id"]}
+                subs.add(m.get("subcategory") or "")
             out_blocks.append(item)
         if not DAY_MIN[0] <= total <= DAY_MIN[1]:
             raise RoutineError(f"day {i}: {total:.0f} minutes in all; keep a day between {DAY_MIN[0]} and {DAY_MIN[1]}")
         out_days.append({"name": str(day.get("name") or f"Day {i}").strip()[:40], "minutes": round(total),
                          "blocks": out_blocks})
+    if not subs & CLICKING:
+        raise RoutineError("a Valorant routine needs clicking: put at least one Static Clicking or Dynamic Clicking "
+                           "map (find_maps / maps_for_my_hand list the subcategory) that trains the focus, e.g. shot "
+                           "timing or braking on a clicking map")
     used = {b["drill_id"] for d in out_days for b in d["blocks"] if b["kind"] == "drill"}
     if variant == "mixed" and not used:
         raise RoutineError("this routine mixes KovaaK's maps with drills generated for the player: call "
@@ -177,18 +190,84 @@ def latest_pair(store: Store) -> dict:
     return {v: latest(store, v) for v in VARIANTS}
 
 
-def set_explanation(store: Store, rid: str, text: str) -> dict | None:
-    """Keeps the planner's explanation with the routine it saved."""
+def get(store: Store, rid: str) -> dict | None:
+    for it in store._read(FILE):
+        if it.get("id") == rid:
+            return it
+    return None
+
+
+def update(store: Store, rid: str, patch: dict) -> dict | None:
+    """Rewrites one routine with `patch` merged in (None = remove the key)."""
     from .coach import store as store_mod
 
-    items = store._read(FILE)
-    hit = None
-    for it in items:
-        if it.get("id") == rid:
-            it["explanation"] = (text or "").strip()[:3000]
-            hit = it
-    if hit is not None:
-        with store_mod._lock:
+    with store_mod._lock:
+        items = store._read(FILE)
+        hit = None
+        for it in items:
+            if it.get("id") == rid:
+                for k, v in patch.items():
+                    if v is None:
+                        it.pop(k, None)
+                    else:
+                        it[k] = v
+                hit = it
+        if hit is not None:
             lines = [json.dumps(i, ensure_ascii=False) for i in items]
             (store.root / FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
     return hit
+
+
+def set_explanation(store: Store, rid: str, text: str) -> dict | None:
+    """Keeps the planner's explanation with the routine it saved."""
+    return update(store, rid, {"explanation": (text or "").strip()[:3000]})
+
+
+# ------------------------------------------------------------ the routine's life (ADR 0023)
+#
+# built → started (the player says "I began") → finished (the days are done) →
+# evaluated (the deathmatches recorded after it, read against the ones it was built from).
+
+
+def status(r: dict) -> str:
+    if r.get("evaluation"):
+        return "evaluated"
+    if r.get("finished_ts"):
+        return "finished"
+    if r.get("started_ts"):
+        return "started"
+    return "built"
+
+
+def start(store: Store, rid: str, when: float | None = None) -> dict | None:
+    return update(store, rid, {"started_ts": when or time.time(), "finished_ts": None, "evaluation": None})
+
+
+def finish(store: Store, rid: str, when: float | None = None) -> dict | None:
+    r = get(store, rid)
+    if r is None:
+        return None
+    now = when or time.time()
+    patch: dict = {"finished_ts": now}
+    if not r.get("started_ts"):
+        from .timeline import server_ts
+
+        patch["started_ts"] = server_ts(r.get("created_at")) or now
+    return update(store, rid, patch)
+
+
+def after_candidates(store: Store, r: dict) -> list[dict]:
+    """The processed matches recorded after the routine (after it finished, or else after
+    it started): what the evaluation reads against the matches it was built from."""
+    from . import dossier
+    from .timeline import rec_ts, server_ts
+
+    since = r.get("finished_ts") or r.get("started_ts") or server_ts(r.get("created_at")) or 0
+    before = set((r.get("based_on") or {}).get("recordings") or [])
+    out = []
+    for m in dossier._matches(store, window=10_000):
+        ts = rec_ts(m["id"]) or 0
+        if m["id"] in before or ts < since - 60:
+            continue
+        out.append({"id": m["id"], "ts": ts, "mode": m["mode"], "duels": m["duels"], "title": m.get("title")})
+    return out

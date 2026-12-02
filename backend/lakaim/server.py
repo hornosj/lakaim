@@ -415,13 +415,20 @@ else:
         if not text or len(text) > MAX_CHAT:
             raise HTTPException(400, f"message empty or longer than {MAX_CHAT} characters")
         sid = body.get("session_id") if isinstance(body.get("session_id"), str) else None
+        page = str(body.get("page"))[:40] if isinstance(body.get("page"), str) else None
         if llm.mode() != "off" and not llm_budget_ok():
             raise HTTPException(429, "the coach has hit today's chat limit for guests; come back tomorrow")
+        from .coach import tools as coach_tools
+
+        actions: list = []
+        token = coach_tools.CLIENT_ACTIONS.set(actions)  # ask_browser appends here (to_thread copies the context)
         try:
-            res = agent.chat(store(), text, session_id=sid)
+            res = await asyncio.to_thread(agent.chat, store(), text, session_id=sid, page=page)
         except agent.CoachUnavailable as e:
             raise HTTPException(503, str(e)) from e
-        return JSONResponse({"reply": res.text, "tools": res.tool_calls})
+        finally:
+            coach_tools.CLIENT_ACTIONS.reset(token)
+        return JSONResponse({"reply": res.text, "tools": res.tool_calls, "actions": actions})
 
     @app.get("/api/chat")
     def chat_history() -> list[dict]:
@@ -436,10 +443,26 @@ else:
         from . import dossier
 
         mode = meta.get("mode") if meta.get("mode") in dossier.MODES else None
-        meta = {k: meta.get(k) for k in ("name", "game", "local_session") if isinstance(meta.get(k), (str, type(None)))}
+        meta = {k: meta.get(k) for k in ("name", "game", "local_session", "title") if isinstance(meta.get(k), (str, type(None)))}
+        if meta.get("title"):
+            meta["title"] = meta["title"].strip()[:80]
         if mode:
             meta["mode"] = mode
         return JSONResponse({"id": store().new_recording(meta)})
+
+    @app.post("/api/recordings/{rid}/name")
+    async def name_recording(rid: str, request: Request) -> JSONResponse:
+        """The player's own name for a recording ("ranked Ascent, bad day"), instead of only its date."""
+        from .coach import tools as coach_tools
+
+        body = await _json_body(request, 2048)
+        title = (body or {}).get("title") if isinstance(body, dict) else None
+        if title is not None and not isinstance(title, str):
+            raise HTTPException(422, "title must be text")
+        out = coach_tools.rename_recording(store(), rid, title)
+        if "error" in out:
+            raise HTTPException(404, out["error"])
+        return JSONResponse(out)
 
     @app.post("/api/recordings/{rid}/mode")
     async def set_recording_mode(rid: str, request: Request) -> JSONResponse:
@@ -534,6 +557,103 @@ else:
             raise HTTPException(502, " / ".join(out["errors"].values()))
         out["routine"] = out["routines"].get("mixed") or out["routines"].get("kovaaks")
         return JSONResponse(out)
+
+    # ---------------------------------------- the routine's life, KovaaK's runs, timeline (ADR 0023)
+
+    def _routine_or_404(rid: str) -> dict:
+        from . import routine
+
+        r = routine.get(store(), rid)
+        if r is None:
+            raise HTTPException(404, "routine not found")
+        return r
+
+    def _routine_out(r: dict) -> dict:
+        from . import routine
+
+        return {**r, "status": routine.status(r), "after": routine.after_candidates(store(), r)}
+
+    @app.get("/api/routine/{rid}")
+    def routine_one(rid: str) -> JSONResponse:
+        return JSONResponse(_routine_out(_routine_or_404(rid)))
+
+    @app.post("/api/routine/{rid}/start")
+    def routine_start(rid: str) -> JSONResponse:
+        from . import routine
+
+        _routine_or_404(rid)
+        return JSONResponse(_routine_out(routine.start(store(), rid)))
+
+    @app.post("/api/routine/{rid}/finish")
+    def routine_finish(rid: str) -> JSONResponse:
+        from . import routine
+
+        _routine_or_404(rid)
+        return JSONResponse(_routine_out(routine.finish(store(), rid)))
+
+    @app.post("/api/routine/{rid}/reopen")
+    def routine_reopen(rid: str) -> JSONResponse:
+        from . import routine
+
+        _routine_or_404(rid)
+        return JSONResponse(_routine_out(routine.update(store(), rid, {"finished_ts": None, "evaluation": None})))
+
+    @app.post("/api/routine/{rid}/evaluate")
+    async def routine_evaluate(rid: str, request: Request) -> JSONResponse:
+        """Reads the matches recorded after the routine against the ones it was built from;
+        the verdict is computed, the coach (if on) puts it in words."""
+        from . import routine, routine_eval
+
+        body = await _json_body(request, 8 * 1024)
+        body = body if isinstance(body, dict) else {}
+        s = store()
+        r = _routine_or_404(rid)
+        if not r.get("finished_ts"):
+            r = routine.finish(s, rid)
+        ids = _picked(body.get("recordings")) if body.get("recordings") else [c["id"] for c in routine.after_candidates(s, r)]
+        if not ids:
+            raise HTTPException(422, "record a deathmatch after the routine (and send it) first")
+        ev = routine_eval.evaluate(s, r, ids)
+        if llm.mode() != "off" and llm_budget_ok():
+            try:
+                res = await asyncio.to_thread(agent.explain_evaluation, s, r, ev)
+                ev["explanation"] = res.text
+            except Exception:  # noqa: BLE001 - the numbers stand without the words
+                logging.exception("routine evaluation words")
+        r = routine.update(s, rid, {"evaluation": ev})
+        return JSONResponse(_routine_out(r))
+
+    @app.post("/api/kovaaks/stats")
+    async def kovaaks_stats_import(request: Request) -> JSONResponse:
+        """KovaaK's Stats.csv files, picked by the player in the browser (a batch at a time)."""
+        from . import kvk_stats
+
+        body = await _json_body(request, 6 * 1024 * 1024)
+        if not isinstance(body, dict) or not isinstance(body.get("files"), list):
+            raise HTTPException(400, "send {files: [{name, text}], tz_offset_min}")
+        try:
+            tz = int(body.get("tz_offset_min") or 0)
+        except (TypeError, ValueError):
+            tz = 0
+        try:
+            out = kvk_stats.import_files(store(), [f for f in body["files"] if isinstance(f, dict)], max(-840, min(840, tz)))
+        except kvk_stats.StatsError as e:
+            raise HTTPException(422, str(e)) from e
+        return JSONResponse(out)
+
+    @app.get("/api/kovaaks/runs")
+    def kovaaks_runs() -> JSONResponse:
+        from . import kvk_stats
+
+        rs = kvk_stats.runs(store())
+        return JSONResponse({"runs": len(rs), "last_ts": rs[-1]["ts"] if rs else None,
+                             "scenarios": kvk_stats.by_scenario(rs)})
+
+    @app.get("/api/timeline")
+    def get_timeline() -> JSONResponse:
+        from . import timeline
+
+        return JSONResponse(timeline.build(store(), kvk_scenarios=12))
 
     @app.put("/api/recordings/{rid}/files/{name}")
     async def put_recording_file(rid: str, name: str, request: Request) -> JSONResponse:

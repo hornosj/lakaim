@@ -5,6 +5,7 @@ import { placementSpec } from "./screens/Journey";
 import { RewardsPanel, Reveal } from "./screens/Rewards";
 import { skillShort } from "./screens/Radar";
 import Setup, { type Tab } from "./screens/Setup";
+import CoachDrawer from "./screens/CoachDrawer";
 import { Doodles } from "./screens/Home";
 import Trainer from "./screens/Trainer";
 import type { ScenarioId, SessionPayload, Settings } from "./trainer/types";
@@ -283,6 +284,7 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
                 ["mapas", t("Maps", "Mapas")],
                 ["gravador", t("Recorder", "Gravador")],
                 ["rotina", t("Routine", "Rotina")],
+                ["evolucao", t("Evolution", "Evolução")],
               ] as [Tab, string][]
             ).map(([id, label]) => (
               <button key={id} className={tab === id && screen.kind === "setup" ? "on" : ""} onClick={() => go(id)}>
@@ -341,6 +343,16 @@ function Main({ me, onLogout }: { me: Me | null; onLogout(): void }) {
         />
       )}
       {screen.kind === "setup" && <Doodles />}
+      {screen.kind !== "train" && (
+        <CoachDrawer
+          page={screen.kind === "setup" ? `tab ${tab}` : screen.kind}
+          onOpenTab={(id) => go(id as Tab)}
+          onPlay={(spec) => {
+            fullscreenNow();
+            setScreen({ kind: "train", scenario: spec.id, spec });
+          }}
+        />
+      )}
       {screen.kind === "train" && (
         <Trainer
           key={screen.run ?? 0}

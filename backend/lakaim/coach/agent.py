@@ -207,7 +207,10 @@ def _history_start(n: int) -> int:
     return -(-(n - CHAT_HISTORY) // CHAT_HISTORY_STEP) * CHAT_HISTORY_STEP
 
 
-def chat(store: Store, text: str, session_id: str | None = None, client=None) -> Result:
+CHAT_MAX_TURNS = 16  # the side coach reads, acts (edit the routine, evaluate it) and answers
+
+
+def chat(store: Store, text: str, session_id: str | None = None, client=None, page: str | None = None) -> Result:
     full = store.chat_history()
     history = full[_history_start(len(full)):]
     messages: list[dict] = []
@@ -224,7 +227,15 @@ def chat(store: Store, text: str, session_id: str | None = None, client=None) ->
         # breakpoint at the end of the history: the next request (with the same history
         # up to here) reads this part from the cache instead of paying full price again
         messages[-1]["content"][-1]["cache_control"] = {"type": "ephemeral"}
+    from .tools import CHAT_TOOLS, player_brief
+
     context = prompts.CHAT_TASK
+    try:
+        context += "\n\nWhere the player stands now (read the tools for detail):\n" + player_brief(store)
+    except Exception:  # noqa: BLE001 - the brief is a help, never a blocker
+        log.exception("player brief")
+    if page:
+        context += f"\nThe page they have open: {page}."
     if session_id:
         context += f"\nThey are looking at the results of session {session_id}."
     new = {"type": "text", "text": f"{context}\n\nPlayer's message: {text}"}
@@ -234,7 +245,8 @@ def chat(store: Store, text: str, session_id: str | None = None, client=None) ->
         messages.append({"role": "user", "content": [new]})
     # LAKAIM_CHAT_EFFORT=low cuts ~22% of the chat output (evals from 11/25, see docs/design-cost.md);
     # it stays off until the map score in the chat is confirmed with more runs
-    res = run(store, messages, client, effort=os.environ.get("LAKAIM_CHAT_EFFORT") or None)
+    res = run(store, messages, client, effort=os.environ.get("LAKAIM_CHAT_EFFORT") or None, tools=CHAT_TOOLS,
+              max_turns=CHAT_MAX_TURNS, plain=True)
     log.info("chat: %s", res.usage_line())
     store.add_chat("player", text)
     store.add_chat("coach", res.text)
@@ -346,3 +358,13 @@ def build_routine(store: Store, request: str = "", client=None, model: str | Non
                      input_tokens=res.input_tokens, output_tokens=res.output_tokens,
                      cache_write_tokens=res.cache_write_tokens, cache_read_tokens=res.cache_read_tokens,
                      usd=res.usd)
+
+
+def explain_evaluation(store: Store, routine: dict, evaluation: dict, client=None) -> Result:
+    """Puts a routine's evaluation (routine_eval, computed) in the coach's words."""
+    msg = prompts.EVAL_TASK.format(
+        title=routine.get("title"), variant=routine.get("variant", "mixed"),
+        focus=", ".join(f["technique"] for f in routine.get("focus") or []),
+        evaluation=json.dumps(evaluation, ensure_ascii=False, default=str)[:12000])
+    tools = [t for t in TOOLS if t["name"] == "search_knowledge"]
+    return run(store, [{"role": "user", "content": msg}], client, tools=tools, max_turns=3, plain=True)

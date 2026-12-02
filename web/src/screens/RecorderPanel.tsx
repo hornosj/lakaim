@@ -12,6 +12,9 @@ import {
   RECORDER_MIN_VERSION,
   recordingResult,
   rememberMode,
+  rememberTitle,
+  localTitles,
+  nameRecording,
   serverRecordings,
   setRecordingMode,
   uploadSession,
@@ -252,6 +255,33 @@ function rowMode(s: LocalSession, uploaded?: ServerRecording): GameMode {
   return builds.get(s.name)?.mode ?? uploaded?.mode ?? localModes()[s.name] ?? "deathmatch";
 }
 
+/** the player's name for a recording (instead of only the date in the file name): kept on this PC
+ * before it is sent, and on the server once it is in the account */
+function NameField({ session, uploaded, onSaved }: { session: string; uploaded?: ServerRecording; onSaved(): void }) {
+  const initial = uploaded?.title ?? localTitles()[session] ?? "";
+  const [v, setV] = useState(initial);
+  useEffect(() => setV(initial), [initial]);
+  function save() {
+    if (v.trim() === initial.trim()) return;
+    rememberTitle(session, v);
+    if (uploaded) nameRecording(uploaded.id, v.trim() || null).then(onSaved, () => undefined);
+  }
+  return (
+    <input
+      className="rec-name"
+      value={v}
+      maxLength={80}
+      placeholder={t("Name it (e.g. ranked Ascent, DM after the routine)", "Dê um nome (ex.: ranked Ascent, DM depois da rotina)")}
+      aria-label={t("Recording name", "Nome da gravação")}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+      }}
+    />
+  );
+}
+
 function SessionRow({
   s,
   uploaded,
@@ -314,7 +344,8 @@ function SessionRow({
   return (
     <div className="rec-row">
       <div className="rec-head">
-        <strong>{s.name}</strong>
+        <NameField session={s.name} uploaded={uploaded} onSaved={onIngested} />
+        {(uploaded?.title || localTitles()[s.name]) && <span className="muted small">{s.name}</span>}
         <span className="muted small">
           {s.game ?? "?"} · {colorName(s.enemy_color)} · {kb.toFixed(0)} KB {hasEnemies ? "" : t("· no enemy detection", "· sem detecção de inimigos")}
           {uploaded?.summary && (

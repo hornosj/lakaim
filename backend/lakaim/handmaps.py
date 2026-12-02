@@ -173,6 +173,15 @@ def _defect_scale() -> dict[str, float]:
     return out
 
 
+# How close a map is to Valorant's aim (the catalog's `valorant` field): "low" maps are
+# never prescribed (the owner, 2026-12-02: a Fortnite third-person shotgun map and an
+# Apex glider map in a Valorant routine make no sense); "medium" ones weigh less.
+GAME_FIT = {"high": 1.0, "medium": 0.8}
+# the techniques whose training depends on the size of the move (which part of the arm
+# makes it); the others (shot timing, reaction, reading the target, tracking) do not
+PART_TECHS = {"braking", "arm_control", "flick_start", "commit", "micro"}
+
+
 def rank(fs: list[dict], cm360: float | None, weakest_part: str | None, k: int = 5,
          maps: list[dict] | None = None, playlists_boost: bool = True) -> list[dict]:
     """The catalog maps that TRAIN the techniques behind these defects, fitting
@@ -218,6 +227,8 @@ def rank(fs: list[dict], cm360: float | None, weakest_part: str | None, k: int =
             continue  # the engine cannot run it well enough for a player to train on it
         if (sce.get(m["id"]) or {}).get("player_moves"):
             continue  # Lakaim does not move the player: those maps play differently here
+        if m.get("valorant") == "low":
+            continue  # made for another game (Fortnite, Apex, third person, Lightning Gun): not the player's aim
         top3 = set(m.get("technique_top3") or [])
         trains = sum(x * (prof.get(t, 0) / 3.0) * (1.25 if t in top3 else 1.0) for t, x in tech_w.items()) / t_total
         best_t = max(tech_w, key=lambda t: tech_w[t] * prof.get(t, 0) * (1.25 if t in top3 else 1.0))
@@ -229,20 +240,35 @@ def rank(fs: list[dict], cm360: float | None, weakest_part: str | None, k: int =
                            for d, x in w.items()) / d_total
         fit, fit_class = 1.0, 1
         dem = body.map_demand(m["id"], cm360) if cm360 else None
-        if weakest_part and dem:
+        if weakest_part and dem and best_t in PART_TECHS:
             # the map must make the failing part work: a fingers map does not train arm moves
             fit_class = 2 if dem["trains"] == weakest_part else 1 if dem["big_moves_need"] == weakest_part else 0
             fit = (0.25, 0.7, 1.0)[fit_class]
+        elif weakest_part:
+            fit_class = 2  # shot timing, reaction, reading the target: any move size trains them
         pop = 1.0 + (0.1 * min(3, len(m.get("playlists") or [])) if playlists_boost else 0.0)
-        score = ((1 - MEASURED_SHARE) * trains + MEASURED_SHARE * measured) * fit * pop
+        game = GAME_FIT.get(m.get("valorant"), 1.0)
+        score = ((1 - MEASURED_SHARE) * trains + MEASURED_SHARE * measured) * fit * pop * game
         defect = max((d for d in w if best_t in DEFECT_TECH.get(d, {})), key=lambda d: w[d], default=None)
         scored.append((fit_class, score, m, best_t, defect, dem, row))
     # maps that make the failing part work come first, then by how well they train the techniques
     scored.sort(key=lambda x: (-x[0], -x[1]))
+    # every technique the player needs gets its maps: take turns, the heaviest technique first
+    # (before, the arm gate let tracking and switching maps fill the list and a shot-timing
+    # player got no clicking map at all; the owner noticed, 2026-12-02)
+    queues: dict[str, list] = {}
+    for x in scored:
+        queues.setdefault(x[3], []).append(x)
+    turns = sorted(queues, key=lambda t: -tech_w.get(t, 0.0))
+    ordered = []
+    while any(queues[t] for t in turns):
+        for t in turns:
+            if queues[t]:
+                ordered.append(queues[t].pop(0))
     out, per_sub = [], {}
     from . import techniques
 
-    for _, score, m, best_t, defect, dem, row in scored:
+    for _, score, m, best_t, defect, dem, row in ordered:
         sub = m.get("subcategory", "")
         if per_sub.get(sub, 0) >= 2:
             continue

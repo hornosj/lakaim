@@ -633,3 +633,191 @@ export async function buildRoutines(
   const j = await r.json();
   return { routines: j.routines, errors: j.errors ?? {} };
 }
+
+// ---------------------------------------------------------------- the routine's life, KovaaK's, timeline (ADR 0023)
+
+export type RoutineStatus = "built" | "started" | "finished" | "evaluated";
+
+export interface AfterMatch {
+  id: string;
+  title?: string | null;
+  ts: number;
+  mode: string | null;
+  duels: number;
+}
+
+export interface MapProgress {
+  scenario: string;
+  runs: number;
+  first: number;
+  best: number;
+  last: number;
+  change: number | null;
+  accuracy_first?: number | null;
+  accuracy_last?: number | null;
+}
+
+export interface FocusResult {
+  technique: string;
+  name: string;
+  before: { gap: number; seen_in: number; of: number } | null;
+  after: { gap: number; seen_in: number; of: number } | null;
+  delta: number | null;
+  trend: "better" | "worse" | "same" | null;
+}
+
+export interface RoutineEvaluation {
+  at: number;
+  verdict: "worked" | "partly" | "did_not_work" | "not_enough_data";
+  confidence: "high" | "medium" | "low";
+  before: { matches: number; duels: number };
+  after: { matches: number; duels: number };
+  after_ids: string[];
+  focus: FocusResult[];
+  errors_gone: string[];
+  errors_new: string[];
+  errors_stayed: string[];
+  kovaaks: { check: MapProgress | null; maps: MapProgress[]; runs_in_window: number };
+  explanation?: string;
+}
+
+export interface RoutineLive extends Routine {
+  status: RoutineStatus;
+  started_ts?: number;
+  finished_ts?: number;
+  evaluation?: RoutineEvaluation;
+  after: AfterMatch[];
+  edited_at?: number;
+  edit_reason?: string;
+}
+
+async function routineCall(id: string, what: string, body?: unknown): Promise<RoutineLive> {
+  const r = await apiFetch(`/api/routine/${encodeURIComponent(id)}${what ? `/${what}` : ""}`, {
+    method: what ? "POST" : "GET",
+    headers: { "content-type": "application/json" },
+    body: what ? JSON.stringify(body ?? {}) : undefined,
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `routine (${r.status})`);
+  return r.json();
+}
+
+export const routineLife = {
+  get: (id: string) => routineCall(id, ""),
+  start: (id: string) => routineCall(id, "start"),
+  finish: (id: string) => routineCall(id, "finish"),
+  reopen: (id: string) => routineCall(id, "reopen"),
+  evaluate: (id: string, recordings?: string[]) => routineCall(id, "evaluate", recordings ? { recordings } : {}),
+};
+
+export interface KvkScenario {
+  scenario: string;
+  map_id?: string | null;
+  techniques?: string[] | null;
+  runs: number;
+  first_ts: number;
+  last_ts: number;
+  first: number;
+  best: number;
+  last: number;
+  change: number | null;
+  accuracy_last?: number | null;
+  series: { ts: number; score: number; accuracy?: number | null }[];
+}
+
+export async function fetchKvkRuns(): Promise<{ runs: number; last_ts: number | null; scenarios: KvkScenario[] }> {
+  const r = await apiFetch("/api/kovaaks/runs");
+  if (!r.ok) return { runs: 0, last_ts: null, scenarios: [] };
+  return r.json();
+}
+
+/** sends KovaaK's Stats.csv files (picked in the browser) in batches */
+export async function importKvkStats(
+  files: File[],
+  onProgress: (done: number, total: number) => void = () => {},
+): Promise<{ added: number; skipped: number; errors: string[] }> {
+  const stats = files.filter((f) => /Stats\.csv$/i.test(f.name));
+  let added = 0,
+    skipped = 0;
+  const errors: string[] = [];
+  for (let i = 0; i < stats.length; i += 50) {
+    const batch = await Promise.all(stats.slice(i, i + 50).map(async (f) => ({ name: f.name, text: await f.text() })));
+    const r = await apiFetch("/api/kovaaks/stats", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ files: batch, tz_offset_min: new Date().getTimezoneOffset() }),
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `import failed (${r.status})`);
+    const j = await r.json();
+    added += j.added;
+    skipped += j.skipped;
+    errors.push(...(j.errors ?? []));
+    onProgress(Math.min(stats.length, i + 50), stats.length);
+  }
+  return { added, skipped, errors };
+}
+
+export interface TimelinePoint {
+  id: string;
+  title?: string | null;
+  ts: number;
+  mode: string | null;
+  duels: number;
+  gaps: Record<string, number>;
+  errors: string[];
+  hand: { weakest: string | null; clean: Record<string, number>; flick_past?: number; flick_short?: number; reaction_ms?: number };
+  first_shot_on_body_rate?: number | null;
+}
+
+export interface PeriodErrors {
+  from_ts: number;
+  to_ts: number;
+  matches: number;
+  errors: { technique: string; gap: number; seen_in: number; of: number }[];
+  gaps: Record<string, number>;
+}
+
+export interface Timeline {
+  matches: TimelinePoint[];
+  techniques: { technique: string; name: string }[];
+  then_now: {
+    then: PeriodErrors;
+    now: PeriodErrors;
+    gone: string[];
+    stayed: string[];
+    new: string[];
+    moved: { technique: string; then: number; now: number; delta: number }[];
+  } | null;
+  kovaaks: { runs: number; last_ts: number | null; scenarios: KvkScenario[] };
+  routines: { id: string; variant: string; title: string; built_ts: number | null; started_ts?: number | null; finished_ts?: number | null; verdict?: string | null; focus: string[] }[];
+}
+
+export async function fetchTimeline(): Promise<Timeline> {
+  const r = await apiFetch("/api/timeline");
+  if (!r.ok) throw new Error(`timeline unavailable (${r.status})`);
+  return r.json();
+}
+
+export interface CoachAction {
+  action: "upload_new_recordings" | "import_kovaaks_stats" | "open_tab" | "refresh";
+  tab?: string;
+  label?: string;
+}
+
+/** the side coach: the reply and what it asked the browser to do */
+export async function sendCoach(message: string, page?: string, sessionId?: string): Promise<{ reply: string; actions: CoachAction[] }> {
+  const res = await apiFetch("/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message, page, session_id: sessionId }),
+  });
+  if (res.status === 429) throw new Error("the coach has hit today's chat limit for guests; come back tomorrow");
+  if (!res.ok) throw new Error(res.status === 503 ? "the coach is turned off" : `the coach didn't reply (${res.status})`);
+  const j = await res.json();
+  return { reply: j.reply as string, actions: (j.actions ?? []) as CoachAction[] };
+}
+
+/** the page's panels reload their data on this (the coach changed something) */
+export const REFRESH_EVENT = "lakaim:refresh";
+export function refreshPage() {
+  window.dispatchEvent(new Event(REFRESH_EVENT));
+}

@@ -62,6 +62,15 @@ def recording_mode(store: Store, rid: str) -> str | None:
     return None
 
 
+def recording_title(store: Store, rid: str) -> str | None:
+    """The player's own name for a recording, if they gave one (meta.json "title")."""
+    d = store.recording_dir(rid)
+    try:
+        return json.loads((d / "meta.json").read_text(encoding="utf-8")).get("title") or None if d else None
+    except (OSError, ValueError):
+        return None
+
+
 def _local_session(store: Store, rid: str) -> str | None:
     d = store.recording_dir(rid)
     try:
@@ -95,7 +104,8 @@ def _matches(store: Store, mode: str | None = None, window: int = WINDOW,
         if mode and m != mode:
             continue
         tech = duels.get("technique") or techniques.diagnose(duels["duels"], duels.get("hold"))
-        out.append({"id": rid, "mode": m, "duels": n, "technique": tech.get("techniques", []),
+        out.append({"id": rid, "mode": m, "duels": n, "title": recording_title(store, rid),
+                    "technique": tech.get("techniques", []),
                     "body": duels.get("body") or {}, "summary": duels.get("summary") or {}})
         if len(out) >= window:
             break
@@ -228,7 +238,7 @@ def build(store: Store, mode: str | None = None, ids: list[str] | None = None) -
     focus = [g for g in gaps if g["gap"] >= 0.4 and g["confidence"] != "low"][:3]
     return {
         "matches": len(matches), "duels": duels, "modes": modes,
-        "recordings": [{"id": m["id"], "mode": m["mode"], "duels": m["duels"]} for m in matches],
+        "recordings": [{"id": m["id"], "mode": m["mode"], "duels": m["duels"], "title": m["title"]} for m in matches],
         "ready": need_rec == 0 and need_duels == 0,
         "missing": {"matches": need_rec, "duels": need_duels},
         "selected": ids is not None, "thin": thin,

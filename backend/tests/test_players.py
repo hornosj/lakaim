@@ -101,7 +101,7 @@ def test_guests_have_a_daily_coach_limit(site, monkeypatch):
     monkeypatch.setenv("LAKAIM_ANTHROPIC_CONNECTION", "conn")
     from lakaim.coach import agent
 
-    monkeypatch.setattr(agent, "chat", lambda store, text, session_id=None: type("R", (), {"text": "ok", "tool_calls": []})())
+    monkeypatch.setattr(agent, "chat", lambda store, text, session_id=None, **kw: type("R", (), {"text": "ok", "tool_calls": []})())
     codes = [site.post("/api/chat", json={"message": "hi"}, headers=as_(friend["code"])).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
     # the owner has no cap
@@ -182,7 +182,7 @@ def test_all_guests_share_one_daily_coach_ceiling(guest_site, monkeypatch):
     monkeypatch.setenv("LAKAIM_ANTHROPIC_CONNECTION", "conn")
     from lakaim.coach import agent
 
-    monkeypatch.setattr(agent, "chat", lambda store, text, session_id=None: type("R", (), {"text": "ok", "tool_calls": []})())
+    monkeypatch.setattr(agent, "chat", lambda store, text, session_id=None, **kw: type("R", (), {"text": "ok", "tool_calls": []})())
     guests = [guest_site.post("/api/guest").json()["code"] for _ in range(2)]
     got = [guest_site.post("/api/chat", json={"message": "hi"}, headers=as_(g)).status_code for g in guests for _ in range(2)]
     assert got == [200, 200, 200, 429]

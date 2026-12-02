@@ -2175,6 +2175,7 @@ button.danger {
 
 .rt-pick label {
   display: flex;
+  flex-direction: row;
   gap: 8px;
   align-items: baseline;
   padding: 4px 6px;
@@ -2211,4 +2212,326 @@ button.danger {
   border-color: var(--accent);
   background: var(--accent-soft);
   font-weight: 600;
+}
+
+/* ---- the routine's life (ADR 0023) */
+.rt-life {
+  margin: 6px 0 10px;
+}
+
+.rt-based summary {
+  cursor: pointer;
+}
+
+.rt-based ul {
+  margin: 4px 0;
+  padding-left: 18px;
+  columns: 3 120px;
+}
+
+.rt-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.rt-pick-after {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+
+.rt-eval {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.rt-verdict {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.rt-verdict.good,
+.evo-tag.good {
+  color: #1f7a3a;
+}
+
+.rt-verdict.warning,
+.evo-tag.warning {
+  color: #8a5a00;
+}
+
+.rt-verdict.serious,
+.evo-tag.serious {
+  color: #b3261e;
+}
+
+.rt-eval-table,
+.evo-table {
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+
+.rt-eval-table th,
+.rt-eval-table td,
+.evo-table th,
+.evo-table td {
+  padding: 3px 10px 3px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.rt-kvk {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+/* ---- evolution (ADR 0023) */
+.evo-thennow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 18px;
+  margin: 10px 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.evo-thennow h4 {
+  margin: 0 0 4px;
+}
+
+.evo-delta p {
+  margin: 2px 0;
+}
+
+.evo-tag {
+  font-weight: 600;
+}
+
+.evo-heat-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.evo-heat-head h4 {
+  margin: 0;
+}
+
+.evo-scale {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.evo-scale i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+}
+
+.evo-heat-wrap {
+  margin-bottom: 16px;
+}
+
+.evo-heat {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin: 8px 0;
+  overflow-x: auto;
+}
+
+.evo-row-head {
+  padding-right: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  align-self: center;
+}
+
+.evo-col-head {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.evo-col-head.marked {
+  border-left: 2px solid var(--text);
+  padding-left: 2px;
+  cursor: help;
+}
+
+.evo-cell {
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+
+.evo-cell.marked {
+  box-shadow: -2px 0 0 var(--text);
+}
+
+.evo-cell:hover {
+  outline: 2px solid var(--text);
+  outline-offset: 0;
+}
+
+.evo-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 3;
+}
+
+.evo-table-wrap {
+  overflow-x: auto;
+}
+
+.evo-kvk-title {
+  margin: 16px 0 4px;
+}
+
+.evo-sparks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+
+.evo-spark {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.evo-spark-title {
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kvk-import {
+  margin: 10px 0;
+}
+
+.kvk-import-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.kvk-path {
+  overflow-wrap: anywhere;
+}
+
+/* ---- the side coach (ADR 0023) */
+.coach-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 40;
+  padding: 12px 20px;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+}
+
+.coach-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: min(400px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 10%);
+}
+
+.coach-drawer header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.coach-drawer header .link {
+  margin-left: auto;
+}
+
+.coach-lines {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coach-hints {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.coach-drawer .bubble.auto {
+  align-self: center;
+  font-style: italic;
+  background: none;
+  border: 1px dashed var(--line);
+}
+
+.coach-drawer .chat-form {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 1280px) {
+  body:has(.coach-drawer) .app {
+    margin-right: 400px;
+  }
+}
+
+.rec-name {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.rt-pick-after label {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.rt-pick-after input[type="checkbox"],
+.rt-pick label input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  flex: none;
 }

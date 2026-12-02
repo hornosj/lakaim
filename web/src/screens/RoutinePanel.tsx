@@ -27,6 +27,8 @@ import { whileWorking } from "../freshness";
 import { partName, partSize, techSay } from "./BodyCard";
 import { PlayChips } from "./Coach";
 import Markdown from "./Markdown";
+import RoutineLife from "./RoutineLife";
+import { REFRESH_EVENT } from "../api";
 import { modeLabel } from "./RecorderPanel";
 
 type Play = (spec: ScenarioSpec) => void;
@@ -153,6 +155,7 @@ function RoutineView({ r, onPlay }: { r: Routine; onPlay: Play }) {
   return (
     <div className="routine">
       <h3>{r.title}</h3>
+      <RoutineLife id={r.id} basedOn={r.based_on.recordings ?? []} />
       <p className="muted small">
         {t(
           `${r.per_week}× a week · built on ${r.created_at} from ${r.based_on.matches} matches (${r.based_on.duels} duels)`,
@@ -243,7 +246,8 @@ function RecordingPicker({
           <li key={r.id}>
             <label className={picked.has(r.id) ? "on" : ""}>
               <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} />
-              <span className="rt-pick-when">{recWhen(r.id)}</span>
+              <span className="rt-pick-when">{r.title ? r.title : recWhen(r.id)}</span>
+              {r.title && <span className="muted small">{recWhen(r.id)}</span>}
               <span className="muted small">
                 {r.mode ? modeLabel(r.mode) : t("mode not set", "sem modo")} · {r.summary?.duels ?? 0} {t("duels", "duelos")}
               </span>
@@ -287,6 +291,10 @@ export default function RoutinePanel({ onPlay }: { onPlay: Play }) {
       },
       () => undefined,
     );
+    // the side coach changed or rebuilt a routine
+    const reload = () => fetchRoutines().then(setRoutines, () => undefined);
+    window.addEventListener(REFRESH_EVENT, reload);
+    return () => window.removeEventListener(REFRESH_EVENT, reload);
   }, []);
 
   const ids = recs === null ? null : recs.filter((r) => picked.has(r.id)).map((r) => r.id);
