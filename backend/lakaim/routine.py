@@ -8,10 +8,16 @@ keeps what it chose. A routine mixes:
 - drills the generator made for this player from their matches (ADR 0016–0019);
 - one CHECK map, the same every time, to see the routine work;
 - a GAME task: what to do in the next deathmatch, to record it and close the loop.
+
+Two routines are built side by side from the same matches (the owner's call,
+2026-12-02): KOVAAKS uses only real KovaaK's maps (anyone can play it in the
+game, no site needed); MIXED also puts in drills the generator made from the
+player's matches. The player can pick which recordings they come from (SCOPE).
 """
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import time
@@ -25,6 +31,17 @@ BLOCKS = (2, 6)
 DAY_MIN = (8, 45)
 BLOCK_MIN = (1, 15)
 FILE = "routines.jsonl"
+VARIANTS = ("kovaaks", "mixed")
+MAX_DRILLS = 2  # generated drills in a MIXED routine (each a different technique or arm part)
+
+# What the routine being built reads: {"variant": ..., "ids": [recording ids] or None}.
+# Set by agent.build_routine in its own thread, so two routines built at once never mix.
+SCOPE: contextvars.ContextVar[dict | None] = contextvars.ContextVar("lakaim_routine_scope", default=None)
+
+
+def scope_ids() -> list[str] | None:
+    sc = SCOPE.get()
+    return sc.get("ids") if sc else None
 
 
 class RoutineError(ValueError):
@@ -50,7 +67,7 @@ def _map(ref: str) -> dict:
     return m
 
 
-def check(store: Store, plan: dict) -> dict:
+def check(store: Store, plan: dict, variant: str = "mixed") -> dict:
     """Validates and normalizes the agent's plan; raises RoutineError with what to fix."""
     if not isinstance(plan, dict):
         raise RoutineError("the routine must be an object")
@@ -79,6 +96,9 @@ def check(store: Store, plan: dict) -> dict:
             item = {"kind": kind, "minutes": round(minutes, 1), "technique": tech,
                     "cue": str(b.get("cue") or "").strip()[:200], "why": str(b.get("why") or "").strip()[:240]}
             if kind == "drill":
+                if variant == "kovaaks":
+                    raise RoutineError(f"{where}: this routine uses only KovaaK's maps: no drill blocks, put a "
+                                       "KovaaK's map that trains the same technique")
                 d = drills.get(b.get("drill_id"))
                 if d is None:
                     raise RoutineError(f"{where}: drill_id {b.get('drill_id')!r} was not generated for this player: "
@@ -96,6 +116,12 @@ def check(store: Store, plan: dict) -> dict:
             raise RoutineError(f"day {i}: {total:.0f} minutes in all; keep a day between {DAY_MIN[0]} and {DAY_MIN[1]}")
         out_days.append({"name": str(day.get("name") or f"Day {i}").strip()[:40], "minutes": round(total),
                          "blocks": out_blocks})
+    used = {b["drill_id"] for d in out_days for b in d["blocks"] if b["kind"] == "drill"}
+    if variant == "mixed" and not used:
+        raise RoutineError("this routine mixes KovaaK's maps with drills generated for the player: call "
+                           "generate_scenario and put the drill (its id as drill_id) in at least one drill block")
+    if len(used) > MAX_DRILLS:
+        raise RoutineError(f"at most {MAX_DRILLS} different generated drills; reuse them across days")
     chk = plan.get("check") or {}
     check_map = _map(str(chk.get("map") or ""))
     focus = []
@@ -105,6 +131,7 @@ def check(store: Store, plan: dict) -> dict:
     if not focus:
         raise RoutineError("focus: one to three techniques (ids) the routine attacks, each with why")
     return {
+        "variant": variant,
         "title": str(plan.get("title") or "").strip()[:60] or "Your routine",
         "summary": str(plan.get("summary") or "").strip()[:1500],
         "focus": focus[:3],
@@ -120,15 +147,34 @@ def save(store: Store, routine: dict, based_on: dict) -> dict:
     item = dict(routine)
     item["created_at"] = time.strftime("%Y-%m-%d %H:%M")
     item["based_on"] = based_on
+    sc = SCOPE.get()
+    if sc and sc.get("pair"):
+        item["pair"] = sc["pair"]
     item["id"] = "rotina-" + hashlib.sha1(json.dumps(item, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
     store.root.mkdir(parents=True, exist_ok=True)
     store._append(FILE, item)
     return item
 
 
-def latest(store: Store) -> dict | None:
+def latest(store: Store, variant: str | None = None) -> dict | None:
+    """The newest routine (of one variant; routines from before variants are MIXED)."""
     items = store._read(FILE)
+    if variant:
+        items = [i for i in items if i.get("variant", "mixed") == variant]
     return items[-1] if items else None
+
+
+def latest_pair(store: Store) -> dict:
+    """The newest routine of each variant, preferring the two built together."""
+    items = store._read(FILE)
+    if not items:
+        return {v: None for v in VARIANTS}
+    pair = items[-1].get("pair")
+    if pair:
+        got = {i.get("variant"): i for i in items if i.get("pair") == pair}
+        if all(v in got for v in VARIANTS):
+            return {v: got[v] for v in VARIANTS}
+    return {v: latest(store, v) for v in VARIANTS}
 
 
 def set_explanation(store: Store, rid: str, text: str) -> dict | None:

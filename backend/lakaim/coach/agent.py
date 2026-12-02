@@ -304,16 +304,31 @@ def generate_map(store: Store, recording_id: str, request: str = "", client=None
 # ------------------------------------------------------------ routine (ADR 0022)
 
 
-def build_routine(store: Store, request: str = "", client=None, model: str | None = None) -> MapResult:
-    """The routine agent: reads the dossier (every match together), picks maps and one
-    generated drill, saves the routine and explains it."""
-    from .tools import ROUTINE_TOOLS
+def build_routine(store: Store, request: str = "", client=None, model: str | None = None, *,
+                  variant: str = "mixed", ids: list[str] | None = None, pair: str | None = None) -> MapResult:
+    """The routine agent: reads the dossier (every match together, or the recordings the
+    player picked), picks maps (and, in a MIXED routine, generated drills), saves the
+    routine and explains it. Runs in its own thread: the scope is a context variable."""
+    from .. import dossier
+    from .. import routine as R
+    from .tools import ROUTINE_TOOLS, ROUTINE_TOOLS_KVK
 
-    m = model or llm.GEN_MODEL
-    msgs: list[dict] = [{"role": "user", "content": prompts.ROUTINE_TASK.format(
-        request=request.strip() or "(no specific request)")}]
-    res = run(store, msgs, client, model=m, tools=ROUTINE_TOOLS, system=prompts.ROUTINE_SYSTEM,
-              max_turns=GEN_MAX_TURNS, plain=True)
+    variant = variant if variant in R.VARIANTS else "mixed"
+    token = R.SCOPE.set({"variant": variant, "ids": ids, "pair": pair})
+    try:
+        if ids is not None:
+            thin = dossier.build(store, ids=ids)["thin"]
+            scope = prompts.ROUTINE_SCOPE_PICKED.format(ids=", ".join(ids), thin=prompts.ROUTINE_THIN if thin else "")
+        else:
+            scope = prompts.ROUTINE_SCOPE_ALL
+        m = model or llm.GEN_MODEL
+        msgs: list[dict] = [{"role": "user", "content": prompts.ROUTINE_TASK.format(
+            variant=variant.upper(), variant_rules=prompts.ROUTINE_VARIANT[variant], scope=scope,
+            request=request.strip() or "(no specific request)")}]
+        res = run(store, msgs, client, model=m, tools=ROUTINE_TOOLS_KVK if variant == "kovaaks" else ROUTINE_TOOLS,
+                  system=prompts.ROUTINE_SYSTEM, max_turns=GEN_MAX_TURNS, plain=True)
+    finally:
+        R.SCOPE.reset(token)
     saved = None
     for msg in msgs:
         if msg["role"] != "user" or not isinstance(msg["content"], list):
@@ -326,7 +341,7 @@ def build_routine(store: Store, request: str = "", client=None, model: str | Non
                     continue
                 if isinstance(out, dict) and out.get("saved"):
                     saved = out["saved"]
-    log.info("routine: %s", res.usage_line())
+    log.info("routine %s: %s", variant, res.usage_line())
     return MapResult(text=res.text, spec=saved, model=m, turns=res.turns, tool_calls=res.tool_calls,
                      input_tokens=res.input_tokens, output_tokens=res.output_tokens,
                      cache_write_tokens=res.cache_write_tokens, cache_read_tokens=res.cache_read_tokens,

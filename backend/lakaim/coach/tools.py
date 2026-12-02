@@ -231,8 +231,12 @@ def compare_sessions(store: Store, older_id: str, newer_id: str) -> dict:
 
 
 def list_recordings(store: Store, limit: int = 10) -> dict:
+    from .. import routine as R
+
     out = []
-    for rid in store.recording_ids()[:limit]:
+    picked = R.scope_ids()
+    pool = [r for r in store.recording_ids() if r in set(picked)] if picked is not None else store.recording_ids()
+    for rid in pool[:limit]:
         duels = store.duels(rid)
         out.append({"recording_id": rid, "processed": duels is not None, "summary": duels["summary"] if duels else None})
     return _round({"recordings": out, "note": "Valorant matches recorded by the Lakaim recorder, newest first"})
@@ -564,8 +568,13 @@ def generate_scenario(store: Store, recording_id: str, request: str = "", client
     (another model, llm.GEN_MODEL), which reads the duels, picks the focus, creates and explains."""
     from . import agent
 
+    from .. import routine as R
+
     if store.duels(recording_id) is None:
         return {"error": f"recording {recording_id} does not exist or has not been processed"}
+    picked = R.scope_ids()
+    if picked is not None and recording_id not in picked:
+        return {"error": f"the player picked other recordings for this routine: use one of {', '.join(picked)}"}
     res = agent.generate_map(store, recording_id, request, client=client)
     if res.spec is None:
         return {"error": "the generator did not create the scenario", "gerador": res.text}
@@ -640,7 +649,9 @@ def maps_for_my_hand(store: Store, session_id: str | None = None, recording_id: 
     if all_matches:
         from .. import dossier
 
-        dz = dossier.build(store)
+        from .. import routine as R
+
+        dz = dossier.build(store, ids=R.scope_ids())
         if not dz["matches"]:
             return {"error": "no processed match yet"}
         read, gaps = dz["hand"], dossier.gaps_for_handmaps(dz)
@@ -1112,7 +1123,9 @@ def get_player_dossier(store: Store, mode: str | None = None) -> dict:
     """Every recorded match read together (dossier.py, ADR 0022)."""
     from .. import dossier
 
-    d = dossier.build(store, mode if mode in dossier.MODES else None)
+    from .. import routine as R
+
+    d = dossier.build(store, mode if mode in dossier.MODES else None, ids=R.scope_ids())
     if d["hand"]:
         d["hand_facts"] = body.facts(d["hand"])
     return _round(d, 2)
@@ -1123,11 +1136,12 @@ def save_routine(store: Store, routine: dict) -> dict:
     from .. import dossier
     from .. import routine as R
 
+    sc = R.SCOPE.get() or {}
     try:
-        clean = R.check(store, routine)
+        clean = R.check(store, routine, sc.get("variant") or "mixed")
     except R.RoutineError as e:
         return {"error": f"routine rejected: {e}"}
-    d = dossier.build(store)
+    d = dossier.build(store, ids=sc.get("ids"))
     item = R.save(store, clean, {"matches": d["matches"], "duels": d["duels"], "modes": d["modes"],
                                  "recordings": [r["id"] for r in d["recordings"]]})
     return {"saved": {"id": item["id"], "days": len(item["days"])},
@@ -1159,6 +1173,8 @@ TOOLS.append(DOSSIER_SCHEMA)
 ROUTINE_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in (
     "get_player_dossier", "maps_for_my_hand", "search_knowledge", "list_recordings", "generate_scenario")] + [
     FIND_MAPS_SCHEMA, SAVE_ROUTINE_SCHEMA]
+# the KovaaK's-only routine never generates a drill
+ROUTINE_TOOLS_KVK: list[dict] = [t for t in ROUTINE_TOOLS if t["name"] != "generate_scenario"]
 
 HANDLERS: dict[str, Callable[..., dict]] = {
     "get_player_dossier": get_player_dossier,

@@ -63,3 +63,25 @@ match live already gives the raw mouse at full rate (ADR 0004).
   - automatic start/stop and mode from the game (the Riot client's local state);
   - checking a routine's results against its check map automatically;
   - progress per routine on the Train tab.
+
+## Addendum (2026-12-02): two routines from the recordings the player picks
+
+The owner asked for two routines side by side and for picking the recordings by hand.
+
+- **Picking:** the Routine tab lists the processed recordings with a checkbox (the latest 10
+  ticked by default; All / Latest 10 / None). The dossier on screen follows the ticks
+  (`GET /api/dossier?ids=a,b`). A picked set is the player's call: one processed match is enough,
+  and `thin` (fewer than 3 matches or 150 duels) makes the planner say the routine is a first guess.
+- **"Make routine" builds two** (`POST /api/routine {request, recordings}`), in parallel, with the
+  same `pair` id:
+  - `kovaaks`: only real KovaaK's maps. `routine.check` rejects drill blocks, and the planner does
+    not get `generate_scenario`. It can be done entirely inside KovaaK's.
+  - `mixed`: KovaaK's maps plus 1–2 drills generated from the picked recordings. At least one drill
+    block is required, and at most 2 different drills.
+- **Scope:** `routine.SCOPE` (a context variable set by `agent.build_routine` in its own thread)
+  makes `get_player_dossier`, `maps_for_my_hand(all_matches)`, `list_recordings`,
+  `generate_scenario` and `save_routine` read only the picked recordings and the variant being
+  built, so the two runs never mix.
+- `GET /api/routine` returns `routines: {kovaaks, mixed}` (the latest pair); routines from before
+  this addendum read as `mixed`.
+- **Cost:** two planner runs plus one or two generator runs per click.

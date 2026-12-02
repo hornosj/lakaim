@@ -206,8 +206,8 @@ ROUTINE_SYSTEM = """You are Lakaim's routine planner. From EVERY match the playe
 
 ## Build
 - 1 to 3 focus techniques, worst and most consistent first. Each day: 2 to 6 blocks, 15 to 35 minutes in all.
-- Day shape that works: warm-up on an easy map (3–5 min) → technique blocks (the maps maps_for_my_hand ranked; 4–8 min each, one cue each) → a generated drill when it helps → a short game block.
-- GENERATED DRILLS: call generate_scenario ONCE with the player's most recent recording (list_recordings) and a request that names the routine's main technique and the part of the arm that fails ("routine drill: braking on arm-sized moves"). Use the id it returns as drill_id in a "drill" block. One generated drill per routine is enough; reuse it on several days.
+- Day shape that works: warm-up on an easy map (3–5 min) → technique blocks (the maps maps_for_my_hand ranked; 4–8 min each, one cue each) → a generated drill, if this routine has them → a short game block.
+- The task says WHICH routine you build: KOVAAKS (only real KovaaK's maps, no drill blocks: the player can do it all inside KovaaK's) or MIXED (KovaaK's maps plus drills generated from the player's matches). Follow it.
 - CHECK: one map, the same every time (first block of day 1 and last of the last day, or once a week), to see the routine work. Pick a map that measures the main focus.
 - GAME: a "game" block with a task for the next deathmatch, with ONE cue to carry ("in your next DM, stop the crosshair on the head before clicking") and the reminder to RECORD it: that is how the next routine knows if it worked.
 - Variety across days: the same technique on different maps (different surfaces), not the same map every day.
@@ -218,6 +218,25 @@ ROUTINE_SYSTEM = """You are Lakaim's routine planner. From EVERY match the playe
 Call save_routine. If rejected, read the reason, fix it, call again. After it is saved, your last message is the explanation for the player, in natural English, up to ~170 words, in plain words (NO degrees: counts, cm of mouse, which part of the arm, seconds): what the matches showed together ("in 4 of your 5 matches..."), why these focuses, how a day goes, what the check is for, and what they will notice when it works. Short paragraphs, no headings. No tool after it.
 """
 
-ROUTINE_TASK = """Build the routine for this player.
+ROUTINE_TASK = """Build the {variant} routine for this player.
+{variant_rules}
+{scope}
 Player's request: {request}
 """
+
+ROUTINE_VARIANT = {
+    "kovaaks": "KOVAAKS routine: ONLY real KovaaK's maps (warmup, technique, check, game blocks). No drill blocks and "
+               "no generated scenarios: where a drill would go, pick the KovaaK's map that trains the same technique "
+               "on the same part of the arm. The player can do the whole routine inside KovaaK's.",
+    "mixed": "MIXED routine: KovaaK's maps AND drills generated for this player. Call generate_scenario 1 or 2 times "
+             "(the second only for a different technique or part of the arm) with a recording from list_recordings "
+             "(the one with the most duels) and a request that names the technique and the part of the arm that "
+             "fails (\"routine drill: braking on arm-sized moves\"). Use each returned id as drill_id in \"drill\" "
+             "blocks; at least one drill block, and reuse the drills across days.",
+}
+
+ROUTINE_SCOPE_ALL = "Read the latest recorded matches (the dossier picks them)."
+ROUTINE_SCOPE_PICKED = ("The player PICKED these recordings for this routine: {ids}. The dossier, maps_for_my_hand "
+                        "and list_recordings already read only them.{thin}")
+ROUTINE_THIN = (" The sample is small (fewer than 3 matches or 150 duels): build it anyway, attack only what is clear, "
+                "and say in the explanation that more recorded matches will sharpen it.")

@@ -563,6 +563,10 @@ export interface Dossier {
   modes: Record<string, number>;
   ready: boolean;
   missing: { matches: number; duels: number };
+  /** built from recordings the player picked */
+  selected?: boolean;
+  /** fewer than 3 matches or 150 duels: the routine is a first guess */
+  thin?: boolean;
   gaps: DossierGap[];
   focus: DossierGap[];
   hand: (BodyRead & { tension?: { level: string; signs: { sign: string; matches: number }[] } | null }) | null;
@@ -581,8 +585,12 @@ export interface RoutineBlock {
   task?: string;
 }
 
+export type RoutineVariant = "kovaaks" | "mixed";
+
 export interface Routine {
   id: string;
+  /** kovaaks: only KovaaK's maps; mixed: maps plus drills generated for the player */
+  variant?: RoutineVariant;
   title: string;
   summary: string;
   explanation?: string;
@@ -592,27 +600,36 @@ export interface Routine {
   review_when: string;
   per_week: number;
   created_at: string;
-  based_on: { matches: number; duels: number; modes: Record<string, number> };
+  based_on: { matches: number; duels: number; modes: Record<string, number>; recordings?: string[] };
 }
 
-export async function fetchDossier(): Promise<Dossier> {
-  const r = await apiFetch("/api/dossier");
+export type RoutinePair = Record<RoutineVariant, Routine | null>;
+
+export async function fetchDossier(ids?: string[]): Promise<Dossier> {
+  const q = ids ? `?ids=${encodeURIComponent(ids.join(","))}` : "";
+  const r = await apiFetch(`/api/dossier${q}`);
   if (!r.ok) throw new Error(`dossier unavailable (${r.status})`);
   return r.json();
 }
 
-export async function fetchRoutine(): Promise<Routine | null> {
+export async function fetchRoutines(): Promise<RoutinePair> {
   const r = await apiFetch("/api/routine");
-  if (!r.ok) return null;
-  return (await r.json()).routine ?? null;
+  if (!r.ok) return { kovaaks: null, mixed: null };
+  const j = await r.json();
+  return j.routines ?? { kovaaks: null, mixed: j.routine ?? null };
 }
 
-export async function buildRoutine(request: string): Promise<Routine> {
+/** builds the two routines (KovaaK's only, and with generated drills) from the picked recordings */
+export async function buildRoutines(
+  request: string,
+  recordings?: string[],
+): Promise<{ routines: RoutinePair; errors: Partial<Record<RoutineVariant, string>> }> {
   const r = await apiFetch("/api/routine", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ request }),
+    body: JSON.stringify(recordings ? { request, recordings } : { request }),
   });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `the routine failed (${r.status})`);
-  return (await r.json()).routine;
+  const j = await r.json();
+  return { routines: j.routines, errors: j.errors ?? {} };
 }

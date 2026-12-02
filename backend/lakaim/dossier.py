@@ -35,6 +35,7 @@ SEEN_GAP = 0.5  # a technique "showed up" in a match when its gap is at least th
 MODES = ("deathmatch", "team_deathmatch", "competitive", "unrated", "swiftplay", "other")
 PARTS = ("fingers", "wrist", "arm")
 MIN_PART_MOVES = 12  # pooled moves a part needs before it can be called the weakest
+MAX_SELECTED = 30  # the player may pick the recordings by hand (the Routine tab), up to this many
 
 
 def recording_mode(store: Store, rid: str) -> str | None:
@@ -69,10 +70,16 @@ def _local_session(store: Store, rid: str) -> str | None:
         return None
 
 
-def _matches(store: Store, mode: str | None = None, window: int = WINDOW) -> list[dict]:
+def _matches(store: Store, mode: str | None = None, window: int = WINDOW,
+             ids: list[str] | None = None) -> list[dict]:
     out = []
     seen: set[str] = set()
-    for rid in store.recording_ids():
+    pool = store.recording_ids()
+    if ids is not None:
+        wanted = set(ids)
+        pool = [rid for rid in pool if rid in wanted]  # keep newest first
+        window = MAX_SELECTED
+    for rid in pool:
         duels = store.duels(rid)
         if not duels:
             continue
@@ -202,15 +209,20 @@ def _pool_body(matches: list[dict]) -> dict:
     return out
 
 
-def build(store: Store, mode: str | None = None) -> dict:
-    """The dossier of the latest WINDOW matches (all modes, or one)."""
-    matches = _matches(store, mode)
+def build(store: Store, mode: str | None = None, ids: list[str] | None = None) -> dict:
+    """The dossier of the latest WINDOW matches (all modes, or one), or of the
+    recordings the player picked (ids). A picked set is the player's call: one
+    processed match is enough to build from, and `thin` says the sample is small."""
+    matches = _matches(store, mode, ids=ids)
     duels = sum(m["duels"] for m in matches)
     modes: dict[str, int] = {}
     for m in matches:
         modes[m["mode"] or "unknown"] = modes.get(m["mode"] or "unknown", 0) + 1
     need_rec = max(0, MIN_RECORDINGS - len(matches))
     need_duels = max(0, MIN_DUELS - duels)
+    thin = bool(need_rec or need_duels)
+    if ids is not None:
+        need_rec, need_duels = (0, 0) if matches else (1, 0)
     gaps = _pool_techniques(matches)
     hand = _pool_body(matches) if matches else None
     focus = [g for g in gaps if g["gap"] >= 0.4 and g["confidence"] != "low"][:3]
@@ -219,6 +231,7 @@ def build(store: Store, mode: str | None = None) -> dict:
         "recordings": [{"id": m["id"], "mode": m["mode"], "duels": m["duels"]} for m in matches],
         "ready": need_rec == 0 and need_duels == 0,
         "missing": {"matches": need_rec, "duels": need_duels},
+        "selected": ids is not None, "thin": thin,
         "gaps": gaps, "focus": focus, "hand": hand,
         "summary": _summary(matches),
         "note": "pooled over the latest matches: `seen_in` of `of` says how often a weakness showed up; "

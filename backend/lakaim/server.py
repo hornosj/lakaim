@@ -461,27 +461,50 @@ else:
 
     # ---------------------------------------- dossier and routine (ADR 0022)
 
+    def _picked(raw) -> list[str] | None:
+        """The recordings the player ticked (ids), or None for "the latest matches"."""
+        if raw is None:
+            return None
+        from . import dossier
+
+        items = raw.split(",") if isinstance(raw, str) else raw if isinstance(raw, list) else []
+        s = store()
+        ids = [str(i).strip() for i in items if isinstance(i, str) and s.recording_dir(str(i).strip()) is not None]
+        return list(dict.fromkeys(ids))[: dossier.MAX_SELECTED]
+
     @app.get("/api/dossier")
-    def get_dossier(mode: str | None = None) -> JSONResponse:
+    def get_dossier(mode: str | None = None, ids: str | None = None) -> JSONResponse:
+        from . import routine
         from .coach import tools as coach_tools
 
-        return JSONResponse(coach_tools.get_player_dossier(store(), mode))
+        token = routine.SCOPE.set({"ids": _picked(ids)})  # the same read the planner gets
+        try:
+            return JSONResponse(coach_tools.get_player_dossier(store(), mode))
+        finally:
+            routine.SCOPE.reset(token)
 
     @app.get("/api/routine")
     def get_routine() -> JSONResponse:
         from . import routine
 
-        return JSONResponse({"routine": routine.latest(store())})
+        pair = routine.latest_pair(store())
+        return JSONResponse({"routines": pair, "routine": pair["mixed"] or pair["kovaaks"]})
 
     @app.post("/api/routine")
     async def make_routine(request: Request) -> JSONResponse:
+        """Builds TWO routines from the same matches, side by side: one with KovaaK's maps
+        only and one that also has drills generated for the player (ADR 0022)."""
         from . import dossier, routine
 
-        body = await _json_body(request, 4 * 1024)
-        req = str((body or {}).get("request") or "")[:500] if isinstance(body, dict) else ""
+        body = await _json_body(request, 8 * 1024)
+        body = body if isinstance(body, dict) else {}
+        req = str(body.get("request") or "")[:500]
+        ids = _picked(body.get("recordings")) if "recordings" in body else None
         s = store()
-        d = dossier.build(s)
+        d = dossier.build(s, ids=ids)
         if not d["ready"]:
+            if ids is not None:
+                raise HTTPException(422, "pick at least one processed recording")
             m = d["missing"]
             raise HTTPException(422, f"not enough matches yet: record {m['matches']} more match(es) "
                                      f"and {m['duels']} more duels")
@@ -489,11 +512,28 @@ else:
             raise HTTPException(503, "the coach is off")
         if not llm_budget_ok():
             raise HTTPException(429, "today's coach limit was reached")
-        res = await asyncio.to_thread(agent.build_routine, s, req)
-        if res.spec is None:
-            raise HTTPException(502, "the planner did not save a routine: " + (res.text or "")[:300])
-        item = routine.set_explanation(s, res.spec["id"], res.text)
-        return JSONResponse({"routine": item})
+        pair = "par-" + secrets.token_hex(4)
+
+        async def one(variant: str):
+            try:
+                return await asyncio.to_thread(agent.build_routine, s, req, variant=variant, ids=ids, pair=pair)
+            except Exception as e:  # noqa: BLE001 - one routine failing must not lose the other
+                logging.exception("routine %s", variant)
+                return e
+
+        results = dict(zip(routine.VARIANTS, await asyncio.gather(*(one(v) for v in routine.VARIANTS))))
+        out: dict = {"routines": {}, "errors": {}}
+        for v, res in results.items():
+            if isinstance(res, Exception) or res.spec is None:
+                why = str(res) if isinstance(res, Exception) else (res.text or "")
+                out["routines"][v] = None
+                out["errors"][v] = "the planner did not save a routine: " + why[:300]
+            else:
+                out["routines"][v] = routine.set_explanation(s, res.spec["id"], res.text)
+        if not any(out["routines"].values()):
+            raise HTTPException(502, " / ".join(out["errors"].values()))
+        out["routine"] = out["routines"].get("mixed") or out["routines"].get("kovaaks")
+        return JSONResponse(out)
 
     @app.put("/api/recordings/{rid}/files/{name}")
     async def put_recording_file(rid: str, name: str, request: Request) -> JSONResponse:
