@@ -64,6 +64,13 @@ def test_every_family_has_a_scenario_card_and_every_weakness_says_what_to_check(
         ("when to move up a tier", "metodo:subir-de-nivel"),
         ("VT DotTS", "cenario:relampago"),
         ("PGT equivalent", "cenario:fio"),
+        # the research cards (2026-12-01)
+        ("my grip gets tense, death grip", "metodo:tensao"),
+        ("which muscle group, arm or wrist aiming", "metodo:parte-do-corpo"),
+        ("what is a normal reaction time in seconds", "metodo:tempo-de-reacao"),
+        ("reactive or predictive when they strafe", "metodo:ler-o-alvo"),
+        ("I hesitate before I click", "metodo:clicar"),
+        ("glass pad or a heavier mouse", "metodo:equipamento"),
     ],
 )
 def test_search_puts_the_right_card_first(query, expected):
@@ -97,7 +104,7 @@ def test_tool_returns_cards_with_resolved_sources(tmp_path):
     card = json.loads(out)["cards"][0]
     assert card["sources"] and all("title" in s for s in card["sources"])
     assert "search_knowledge" in tools.HANDLERS
-    assert {t["name"] for t in tools.TOOLS} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps", "drill_ideas", "propose_layouts", "preview_scene"}
+    assert {t["name"] for t in tools.TOOLS} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps", "drill_ideas", "propose_layouts", "preview_scene", "save_routine"} - tools.CONTROL_NAMES
 
 
 def test_prompt_states_the_roles():

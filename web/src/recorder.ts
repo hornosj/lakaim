@@ -74,6 +74,8 @@ export const recorder = {
     fov_h: number;
     /** recorder 0.3.1+: save what the detector saw in <session>\debug (stays on the PC) */
     debug_frames?: boolean;
+    /** free text kept in the recording's manifest: "mode=deathmatch" */
+    notes?: string;
   }) =>
     local<{ session: string; screen_warning: string | null }>("/record/start", { method: "POST", body: JSON.stringify(body) }),
   stop: () => local<{ session: string }>("/record/stop", { method: "POST" }),
@@ -114,6 +116,9 @@ export interface ProcessResult {
   /** why the match yielded few (or no) duels, most serious first */
   problems?: Problem[];
   quality?: { screen_s?: number; recording_s?: number; screen_coverage?: number };
+  /** the body read of the match (backend/lakaim/body.py) */
+  body?: import("./api").BodyRead | null;
+  train_maps?: import("./api").TrainMaps | null;
 }
 
 /** PUT with upload progress (fetch can't report it) */
@@ -137,11 +142,12 @@ export async function uploadSession(
   s: LocalSession,
   onStep: (msg: string) => void,
   onProgress: (frac: number) => void = () => {},
+  mode?: GameMode | null,
 ): Promise<string> {
   const created = await apiFetch("/api/recordings", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: s.name, game: s.game, local_session: s.name }),
+    body: JSON.stringify({ name: s.name, game: s.game, local_session: s.name, mode: mode ?? undefined, title: localTitles()[s.name] || undefined }),
   });
   if (!created.ok) throw new Error(`the server rejected the recording (${created.status})`);
   const { id } = await created.json();
@@ -210,4 +216,125 @@ export async function valorantCrosshairProfile(): Promise<any | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const r = await local<{ profile: any | null }>("/crosshair");
   return r.profile ?? null;
+}
+
+// ---------------------------------------------------------------- what was played (ADR 0022)
+
+export type GameMode = "deathmatch" | "team_deathmatch" | "competitive" | "unrated" | "swiftplay" | "other";
+export const GAME_MODES: GameMode[] = ["deathmatch", "team_deathmatch", "competitive", "unrated", "swiftplay", "other"];
+
+const MODES_KEY = "lakaim.recordingModes";
+/** the mode chosen when a recording started, by local session name (this browser only) */
+export function localModes(): Record<string, GameMode> {
+  try {
+    return JSON.parse(localStorage.getItem(MODES_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+export function rememberMode(session: string, mode: GameMode) {
+  try {
+    localStorage.setItem(MODES_KEY, JSON.stringify({ ...localModes(), [session]: mode }));
+  } catch {
+    /* private window: the mode is chosen again on the row */
+  }
+}
+
+export interface ServerRecording {
+  id: string;
+  name?: string;
+  /** the player's own name for it ("ranked Ascent, tilted") */
+  title?: string | null;
+  local_session?: string;
+  mode?: GameMode | null;
+  summary: DuelSummary | null;
+}
+
+/** the recordings already in the player's account */
+export async function serverRecordings(): Promise<ServerRecording[]> {
+  const r = await apiFetch("/api/recordings");
+  return r.ok ? r.json() : [];
+}
+
+const TITLES = "lakaim.recTitles";
+
+/** names given on this PC before a recording was sent (keyed by the recorder's session name) */
+export function localTitles(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(TITLES) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+export function rememberTitle(session: string, title: string) {
+  const all = localTitles();
+  if (title.trim()) all[session] = title.trim().slice(0, 80);
+  else delete all[session];
+  try {
+    localStorage.setItem(TITLES, JSON.stringify(all));
+  } catch {
+    /* no storage */
+  }
+}
+
+export async function nameRecording(id: string, title: string | null): Promise<void> {
+  await apiFetch(`/api/recordings/${id}/name`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title }),
+  });
+}
+
+/** what to call a recording: its name, else its date */
+export function recordingLabel(r: { id: string; title?: string | null }, date: string): string {
+  return r.title ? `${r.title} · ${date}` : date;
+}
+
+export async function setRecordingMode(id: string, mode: GameMode | null): Promise<void> {
+  await apiFetch(`/api/recordings/${id}/mode`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ mode }),
+  });
+}
+
+/** an already processed recording's result (duels, body read, maps), without processing again */
+export async function recordingResult(id: string): Promise<ProcessResult | null> {
+  const r = await apiFetch(`/api/recordings/${id}/process`);
+  if (!r.ok) return null;
+  const j = await r.json();
+  return j.status === "done" ? (j as ProcessResult) : null;
+}
+
+/** "send the new recordings" outside the Recorder tab (the side coach asks the browser for
+ * it): every recording on this PC that is not in the account yet, uploaded and processed
+ * one by one. Returns what came in, for the coach to read. */
+export async function sendNewRecordings(
+  onStep: (msg: string) => void = () => {},
+): Promise<{ sent: { id: string; name: string; duels: number }[]; failed: string[]; offline: boolean }> {
+  let local: LocalSession[];
+  try {
+    local = await recorder.sessions();
+  } catch {
+    return { sent: [], failed: [], offline: true };
+  }
+  const inAccount = await serverRecordings();
+  const done = new Set(inAccount.filter((r) => r.local_session && r.summary).map((r) => r.local_session));
+  const pending = local.filter((s) => !done.has(s.name) && s.files.some((f) => f.name === "enemies.parquet"));
+  const modes = localModes();
+  const sent: { id: string; name: string; duels: number }[] = [];
+  const failed: string[] = [];
+  for (const [i, s] of pending.entries()) {
+    const tag = `${i + 1}/${pending.length}`;
+    try {
+      onStep(`${tag}: ${s.name}`);
+      const id = await uploadSession(s, (m) => onStep(`${tag}: ${m}`), () => {}, modes[s.name] ?? "deathmatch");
+      const r = await processRecording(id, (stage) => onStep(`${tag}: ${stage}`));
+      sent.push({ id, name: s.name, duels: r.summary?.duels ?? 0 });
+    } catch (e) {
+      failed.push(`${s.name}: ${(e as Error).message}`);
+    }
+  }
+  return { sent, failed, offline: false };
 }

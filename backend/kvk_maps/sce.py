@@ -230,6 +230,10 @@ def character(c: dict) -> dict:
         "blockFov": fnum(c.get("BlockSpawnFOV")),
         "blockDist": fnum(c.get("BlockSpawnDistance")),
         "blockInvert": fbool(c.get("InvertBlockedSpawn")),
+        # a flyer that flies up on "jump" and down on "crouch" (its dodge alternates them)
+        "flyUD": fbool(c.get("IsFlyer")) and fbool(c.get("IsFlyUpOnJumpAndCrouch")),
+        "flyUp": fnum(c.get("FlightVelocityUp"), 800),
+        "flyDown": fnum(c.get("FlightVelocityDown"), 800),
         "bodyColor": vec(c.get("EnemyBodyColor")),
         "headColor": vec(c.get("EnemyHeadColor")),
     }
@@ -254,6 +258,10 @@ def dodge(d: dict) -> dict:
         "reactCooldown": fnum(d.get("DamageReactionCooldown"), 1),
         "reactThreshold": fnum(d.get("DamageReactionThreshold")),
         "mimic": d.get("TargetStrafeOverride", "Ignore") == "Mimic",
+        # up/down for flyers: alternate "jump" and "crouch", each held this long, with a pause
+        "ud": fbool(d.get("AlterateJumpCrouchInput")),
+        "udTime": [fnum(d.get("ToggleUpDownMinTime"), 0.5), fnum(d.get("ToggleUpDownMaxTime"), 0.5)],
+        "udPause": [fnum(d.get("UpDownSwapPauseMinTime")), fnum(d.get("UpDownSwapPauseMaxTime"))],
     }
 
 
@@ -337,12 +345,18 @@ def bot_profile(name: str, ctx: dict) -> dict | None:
         for n in (craw.get("AbilityProfileNames") or "").split(";")
         if strip_ext(n) in ctx["moves"]
     ]
-    return {
+    out = {
         "name": name,
         "char": ch,
         "dodges": [] if fbool(b.get("NoDodging")) else dodges,
         "dodgeChange": [fnum(b.get("DodgeProfileMinChangeTime"), 1), fnum(b.get("DodgeProfileMaxChangeTime"), 5)],
     }
+    # a bot whose aim profiles are all "_" never turns to the player: it strafes along its
+    # spawn rotation ("Floating Heads Timing"); one that aims faces the player (strafes orbit)
+    aim = b.get("AimingProfileNames")
+    if aim is not None and not any(x.strip() not in ("", "_") for x in aim.split(";")):
+        out["aims"] = False
+    return out
 
 
 def reflex_geometry(m: dict, scale: float, player_team: int):
@@ -586,7 +600,18 @@ def compact(raw: dict, workshop_id: str) -> dict:
             "multDamageEff": fbool(h.get("ScoreMultDamageEfficiency")),
             "multKillEff": fbool(h.get("ScoreMultKillEfficiency")),
             "toWin": fnum(h.get("ScoreToWin")),
+            "perHit": fnum(h.get("ScorePerHit")),
+            "lossPerMiss": fnum(h.get("ScoreLossPerMiss")),
+            "lossPerReload": fnum(h.get("ScoreLossPerReload")),
+            "lossPerDamageTaken": fnum(h.get("ScoreLossPerDamageTaken")),
+            # the player's own movement (Lakaim has none): distance walked and the strafe bonus (MBS)
+            "perDistance": fnum(h.get("ScorePerDistance")),
+            "maxDistance": fnum(h.get("MaxDistanceTraveledScore")),
+            "mbs": fbool(h.get("MBSEnable")),
+            "maxMbs": fnum(h.get("MaxMBSScore")),
         },
+        # seconds added to the timer by each kill
+        "timeRefill": fnum(h.get("TimeRefilledByKill")),
         "invincibleBots": fbool(h.get("InvincibleBots")),
         "player": {"char": pc, "weapon": pw},
         "profiles": profiles,

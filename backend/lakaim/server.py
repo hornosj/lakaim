@@ -332,6 +332,18 @@ if UPSTREAM:
 
 else:
 
+    def _since_last(s, result: dict) -> dict | None:
+        """The previous session of the same scenario (and the same map), for 'since last time'."""
+        from . import body
+
+        spec_id = (result.get("spec") or {}).get("id")
+        for prev_id in s.session_ids()[:60]:
+            a = s.analysis(prev_id)
+            if not a or a.get("scenario") != result.get("scenario") or (a.get("spec") or {}).get("id") != spec_id:
+                continue
+            return body.since_last({**a, "session_id": prev_id}, result)
+        return None
+
     @app.post("/api/sessions")
     async def create_session(request: Request) -> JSONResponse:
         session = await _json_body(request, MAX_BODY)
@@ -343,7 +355,21 @@ else:
             raise HTTPException(422, f"invalid session: {e}") from e
         sid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
         result["session_id"] = sid
+        result["since_last"] = _since_last(store(), result)
+        from . import handmaps
+
+        result["train_maps"] = handmaps.for_read(result.get("body"))
         result["played_at"] = time.time()
+        ks = session.get("kovaaks_score")
+        if isinstance(ks, dict) and isinstance(ks.get("score"), (int, float)):
+            # what this run would have scored in KovaaK's (sce.ts kovaaks()): comparable with the player's
+            # imported KovaaK's runs (ADR 0023)
+            result["kovaaks_score"] = {
+                **{k: ks[k] for k in ("score", "movementMax", "kills", "hits", "shots", "damage")
+                   if isinstance(ks.get(k), (int, float))},
+                "exact": bool(ks.get("exact")),
+                "notes": [str(n)[:40] for n in ks.get("notes") or []][:8] if isinstance(ks.get("notes"), list) else [],
+            }
         ctx = session.get("context") if isinstance(session.get("context"), dict) else {}
         result["context"] = {"kind": ctx.get("kind") if ctx.get("kind") in game.KINDS else "livre"}
         s = store()
@@ -399,13 +425,20 @@ else:
         if not text or len(text) > MAX_CHAT:
             raise HTTPException(400, f"message empty or longer than {MAX_CHAT} characters")
         sid = body.get("session_id") if isinstance(body.get("session_id"), str) else None
+        page = str(body.get("page"))[:40] if isinstance(body.get("page"), str) else None
         if llm.mode() != "off" and not llm_budget_ok():
             raise HTTPException(429, "the coach has hit today's chat limit for guests; come back tomorrow")
+        from .coach import tools as coach_tools
+
+        actions: list = []
+        token = coach_tools.CLIENT_ACTIONS.set(actions)  # ask_browser appends here (to_thread copies the context)
         try:
-            res = agent.chat(store(), text, session_id=sid)
+            res = await asyncio.to_thread(agent.chat, store(), text, session_id=sid, page=page)
         except agent.CoachUnavailable as e:
             raise HTTPException(503, str(e)) from e
-        return JSONResponse({"reply": res.text, "tools": res.tool_calls})
+        finally:
+            coach_tools.CLIENT_ACTIONS.reset(token)
+        return JSONResponse({"reply": res.text, "tools": res.tool_calls, "actions": actions})
 
     @app.get("/api/chat")
     def chat_history() -> list[dict]:
@@ -417,8 +450,220 @@ else:
     async def create_recording(request: Request) -> JSONResponse:
         body = await _json_body(request, 16 * 1024)
         meta = body if isinstance(body, dict) else {}
-        meta = {k: meta.get(k) for k in ("name", "game", "local_session") if isinstance(meta.get(k), (str, type(None)))}
+        from . import dossier
+
+        mode = meta.get("mode") if meta.get("mode") in dossier.MODES else None
+        meta = {k: meta.get(k) for k in ("name", "game", "local_session", "title") if isinstance(meta.get(k), (str, type(None)))}
+        if meta.get("title"):
+            meta["title"] = meta["title"].strip()[:80]
+        if mode:
+            meta["mode"] = mode
         return JSONResponse({"id": store().new_recording(meta)})
+
+    @app.post("/api/recordings/{rid}/name")
+    async def name_recording(rid: str, request: Request) -> JSONResponse:
+        """The player's own name for a recording ("ranked Ascent, bad day"), instead of only its date."""
+        from .coach import tools as coach_tools
+
+        body = await _json_body(request, 2048)
+        title = (body or {}).get("title") if isinstance(body, dict) else None
+        if title is not None and not isinstance(title, str):
+            raise HTTPException(422, "title must be text")
+        out = coach_tools.rename_recording(store(), rid, title)
+        if "error" in out:
+            raise HTTPException(404, out["error"])
+        return JSONResponse(out)
+
+    @app.post("/api/recordings/{rid}/mode")
+    async def set_recording_mode(rid: str, request: Request) -> JSONResponse:
+        """What was played in this recording (deathmatch, competitive...): the dossier groups by it."""
+        from . import dossier
+
+        body = await _json_body(request, 1024)
+        mode = (body or {}).get("mode") if isinstance(body, dict) else None
+        d = store().recording_dir(rid)
+        if d is None:
+            raise HTTPException(404)
+        if mode is not None and mode not in dossier.MODES:
+            raise HTTPException(422, f"mode must be one of {', '.join(dossier.MODES)}")
+        p = d / "meta.json"
+        meta = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        meta["mode"] = mode
+        p.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        return JSONResponse({"id": rid, "mode": mode})
+
+    # ---------------------------------------- dossier and routine (ADR 0022)
+
+    def _picked(raw) -> list[str] | None:
+        """The recordings the player ticked (ids), or None for "the latest matches"."""
+        if raw is None:
+            return None
+        from . import dossier
+
+        items = raw.split(",") if isinstance(raw, str) else raw if isinstance(raw, list) else []
+        s = store()
+        ids = [str(i).strip() for i in items if isinstance(i, str) and s.recording_dir(str(i).strip()) is not None]
+        return list(dict.fromkeys(ids))[: dossier.MAX_SELECTED]
+
+    @app.get("/api/dossier")
+    def get_dossier(mode: str | None = None, ids: str | None = None) -> JSONResponse:
+        from . import routine
+        from .coach import tools as coach_tools
+
+        token = routine.SCOPE.set({"ids": _picked(ids)})  # the same read the planner gets
+        try:
+            return JSONResponse(coach_tools.get_player_dossier(store(), mode))
+        finally:
+            routine.SCOPE.reset(token)
+
+    @app.get("/api/routine")
+    def get_routine() -> JSONResponse:
+        from . import routine
+
+        pair = routine.latest_pair(store())
+        return JSONResponse({"routines": pair, "routine": pair["mixed"] or pair["kovaaks"]})
+
+    @app.post("/api/routine")
+    async def make_routine(request: Request) -> JSONResponse:
+        """Builds TWO routines from the same matches, side by side: one with KovaaK's maps
+        only and one that also has drills generated for the player (ADR 0022)."""
+        from . import dossier, routine
+
+        body = await _json_body(request, 8 * 1024)
+        body = body if isinstance(body, dict) else {}
+        req = str(body.get("request") or "")[:500]
+        ids = _picked(body.get("recordings")) if "recordings" in body else None
+        s = store()
+        d = dossier.build(s, ids=ids)
+        if not d["ready"]:
+            if ids is not None:
+                raise HTTPException(422, "pick at least one processed recording")
+            m = d["missing"]
+            raise HTTPException(422, f"not enough matches yet: record {m['matches']} more match(es) "
+                                     f"and {m['duels']} more duels")
+        if llm.mode() == "off":
+            raise HTTPException(503, "the coach is off")
+        if not llm_budget_ok():
+            raise HTTPException(429, "today's coach limit was reached")
+        pair = "par-" + secrets.token_hex(4)
+
+        async def one(variant: str):
+            try:
+                return await asyncio.to_thread(agent.build_routine, s, req, variant=variant, ids=ids, pair=pair)
+            except Exception as e:  # noqa: BLE001 - one routine failing must not lose the other
+                logging.exception("routine %s", variant)
+                return e
+
+        results = dict(zip(routine.VARIANTS, await asyncio.gather(*(one(v) for v in routine.VARIANTS))))
+        out: dict = {"routines": {}, "errors": {}}
+        for v, res in results.items():
+            if isinstance(res, Exception) or res.spec is None:
+                why = str(res) if isinstance(res, Exception) else (res.text or "")
+                out["routines"][v] = None
+                out["errors"][v] = "the planner did not save a routine: " + why[:300]
+            else:
+                out["routines"][v] = routine.set_explanation(s, res.spec["id"], res.text)
+        if not any(out["routines"].values()):
+            raise HTTPException(502, " / ".join(out["errors"].values()))
+        out["routine"] = out["routines"].get("mixed") or out["routines"].get("kovaaks")
+        return JSONResponse(out)
+
+    # ---------------------------------------- the routine's life, KovaaK's runs, timeline (ADR 0023)
+
+    def _routine_or_404(rid: str) -> dict:
+        from . import routine
+
+        r = routine.get(store(), rid)
+        if r is None:
+            raise HTTPException(404, "routine not found")
+        return r
+
+    def _routine_out(r: dict) -> dict:
+        from . import routine
+
+        return {**r, "status": routine.status(r), "after": routine.after_candidates(store(), r)}
+
+    @app.get("/api/routine/{rid}")
+    def routine_one(rid: str) -> JSONResponse:
+        return JSONResponse(_routine_out(_routine_or_404(rid)))
+
+    @app.post("/api/routine/{rid}/start")
+    def routine_start(rid: str) -> JSONResponse:
+        from . import routine
+
+        _routine_or_404(rid)
+        return JSONResponse(_routine_out(routine.start(store(), rid)))
+
+    @app.post("/api/routine/{rid}/finish")
+    def routine_finish(rid: str) -> JSONResponse:
+        from . import routine
+
+        _routine_or_404(rid)
+        return JSONResponse(_routine_out(routine.finish(store(), rid)))
+
+    @app.post("/api/routine/{rid}/reopen")
+    def routine_reopen(rid: str) -> JSONResponse:
+        from . import routine
+
+        _routine_or_404(rid)
+        return JSONResponse(_routine_out(routine.update(store(), rid, {"finished_ts": None, "evaluation": None})))
+
+    @app.post("/api/routine/{rid}/evaluate")
+    async def routine_evaluate(rid: str, request: Request) -> JSONResponse:
+        """Reads the matches recorded after the routine against the ones it was built from;
+        the verdict is computed, the coach (if on) puts it in words."""
+        from . import routine, routine_eval
+
+        body = await _json_body(request, 8 * 1024)
+        body = body if isinstance(body, dict) else {}
+        s = store()
+        r = _routine_or_404(rid)
+        if not r.get("finished_ts"):
+            r = routine.finish(s, rid)
+        ids = _picked(body.get("recordings")) if body.get("recordings") else [c["id"] for c in routine.after_candidates(s, r)]
+        if not ids:
+            raise HTTPException(422, "record a deathmatch after the routine (and send it) first")
+        ev = routine_eval.evaluate(s, r, ids)
+        if llm.mode() != "off" and llm_budget_ok():
+            try:
+                res = await asyncio.to_thread(agent.explain_evaluation, s, r, ev)
+                ev["explanation"] = res.text
+            except Exception:  # noqa: BLE001 - the numbers stand without the words
+                logging.exception("routine evaluation words")
+        r = routine.update(s, rid, {"evaluation": ev})
+        return JSONResponse(_routine_out(r))
+
+    @app.post("/api/kovaaks/stats")
+    async def kovaaks_stats_import(request: Request) -> JSONResponse:
+        """KovaaK's Stats.csv files, picked by the player in the browser (a batch at a time)."""
+        from . import kvk_stats
+
+        body = await _json_body(request, 6 * 1024 * 1024)
+        if not isinstance(body, dict) or not isinstance(body.get("files"), list):
+            raise HTTPException(400, "send {files: [{name, text}], tz_offset_min}")
+        try:
+            tz = int(body.get("tz_offset_min") or 0)
+        except (TypeError, ValueError):
+            tz = 0
+        try:
+            out = kvk_stats.import_files(store(), [f for f in body["files"] if isinstance(f, dict)], max(-840, min(840, tz)))
+        except kvk_stats.StatsError as e:
+            raise HTTPException(422, str(e)) from e
+        return JSONResponse(out)
+
+    @app.get("/api/kovaaks/runs")
+    def kovaaks_runs() -> JSONResponse:
+        from . import kvk_stats
+
+        rs = kvk_stats.runs(store())
+        return JSONResponse({"runs": len(rs), "last_ts": rs[-1]["ts"] if rs else None,
+                             "scenarios": kvk_stats.by_scenario(rs)})
+
+    @app.get("/api/timeline")
+    def get_timeline() -> JSONResponse:
+        from . import timeline
+
+        return JSONResponse(timeline.build(store(), kvk_scenarios=12))
 
     @app.put("/api/recordings/{rid}/files/{name}")
     async def put_recording_file(rid: str, name: str, request: Request) -> JSONResponse:
@@ -438,7 +683,15 @@ else:
         return {"id": rid, "summary": rep["summary"], "dropped_hud": rep["dropped_hud"],
                 "dropped_static": rep.get("dropped_static", 0), "dropped_short": rep["dropped_short"],
                 "candidates": rep["candidates"], "boxes": rep["boxes"], "dropped_shape": rep["dropped_shape"],
-                "quality": rep["quality"], "problems": rep["problems"]}
+                "quality": rep["quality"], "problems": rep["problems"], "body": rep.get("body"),
+                "train_maps": _train_maps(rep)}
+
+    def _train_maps(rep: dict) -> dict | None:
+        """The maps that train what the hand did wrong in this match (handmaps.py)."""
+        from . import handmaps
+
+        gaps = (rep.get("technique") or {}).get("techniques")
+        return handmaps.for_read(rep.get("body"), gaps)
 
     def _run_process(d: Path, rid: str, job: dict) -> None:
         def say(stage: str, frac: float) -> None:

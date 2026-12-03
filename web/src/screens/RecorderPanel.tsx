@@ -1,15 +1,28 @@
+import BodyCard from "./BodyCard";
+import Markdown from "./Markdown";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  GAME_MODES,
   generateScenario,
+  localModes,
   olderThan,
   processRecording,
   recorder,
   RECORDER_DOWNLOAD,
   RECORDER_MIN_VERSION,
+  recordingResult,
+  rememberMode,
+  rememberTitle,
+  localTitles,
+  nameRecording,
+  serverRecordings,
+  setRecordingMode,
   uploadSession,
+  type GameMode,
   type LocalSession,
   type ProcessResult,
   type RecorderStatus,
+  type ServerRecording,
 } from "../recorder";
 import type { ScenarioSpec } from "../trainer/catalog";
 import type { Settings } from "../trainer/types";
@@ -24,6 +37,30 @@ function focusOptions(): { id: string; label: string }[] {
     { id: "primeiro_tiro", label: t("First shot missed", "Primeiro tiro errado") },
     { id: "overshoot", label: t("Overshot the head", "Passou da cabeça") },
   ];
+}
+
+export function modeLabel(m: GameMode | null | undefined): string {
+  const labels: Record<GameMode, string> = {
+    deathmatch: "Deathmatch",
+    team_deathmatch: "Team Deathmatch",
+    competitive: t("Competitive", "Competitivo"),
+    unrated: t("Unrated", "Sem classificação"),
+    swiftplay: t("Swiftplay", "Frenético"),
+    other: t("Other", "Outro"),
+  };
+  return m ? labels[m] : t("not set", "não marcado");
+}
+
+function ModeSelect({ value, onChange, disabled }: { value: GameMode; onChange(m: GameMode): void; disabled?: boolean }) {
+  return (
+    <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as GameMode)} aria-label={t("What was played", "O que foi jogado")}>
+      {GAME_MODES.map((m) => (
+        <option key={m} value={m}>
+          {modeLabel(m)}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 function colors() {
@@ -160,6 +197,7 @@ function Install({ outdated }: { outdated?: string }) {
 // again and save a duplicate scenario).
 interface Build {
   focus: string;
+  mode: GameMode | null;
   step: string | null;
   /** 0..1 of the whole build: upload 0–60%, duels 60–95%, scenario 95–100% */
   pct: number | null;
@@ -167,7 +205,7 @@ interface Build {
   result: ProcessResult | null;
   spec: ScenarioSpec | null;
 }
-const IDLE: Build = { focus: "todos", step: null, pct: null, error: null, result: null, spec: null };
+const IDLE: Build = { focus: "todos", mode: null, step: null, pct: null, error: null, result: null, spec: null };
 const builds = new Map<string, Build>();
 const buildListeners = new Set<() => void>();
 
@@ -187,8 +225,80 @@ function useBuild(name: string): Build {
   return useSyncExternalStore(subscribeBuilds, () => builds.get(name) ?? IDLE);
 }
 
-function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPlay(spec: ScenarioSpec): void; canDelete: boolean; onDeleted(): void }) {
+/** uploads and processes a recording (or reuses it, if it is already in the account):
+ * the same match uploaded twice would count twice in the dossier */
+async function ingest(s: LocalSession, mode: GameMode, uploaded: ServerRecording | undefined): Promise<{ id: string; result: ProcessResult }> {
+  const set = (patch: Partial<Build>) => setBuild(s.name, patch);
+  if (uploaded?.summary) {
+    set({ step: t("already in your account: reading it…", "já está na sua conta: lendo…"), pct: 0.6 });
+    if (uploaded.mode !== mode) await setRecordingMode(uploaded.id, mode);
+    const r = await recordingResult(uploaded.id);
+    if (r) {
+      set({ result: r });
+      return { id: uploaded.id, result: r };
+    }
+  }
+  set({ step: t("uploading the recording…", "enviando a gravação…"), pct: 0 });
+  const id = await uploadSession(
+    s,
+    (step) => set({ step }),
+    (frac) => set({ pct: 0.6 * frac }),
+    mode,
+  );
+  set({ step: t("finding the duels…", "achando os duelos…"), pct: 0.6 });
+  const r = await processRecording(id, (stage, frac) => set({ step: t(`finding the duels: ${stage}…`, `achando os duelos: ${stage}…`), pct: 0.6 + 0.35 * frac }));
+  set({ result: r });
+  return { id, result: r };
+}
+
+function rowMode(s: LocalSession, uploaded?: ServerRecording): GameMode {
+  return builds.get(s.name)?.mode ?? uploaded?.mode ?? localModes()[s.name] ?? "deathmatch";
+}
+
+/** the player's name for a recording (instead of only the date in the file name): kept on this PC
+ * before it is sent, and on the server once it is in the account */
+function NameField({ session, uploaded, onSaved }: { session: string; uploaded?: ServerRecording; onSaved(): void }) {
+  const initial = uploaded?.title ?? localTitles()[session] ?? "";
+  const [v, setV] = useState(initial);
+  useEffect(() => setV(initial), [initial]);
+  function save() {
+    if (v.trim() === initial.trim()) return;
+    rememberTitle(session, v);
+    if (uploaded) nameRecording(uploaded.id, v.trim() || null).then(onSaved, () => undefined);
+  }
+  return (
+    <input
+      className="rec-name"
+      value={v}
+      maxLength={80}
+      placeholder={t("Name it (e.g. ranked Ascent, DM after the routine)", "Dê um nome (ex.: ranked Ascent, DM depois da rotina)")}
+      aria-label={t("Recording name", "Nome da gravação")}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+      }}
+    />
+  );
+}
+
+function SessionRow({
+  s,
+  uploaded,
+  onPlay,
+  canDelete,
+  onDeleted,
+  onIngested,
+}: {
+  s: LocalSession;
+  uploaded?: ServerRecording;
+  onPlay(spec: ScenarioSpec): void;
+  canDelete: boolean;
+  onDeleted(): void;
+  onIngested(): void;
+}) {
   const { focus, step, pct, error, result, spec } = useBuild(s.name);
+  const mode = rowMode(s, uploaded);
   const [confirming, setConfirming] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -216,14 +326,8 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
     const chosen = focus;
     set({ error: null, spec: null, result: null, step: t("uploading the recording…", "enviando a gravação…"), pct: 0 });
     try {
-      const id = await uploadSession(
-        s,
-        (step) => set({ step }),
-        (frac) => set({ pct: 0.6 * frac }),
-      );
-      set({ step: t("finding the duels…", "achando os duelos…"), pct: 0.6 });
-      const r = await processRecording(id, (stage, frac) => set({ step: t(`finding the duels: ${stage}…`, `achando os duelos: ${stage}…`), pct: 0.6 + 0.35 * frac }));
-      set({ result: r });
+      const { id, result: r } = await ingest(s, mode, uploaded);
+      onIngested();
       if (r.summary.duels < MIN_DUELS) {
         // without enough duels there's no scenario: the explanation (r.problems) is already on screen
         set({ step: null, pct: null });
@@ -240,12 +344,28 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
   return (
     <div className="rec-row">
       <div className="rec-head">
-        <strong>{s.name}</strong>
+        <NameField session={s.name} uploaded={uploaded} onSaved={onIngested} />
+        {(uploaded?.title || localTitles()[s.name]) && <span className="muted small">{s.name}</span>}
         <span className="muted small">
           {s.game ?? "?"} · {colorName(s.enemy_color)} · {kb.toFixed(0)} KB {hasEnemies ? "" : t("· no enemy detection", "· sem detecção de inimigos")}
+          {uploaded?.summary && (
+            <>
+              {" · "}
+              <span className="rec-in">{t(`in your account (${uploaded.summary.duels} duels)`, `na sua conta (${uploaded.summary.duels} duelos)`)}</span>
+            </>
+          )}
         </span>
       </div>
       <div className="rec-actions">
+        <ModeSelect
+          value={mode}
+          disabled={!!step}
+          onChange={(m) => {
+            setBuild(s.name, { mode: m });
+            rememberMode(s.name, m);
+            if (uploaded) setRecordingMode(uploaded.id, m).then(onIngested, () => undefined);
+          }}
+        />
         <select value={focus} disabled={!!step} onChange={(e) => setFocus(e.target.value)} aria-label={t("Scenario focus", "Foco do cenário")}>
           {focusOptions().map((f) => (
             <option key={f.id} value={f.id}>
@@ -291,8 +411,8 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
       {result && (
         <p className="muted small">
           {t(
-            `${result.summary.duels} duels (enemies you reacted to) · reaction ${fmt(result.summary.reaction_ms, 0, " ms")} · flick ${fmt(result.summary.flick_deg, 1, "°")} · head ${fmt(result.summary.head_offset_pitch, 1, "°")} from crosshair · first shot on body ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")}`,
-            `${result.summary.duels} duelos (inimigos a que você reagiu) · reação ${fmt(result.summary.reaction_ms, 0, " ms")} · flick ${fmt(result.summary.flick_deg, 1, "°")} · cabeça ${fmt(result.summary.head_offset_pitch, 1, "°")} da mira · 1º tiro no corpo ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")}`,
+            `${result.summary.duels} duels (enemies you reacted to) · reaction ${fmt((result.summary.reaction_ms ?? NaN) / 1000, 2, " s")} · first shot on the body ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")} of the time`,
+            `${result.summary.duels} duelos (inimigos a que você reagiu) · reação ${fmt((result.summary.reaction_ms ?? NaN) / 1000, 2, " s")} · 1º tiro no corpo em ${fmt((result.summary.first_shot_on_body_rate ?? NaN) * 100, 0, "%")} das vezes`,
           )}
           {result.quality?.recording_s !== undefined && (
             <>
@@ -314,6 +434,7 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
           )}
         </p>
       )}
+      {result?.body && <BodyCard body={result.body} context="match" train={result.train_maps} onPlay={onPlay} />}
       {problems.length > 0 && (
         <ul className="rec-problems small">
           {problems.map((p) => (
@@ -326,7 +447,7 @@ function SessionRow({ s, onPlay, canDelete, onDeleted }: { s: LocalSession; onPl
       {spec && (
         <div className="gen">
           <strong>{spec.name}</strong>
-          {spec.explanation && <p className="small">{spec.explanation}</p>}
+          {spec.explanation && <div className="small gen-explanation"><Markdown text={spec.explanation} /></div>}
           <ul className="small">
             {spec.source?.rules.map((r) => (
               <li key={r}>{r}</li>
@@ -346,6 +467,9 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
   const [offline, setOffline] = useState(false);
   const [sessions, setSessions] = useState<LocalSession[]>([]);
   const [color, setColor] = useState("red");
+  const [mode, setMode] = useState<GameMode>("deathmatch");
+  const [inAccount, setInAccount] = useState<ServerRecording[]>([]);
+  const [ingesting, setIngesting] = useState<string | null>(null);
   const [debugFrames, setDebugFrames] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mouseMoving, setMouseMoving] = useState(false);
@@ -372,6 +496,34 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
     return () => window.clearInterval(t);
   }, []);
 
+  const loadAccount = () => serverRecordings().then(setInAccount, () => undefined);
+  useEffect(() => {
+    loadAccount();
+  }, []);
+  const byLocal = new Map<string, ServerRecording>();
+  for (const r of inAccount) if (r.local_session && r.summary && !byLocal.has(r.local_session)) byLocal.set(r.local_session, r);
+  const pending = sessions.filter((s) => !byLocal.has(s.name) && s.files.some((f) => f.name === "enemies.parquet"));
+
+  /** "send them all": every recording on this PC that is not in the account yet, one by one,
+   * without building scenarios: the dossier and the routine read them together */
+  async function ingestAll() {
+    if (ingesting) return;
+    await whileWorking(async () => {
+      for (const [i, s] of pending.entries()) {
+        if (builds.get(s.name)?.step) continue;
+        setIngesting(t(`sending ${i + 1} of ${pending.length}…`, `enviando ${i + 1} de ${pending.length}…`));
+        try {
+          await ingest(s, rowMode(s), undefined);
+          setBuild(s.name, { step: null, pct: null, error: null });
+        } catch (e) {
+          setBuild(s.name, { step: null, pct: null, error: (e as Error).message });
+        }
+        await loadAccount();
+      }
+      setIngesting(null);
+    });
+  }
+
   async function start() {
     setError(null);
     try {
@@ -384,7 +536,9 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
         enemy_color: color,
         fov_h: 103,
         debug_frames: debugFrames,
+        notes: `mode=${mode}`,
       });
+      if (r.session) rememberMode(r.session, mode);
       if (r.screen_warning) setError(r.screen_warning);
       refresh();
     } catch (e) {
@@ -433,6 +587,10 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
               ))}
             </select>
           </label>
+          <label>
+            {t("What you are going to play", "O que você vai jogar")}
+            <ModeSelect value={mode} onChange={setMode} />
+          </label>
           {!olderThan(status.version, "0.3.1") && (
             <label className="check small">
               <input type="checkbox" checked={debugFrames} onChange={(e) => setDebugFrames(e.target.checked)} />
@@ -480,10 +638,26 @@ export default function RecorderPanel({ settings, onPlay }: { settings: Settings
         <>
           <h4>{t("Recordings on this PC", "Gravações neste PC")}</h4>
           {sessions.length === 0 && <p className="muted small">{t("No recordings yet.", "Nenhuma gravação ainda.")}</p>}
+          {pending.length > 0 && (
+            <div className="rec-ingest">
+              <button className="primary" disabled={!!ingesting} onClick={ingestAll}>
+                {t(`Send all ${pending.length} new recordings`, `Enviar as ${pending.length} gravações novas`)}
+              </button>
+              <span className="muted small">
+                {ingesting ??
+                  t(
+                    "They go to your account without building scenarios: the Routine tab reads all your matches together.",
+                    "Elas vão para a sua conta sem gerar cenário: a aba Rotina lê todas as suas partidas juntas.",
+                  )}
+              </span>
+            </div>
+          )}
           {sessions.map((s) => (
             <SessionRow
               key={s.name}
               s={s}
+              uploaded={byLocal.get(s.name)}
+              onIngested={loadAccount}
               onPlay={onPlay}
               canDelete={!olderThan(status.version, "0.3.4")}
               onDeleted={() => setSessions((all) => all.filter((x) => x.name !== s.name))}

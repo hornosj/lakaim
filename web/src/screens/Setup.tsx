@@ -11,6 +11,8 @@ import ValCrosshairPanel from "./ValCrosshairPanel";
 import MapsPanel from "./MapsPanel";
 import PlayersPanel from "./PlayersPanel";
 import type { SessionKind } from "../api";
+import RoutinePanel from "./RoutinePanel";
+import EvolutionPanel from "./EvolutionPanel";
 import RecorderPanel from "./RecorderPanel";
 import { KILL_SOUNDS, Sounds, kvkFile, soundLabel, type KillSound, type SoundSettings } from "../trainer/sound";
 import type { GameSens, ScenarioId, Settings } from "../trainer/types";
@@ -63,7 +65,7 @@ function killSoundText(id: string, label: string): string {
   return pt[id] ? t(label, pt[id]) : label;
 }
 
-export type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
+export type Tab = "trilha" | "cenarios" | "mapas" | "gravador" | "rotina" | "evolucao" | "aparencia" | "som" | "kovaaks" | "controles" | "jogadores";
 
 interface Props {
   /** a played session that didn't reach the server: send it again */
@@ -134,7 +136,14 @@ export default function Setup(p: Props) {
             <input type="number" min={60} max={130} value={settings.fovH} onChange={(e) => update({ fovH: Number(e.target.value) })} />
           </label>
         </div>
-        <p className="muted small">{Number.isFinite(cm) ? `${cm.toFixed(1)} cm/360` : t("Fill in the fields", "Preencha os campos")}</p>
+        <p className="muted small">
+          {Number.isFinite(cm)
+            ? t(
+                `${cm.toFixed(1)} cm/360: a quarter turn is ${(cm / 4).toFixed(1)} cm of mousepad. With your real DPI, Lakaim can tell which part of your arm (fingers, wrist or arm) makes each move.`,
+                `${cm.toFixed(1).replace(".", ",")} cm/360: um quarto de volta são ${(cm / 4).toFixed(1).replace(".", ",")} cm de mousepad. Com o seu DPI real, o Lakaim diz qual parte do braço (dedos, punho ou braço) faz cada movimento.`,
+              )
+            : t("Fill in the fields", "Preencha os campos")}
+        </p>
       </section>
 
       {p.error && (
@@ -177,6 +186,8 @@ export default function Setup(p: Props) {
       {tab === "cenarios" && <Scenarios valid={valid} onStart={p.onStart} />}
       {tab === "mapas" && <MapsPanel valid={valid} onPlay={(spec) => p.onStart(spec.id, spec)} />}
       {tab === "gravador" && <RecorderPanel settings={settings} onPlay={(spec) => p.onStart(spec.id, spec)} />}
+      {tab === "rotina" && <RoutinePanel onPlay={(spec) => p.onStart(spec.id, spec)} />}
+      {tab === "evolucao" && <EvolutionPanel />}
       {tab === "aparencia" && <AppearancePanel value={p.appearance} onChange={p.onAppearance} />}
       {tab === "som" && <SoundPanel value={p.sound} onChange={p.onSound} />}
       {tab === "kovaaks" && (

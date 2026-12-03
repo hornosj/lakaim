@@ -1,0 +1,40 @@
+{
+ "maps": [
+  "Counterstrafing Floating Heads",
+  "VT PeekShot Valorant",
+  "1w2ts reload smallflicks",
+  "Smoothsphere Viscose",
+  "VT Bounceshot Intermediate",
+  "Air Angelic 4 Voltaic Easy"
+ ],
+ "players": {
+  "population": 6,
+  "seed": 31
+ },
+ "deficits": [
+  "none"
+ ],
+ "sweep": {
+  "key": "tension",
+  "values": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9,
+   1.0
+  ]
+ },
+ "seeds": [
+  1,
+  2
+ ],
+ "durationMs": 40000,
+ "out": "<out>/e4",
+ "sessions": true
+}

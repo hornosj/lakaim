@@ -1,1336 +1,1602 @@
 {
-  "version": "2026-11-24b",
-  "about": "The coach's knowledge cards: what each scenario trains, which scenario fixes each weakness and how to run the training. Content distilled and rewritten from the sources (never copied). The player's numbers NEVER come from here: they come from the measurement tools.",
-  "sources": {
-    "lakaim-catalogo": {
-      "title": "Lakaim scenario catalog (web/src/trainer/catalog.ts)",
-      "url": null
-    },
-    "lakaim-medidas": {
-      "title": "Lakaim measures (backend/lakaim/trials.py, spec_analysis.py)",
-      "url": null
-    },
-    "lakaim-trilha": {
-      "title": "Lakaim path and ruler rules (backend/lakaim/game.py)",
-      "url": null
-    },
-    "lakaim-gerador": {
-      "title": "Scenario generator from matches (docs/design-generator.md)",
-      "url": null
-    },
-    "voltaic-bench": {
-      "title": "Voltaic: KovaaK's benchmarks",
-      "url": "https://docs.google.com/document/d/1vHiQRZMBJlmI69-SgHm3i0eS5ALfq2hEu-ZPyvC6ycE/mobilebasic"
-    },
-    "voltaic-rotinas": {
-      "title": "Voltaic: fundamental routines",
-      "url": "https://docs.google.com/document/d/1BPiDxbaqQVxInKwFfdr_AJdJDYVGKbUBGHJDKOeUy-Q/mobilebasic"
-    },
-    "vdim": {
-      "title": "Voltaic Daily Improvement Method (community-made, unofficial)",
-      "url": "https://docs.google.com/document/u/0/d/1vtimJhaK-SEPdThND85qAfotWKp66RyJa9MJ8XiPEyw/mobilebasic"
-    },
-    "aimlabs-plato": {
-      "title": "Aimlabs: when your aim training hits a plateau",
-      "url": "https://aimlabs.com/articles/aimlabs/when-your-aim-training-hits-a-plateau/"
-    },
-    "aimlabs-descanso": {
-      "title": "Aimlabs: rest is part of the aim training routine",
-      "url": "https://aimlabs.com/articles/aimlabs/rest-is-part-of-the-aim-training-routine/"
-    },
-    "1hp-pratica": {
-      "title": "1HP: distributed vs. massed practice in aim training",
-      "url": "https://1-hp.org/blog/hpforgamers/aim-training-for-gamers-how-to-optimize-your-training-part-2/"
-    },
-    "wulf-2010": {
-      "title": "Wulf et al. (2010): external focus and feedback frequency",
-      "url": "https://www.frontiersin.org/articles/10.3389/fpsyg.2010.00190/full"
-    },
-    "wulf-revisao": {
-      "title": "Wulf: review on attentional focus and motor learning",
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3153799"
-    },
-    "challenge-point": {
-      "title": "Guadagnoli and Lee (2004): Challenge Point, J. Motor Behavior 36(2)",
-      "url": "https://en.wikipedia.org/wiki/Challenge_point_framework"
-    }
+ "version": "2026-12-01",
+ "about": "The coach's knowledge cards: what each scenario trains, which scenario fixes each weakness and how to run the training. Content distilled and rewritten from the sources (never copied). The player's numbers NEVER come from here: they come from the measurement tools.",
+ "sources": {
+  "lakaim-catalogo": {
+   "title": "Lakaim scenario catalog (web/src/trainer/catalog.ts)",
+   "url": null
   },
-  "cards": [
+  "lakaim-medidas": {
+   "title": "Lakaim measures (backend/lakaim/trials.py, spec_analysis.py)",
+   "url": null
+  },
+  "lakaim-trilha": {
+   "title": "Lakaim path and ruler rules (backend/lakaim/game.py)",
+   "url": null
+  },
+  "lakaim-gerador": {
+   "title": "Scenario generator from matches (docs/design-generator.md)",
+   "url": null
+  },
+  "voltaic-bench": {
+   "title": "Voltaic: KovaaK's benchmarks",
+   "url": "https://docs.google.com/document/d/1vHiQRZMBJlmI69-SgHm3i0eS5ALfq2hEu-ZPyvC6ycE/mobilebasic"
+  },
+  "voltaic-rotinas": {
+   "title": "Voltaic: fundamental routines",
+   "url": "https://docs.google.com/document/d/1BPiDxbaqQVxInKwFfdr_AJdJDYVGKbUBGHJDKOeUy-Q/mobilebasic"
+  },
+  "vdim": {
+   "title": "Voltaic Daily Improvement Method (community-made, unofficial)",
+   "url": "https://docs.google.com/document/u/0/d/1vtimJhaK-SEPdThND85qAfotWKp66RyJa9MJ8XiPEyw/mobilebasic"
+  },
+  "aimlabs-plato": {
+   "title": "Aimlabs: when your aim training hits a plateau",
+   "url": "https://aimlabs.com/articles/aimlabs/when-your-aim-training-hits-a-plateau/"
+  },
+  "aimlabs-descanso": {
+   "title": "Aimlabs: rest is part of the aim training routine",
+   "url": "https://aimlabs.com/articles/aimlabs/rest-is-part-of-the-aim-training-routine/"
+  },
+  "1hp-pratica": {
+   "title": "1HP: distributed vs. massed practice in aim training",
+   "url": "https://1-hp.org/blog/hpforgamers/aim-training-for-gamers-how-to-optimize-your-training-part-2/"
+  },
+  "wulf-2010": {
+   "title": "Wulf et al. (2010): external focus and feedback frequency",
+   "url": "https://www.frontiersin.org/articles/10.3389/fpsyg.2010.00190/full"
+  },
+  "wulf-revisao": {
+   "title": "Wulf: review on attentional focus and motor learning",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3153799"
+  },
+  "challenge-point": {
+   "title": "Guadagnoli and Lee (2004): Challenge Point, J. Motor Behavior 36(2)",
+   "url": "https://en.wikipedia.org/wiki/Challenge_point_framework"
+  },
+  "pesquisa-tecnica": {
+   "title": "Lakaim research: aim technique, body parts and what the mouse reveals (docs/research/technique-biomechanics.md, 2026-12-01)",
+   "url": null
+  },
+  "gribble-2003": {
+   "title": "Gribble et al. 2003, Role of cocontraction in arm movement accuracy (J Neurophysiol)",
+   "url": "https://doi.org/10.1152/jn.01020.2002"
+  },
+  "visser-2004": {
+   "title": "Visser et al. 2004, Mental pressure and precision demands in mouse work (Ergonomics)",
+   "url": "https://doi.org/10.1080/00140130310001617967"
+  },
+  "osu-2002": {
+   "title": "Osu et al. 2002, Co-contraction falls as a skill is learned (J Neurophysiol)",
+   "url": "https://doi.org/10.1152/jn.2002.88.2.991"
+  },
+  "brenner-smeets": {
+   "title": "Brenner & Smeets 2003/2015, corrections with a mouse and interception of moving targets",
+   "url": "https://doi.org/10.1167/15.3.8"
+  },
+  "elliott-2010": {
+   "title": "Elliott et al. 2010, Goal-directed aiming: two components and the undershoot bias (Psychol Bull)",
+   "url": "https://doi.org/10.1037/a0020958"
+  },
+  "warburton-2023": {
+   "title": "Warburton et al. 2023, Kinematic signatures of aiming in FPS look movements (PNAS Nexus)",
+   "url": "https://doi.org/10.1093/pnasnexus/pgad249"
+  },
+  "park-2021": {
+   "title": "Park et al. 2021, Secrets of Gosu: pros use more arm and more pad (CHI)",
+   "url": "https://doi.org/10.1145/3411764.3445217"
+  },
+  "viscose-rin": {
+   "title": "Viscose (Raw Input): benchmarks guide, tension management, flick stopping",
+   "url": "https://rin-site.pages.dev/resources/viscbenches"
+  },
+  "voltaic-guides": {
+   "title": "Voltaic resources (aim FAQ, reactive tracking, fix overflicking)",
+   "url": "https://voltaic.gg/resources/aim-faq"
+  },
+  "lakaim-humanbot": {
+   "title": "Lakaim simulation: a human motor model on the real KovaaK's maps (backend/evals/humanbot)",
+   "url": null
+  }
+ },
+ "cards": [
+  {
+   "id": "cenario:faisca",
+   "kind": "cenario",
+   "title": "VT Pasu: Dynamic Clicking — strafing target",
+   "families": [
+    "faisca"
+   ],
+   "measures": [
+    "time_to_kill_ms",
+    "reaction_ms",
+    "direction_error_deg",
+    "anticipated"
+   ],
+   "tags": [
+    "target that switches sides",
+    "click timing",
+    "clicking",
+    "dynamic",
+    "domiclick",
+    "dynamic clicking",
+    "pasu",
+    "popcorn",
+    "strafe",
+    "vt pasu"
+   ],
+   "body": "A single target, strafing and reversing sides. It trains getting to a moving target and clicking the moment the crosshair is on it, including right after the reversal. It is the clicking drill closest to an enemy switching sides in game. Common mistakes: clicking late after the reversal (the crosshair trails behind), and spamming clicks hoping one lands.",
+   "progress": "The tiers shrink the target and speed up the strafe. There is an adaptive mode: the staircase finds the speed at which the player hits ~70%.",
+   "kovaaks": [
+    "VT Pasu",
+    "VT Popcorn"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:grade",
+   "kind": "cenario",
+   "title": "VT 1w4ts: Static Clicking — 3 still targets",
+   "families": [
+    "grade"
+   ],
+   "measures": [
+    "overshoot_deg",
+    "corrections",
+    "primary_end_error_deg",
+    "efficiency",
+    "overshoot_past_edge",
+    "undershoot",
+    "time_to_kill_ms"
+   ],
+   "tags": [
+    "1w2ts",
+    "1w3ts",
+    "1w4ts",
+    "still targets",
+    "clicking",
+    "static",
+    "flick",
+    "precision",
+    "static clicking",
+    "vt 1w4ts",
+    "ww5t"
+   ],
+   "body": "Three still targets on the wall; every kill spawns another one. It is pure flicking: with no target movement, all that is left is the movement of the hand. It is the ONLY scenario in the catalog that measures overshoot, corrections and efficiency target by target, which makes it the lab for players who go past the target or snake their way into it. Common mistakes: leaving too fast and going past the target, correcting three times, clicking before the crosshair stops.",
+   "progress": "The tiers only shrink the target. To fix overshoot, the right tier is the one where you can STOP on top of the target; speed comes later.",
+   "kovaaks": [
+    "VT 1w4ts",
+    "VT 1w3ts",
+    "VT 1w2ts",
+    "VT ww5t"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "lakaim-medidas",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:trilho",
+   "kind": "cenario",
+   "title": "VT Frogtagon: Linear Clicking — targets in straight lines",
+   "families": [
+    "trilho"
+   ],
+   "measures": [
+    "time_to_kill_ms",
+    "reaction_ms",
+    "direction_error_deg"
+   ],
+   "tags": [
+    "click ahead",
+    "clicking",
+    "floating heads",
+    "frogtagon",
+    "read the path",
+    "linear",
+    "linear clicking",
+    "predictable path",
+    "vt frogtagon"
+   ],
+   "body": "Two targets moving in straight lines and bouncing off the edges. The path is predictable, so it trains READING the movement and clicking where the target will be, instead of chasing it. Common mistake: running after the target and always arriving a bit late, when you could have waited on its path.",
+   "progress": "The tiers shrink the target and speed up the line.",
+   "kovaaks": [
+    "VT Frogtagon",
+    "VT Floating Heads"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:fio",
+   "kind": "cenario",
+   "title": "VT PGT: Precise Tracking — small target on smooth curves",
+   "families": [
+    "fio"
+   ],
+   "measures": [
+    "error_deg",
+    "lead_deg",
+    "tempo_na_mira"
+   ],
+   "tags": [
+    "small target",
+    "smooth curves",
+    "pgt",
+    "precise tracking",
+    "precise",
+    "smoothness",
+    "snake track",
+    "smooth",
+    "tracking",
+    "vt pgt"
+   ],
+   "body": "A small target on smooth curves; hold the click and stay on it. It trains tracking smoothness and precision: the movement has to be continuous, with no jerks. Common mistakes: falling behind the target on the curves, jerking to catch up with it, letting go of the click by accident.",
+   "progress": "The tiers shrink the target, speed it up and tighten the curves. If your tracking is shaky or jerky, start at Novice even if it looks easy.",
+   "kovaaks": [
+    "VT PGT",
+    "VT Snake Track"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:vespa",
+   "kind": "cenario",
+   "title": "VT Aether: Reactive Tracking — changes direction suddenly",
+   "families": [
+    "vespa"
+   ],
+   "measures": [
+    "reversal_lag_ms",
+    "error_deg",
+    "lead_deg",
+    "tempo_na_mira"
+   ],
+   "tags": [
+    "aether",
+    "air angelic",
+    "erratic",
+    "ground",
+    "direction change",
+    "reactive tracking",
+    "realign",
+    "reactivity",
+    "reactive",
+    "tracking",
+    "vt aether"
+   ],
+   "body": "A target that changes direction without warning. It trains reacting to the turn and realigning fast, which is tracking an enemy who ADAD strafes. Common mistakes: trying to predict the next direction (and guessing the wrong side), a tense hand that is slow to change direction.",
+   "progress": "The tiers shrink the target, speed it up and shorten the time between turns.",
+   "kovaaks": [
+    "VT Aether",
+    "VT Ground"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:orbita",
+   "kind": "cenario",
+   "title": "VT Raw Control: Control Tracking — large target, whole wall",
+   "families": [
+    "orbita"
+   ],
+   "measures": [
+    "error_deg",
+    "lead_deg",
+    "tempo_na_mira"
+   ],
+   "tags": [
+    "arm",
+    "control tracking",
+    "control",
+    "controlsphere",
+    "large movement",
+    "raw control",
+    "rhythm",
+    "tracking",
+    "vt raw control"
+   ],
+   "body": "A large target that travels across the whole wall in curves. It trains control of large arm movements while keeping the rhythm. Common mistakes: doing the large movement with the wrist only and losing the target on the curve, falling behind because the hand stopped to 'adjust'.",
+   "progress": "The tiers shrink the target and speed it up.",
+   "kovaaks": [
+    "VT Raw Control",
+    "VT Controlsphere"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:relampago",
+   "kind": "cenario",
+   "title": "VT DotTS: Speed Switching — 3 still targets",
+   "families": [
+    "relampago"
+   ],
+   "measures": [
+    "switch_ms",
+    "time_to_kill_ms",
+    "aproveitamento"
+   ],
+   "tags": [
+    "still targets",
+    "dotts",
+    "eddiets",
+    "speed switching",
+    "switching",
+    "target switching",
+    "switch targets",
+    "speed",
+    "voxts",
+    "vt dotts"
+   ],
+   "body": "Three still targets that die while you hold the click with the crosshair on them. It trains switching targets fast and arriving stable on the next one. Common mistakes: stopping and looking for the next target only after the kill, overshooting the next one.",
+   "progress": "The tiers shrink the target (and health goes up a little).",
+   "kovaaks": [
+    "VT DotTS",
+    "VT EddieTS"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:esquiva",
+   "kind": "cenario",
+   "title": "VT FlyTS: Evasive Switching — zigzagging targets",
+   "families": [
+    "esquiva"
+   ],
+   "measures": [
+    "switch_ms",
+    "time_to_kill_ms",
+    "aproveitamento"
+   ],
+   "tags": [
+    "avasivets",
+    "driftts",
+    "erratic",
+    "evasive switching",
+    "evasive",
+    "flyts",
+    "switching",
+    "switch between moving targets",
+    "vt flyts",
+    "zigzag"
+   ],
+   "body": "Three targets fleeing in a zigzag; hold until it dies and move on to the next one. It combines reactive tracking with target switching. Common mistakes: losing the target when it turns, holding the click with the crosshair off it.",
+   "progress": "The tiers shrink the target, speed it up and make the turns shorter.",
+   "kovaaks": [
+    "VT FlyTS",
+    "VT DriftTS"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:ricochete",
+   "kind": "cenario",
+   "title": "VT Penta Bounce: Stability Switching — targets bouncing in straight lines",
+   "families": [
+    "ricochete"
+   ],
+   "measures": [
+    "aproveitamento",
+    "switch_ms",
+    "time_to_kill_ms"
+   ],
+   "tags": [
+    "controlts",
+    "stability",
+    "linear",
+    "penta bounce",
+    "steady hold",
+    "stability switching",
+    "switching",
+    "predictable path",
+    "vt penta bounce"
+   ],
+   "body": "Three targets bouncing in straight lines. The path is predictable, so the challenge is staying STEADY on the target while holding and switching without shaking. Common mistakes: holding with the crosshair wobbling on the edge of the target, switching too early and leaving the target alive.",
+   "progress": "The tiers shrink the target and speed it up.",
+   "kovaaks": [
+    "VT Penta Bounce",
+    "VT ControlTS"
+   ],
+   "sources": [
+    "lakaim-catalogo",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:flick",
+   "kind": "cenario",
+   "title": "Lakaim diagnostic Flick",
+   "families": [
+    "flick"
+   ],
+   "measures": [
+    "reaction_ms",
+    "anticipated",
+    "direction_error_deg",
+    "overshoot_deg",
+    "primary_end_error_deg",
+    "corrections",
+    "efficiency",
+    "time_to_kill_ms"
+   ],
+   "tags": [
+    "diagnostic",
+    "flick",
+    "x-ray",
+    "by distance",
+    "distance bins"
+   ],
+   "body": "One target at a time, spawning in a random direction from the crosshair (version 2 onward). It measures the whole flick mechanism, split by distance (near, medium, far). It is for DIAGNOSING and for checking whether a focus worked, not for daily training. Version 1 sessions spawned inside a fixed rectangle and rewarded guessing: do not compare anticipation across versions.",
+   "progress": "Repeat it from time to time (for example, once a week) to see the trend of the measures.",
+   "kovaaks": [],
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:tracking",
+   "kind": "cenario",
+   "title": "Lakaim diagnostic Tracking",
+   "families": [
+    "tracking"
+   ],
+   "measures": [
+    "error_deg",
+    "lead_deg",
+    "reversal_lag_ms",
+    "tempo_na_mira"
+   ],
+   "tags": [
+    "diagnostic",
+    "tracking",
+    "x-ray",
+    "reversal"
+   ],
+   "body": "A target that goes back and forth, changing direction. It measures mean error, whether the crosshair runs ahead of or behind the target, and the realign delay after each reversal. It is for diagnosing the kind of tracking problem before choosing between VT PGT, VT Aether and VT Raw Control.",
+   "progress": "Repeat it from time to time to see the trend.",
+   "kovaaks": [],
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:faisca-adaptativo",
+   "kind": "cenario",
+   "title": "VT Pasu Adaptive (difficulty staircase)",
+   "families": [
+    "faisca"
+   ],
+   "measures": [
+    "equilibrium"
+   ],
+   "tags": [
+    "adaptive",
+    "staircase",
+    "equilibrium",
+    "automatic difficulty",
+    "sweet spot"
+   ],
+   "body": "The staircase adjusts the strafe speed target by target: two wins in a row make it harder, one loss makes it easier. The player ends up hitting ~70% BY DESIGN; the result is the equilibrium (the speed where it settles). It is training always at the right difficulty, good for players who don't know which tier to pick or who are stuck on a fixed tier. Do not compare the equilibrium with the fixed VT Pasu score.",
+   "progress": "A higher equilibrium across adaptive sessions = progress. If the staircase did not converge, it needs another session; there is no number.",
+   "kovaaks": [],
+   "sources": [
+    "lakaim-catalogo",
+    "challenge-point"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "cenario:gerado",
+   "kind": "cenario",
+   "title": "Scenarios generated from Valorant matches",
+   "families": [
+    "gerado"
+   ],
+   "measures": [
+    "reach_ms",
+    "first_shot_on_body",
+    "head_offset_pitch",
+    "overshoot_deg",
+    "equilibrium"
+   ],
+   "tags": [
+    "generated",
+    "match",
+    "valorant",
+    "duels",
+    "transfer",
+    "real game",
+    "head",
+    "generated map"
+   ],
+   "body": "Created by the coach from the duels of a recorded match: targets spawn at the angles where the enemies appeared, with their movement, and the target size shrinks down to the real head (equilibrium radius). It is the scenario closest to the player's own game and the one that transfers the most. The focus is picked from the duels: 'lentos' (slow), 'primeiro_tiro' (first shot), 'overshoot' or 'todos' (all).",
+   "progress": "The map's stars go up as the equilibrium radius gets closer to the real head.",
+   "kovaaks": [],
+   "sources": [
+    "lakaim-gerador"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:overshoot",
+   "kind": "fraqueza",
+   "title": "Goes past the target (overshoot, overflick)",
+   "families": [
+    "grade",
+    "flick",
+    "faisca"
+   ],
+   "measures": [
+    "overshoot_deg",
+    "overshoot_past_edge"
+   ],
+   "tags": [
+    "overshoot",
+    "overflick",
+    "going past the target",
+    "past the edge",
+    "braking",
+    "stopping on the target"
+   ],
+   "body": "Sign: high overshoot and a high 'past the edge' rate, especially if it grows a lot on far targets. The hand accelerates well but does not brake: the speed carries on to the end of the movement. Hand cue (focus on the effect): 'land the crosshair on the target as if it were fragile'; the speed comes out at the start and dies at the end.",
+   "recommend": [
     {
-      "id": "cenario:faisca",
-      "kind": "cenario",
-      "title": "VT Pasu: Dynamic Clicking — strafing target",
-      "families": [
-        "faisca"
-      ],
-      "measures": [
-        "time_to_kill_ms",
-        "reaction_ms",
-        "direction_error_deg",
-        "anticipated"
-      ],
-      "tags": [
-        "target that switches sides",
-        "click timing",
-        "clicking",
-        "dynamic",
-        "domiclick",
-        "dynamic clicking",
-        "pasu",
-        "popcorn",
-        "strafe",
-        "vt pasu"
-      ],
-      "body": "A single target, strafing and reversing sides. It trains getting to a moving target and clicking the moment the crosshair is on it, including right after the reversal. It is the clicking drill closest to an enemy switching sides in game. Common mistakes: clicking late after the reversal (the crosshair trails behind), and spamming clicks hoping one lands.",
-      "progress": "The tiers shrink the target and speed up the strafe. There is an adaptive mode: the staircase finds the speed at which the player hits ~70%.",
-      "kovaaks": [
-        "VT Pasu",
-        "VT Popcorn"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
+     "scenario": "grade",
+     "why": "still targets isolate the braking, and it is the only scenario that measures overshoot target by target"
     },
     {
-      "id": "cenario:grade",
-      "kind": "cenario",
-      "title": "VT 1w4ts: Static Clicking — 3 still targets",
-      "families": [
-        "grade"
-      ],
-      "measures": [
-        "overshoot_deg",
-        "corrections",
-        "primary_end_error_deg",
-        "efficiency",
-        "overshoot_past_edge",
-        "undershoot",
-        "time_to_kill_ms"
-      ],
-      "tags": [
-        "1w2ts",
-        "1w3ts",
-        "1w4ts",
-        "still targets",
-        "clicking",
-        "static",
-        "flick",
-        "precision",
-        "static clicking",
-        "vt 1w4ts",
-        "ww5t"
-      ],
-      "body": "Three still targets on the wall; every kill spawns another one. It is pure flicking: with no target movement, all that is left is the movement of the hand. It is the ONLY scenario in the catalog that measures overshoot, corrections and efficiency target by target, which makes it the lab for players who go past the target or snake their way into it. Common mistakes: leaving too fast and going past the target, correcting three times, clicking before the crosshair stops.",
-      "progress": "The tiers only shrink the target. To fix overshoot, the right tier is the one where you can STOP on top of the target; speed comes later.",
-      "kovaaks": [
-        "VT 1w4ts",
-        "VT 1w3ts",
-        "VT 1w2ts",
-        "VT ww5t"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "lakaim-medidas",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:trilho",
-      "kind": "cenario",
-      "title": "VT Frogtagon: Linear Clicking — targets in straight lines",
-      "families": [
-        "trilho"
-      ],
-      "measures": [
-        "time_to_kill_ms",
-        "reaction_ms",
-        "direction_error_deg"
-      ],
-      "tags": [
-        "click ahead",
-        "clicking",
-        "floating heads",
-        "frogtagon",
-        "read the path",
-        "linear",
-        "linear clicking",
-        "predictable path",
-        "vt frogtagon"
-      ],
-      "body": "Two targets moving in straight lines and bouncing off the edges. The path is predictable, so it trains READING the movement and clicking where the target will be, instead of chasing it. Common mistake: running after the target and always arriving a bit late, when you could have waited on its path.",
-      "progress": "The tiers shrink the target and speed up the line.",
-      "kovaaks": [
-        "VT Frogtagon",
-        "VT Floating Heads"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:fio",
-      "kind": "cenario",
-      "title": "VT PGT: Precise Tracking — small target on smooth curves",
-      "families": [
-        "fio"
-      ],
-      "measures": [
-        "error_deg",
-        "lead_deg",
-        "tempo_na_mira"
-      ],
-      "tags": [
-        "small target",
-        "smooth curves",
-        "pgt",
-        "precise tracking",
-        "precise",
-        "smoothness",
-        "snake track",
-        "smooth",
-        "tracking",
-        "vt pgt"
-      ],
-      "body": "A small target on smooth curves; hold the click and stay on it. It trains tracking smoothness and precision: the movement has to be continuous, with no jerks. Common mistakes: falling behind the target on the curves, jerking to catch up with it, letting go of the click by accident.",
-      "progress": "The tiers shrink the target, speed it up and tighten the curves. If your tracking is shaky or jerky, start at Novice even if it looks easy.",
-      "kovaaks": [
-        "VT PGT",
-        "VT Snake Track"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:vespa",
-      "kind": "cenario",
-      "title": "VT Aether: Reactive Tracking — changes direction suddenly",
-      "families": [
-        "vespa"
-      ],
-      "measures": [
-        "reversal_lag_ms",
-        "error_deg",
-        "lead_deg",
-        "tempo_na_mira"
-      ],
-      "tags": [
-        "aether",
-        "air angelic",
-        "erratic",
-        "ground",
-        "direction change",
-        "reactive tracking",
-        "realign",
-        "reactivity",
-        "reactive",
-        "tracking",
-        "vt aether"
-      ],
-      "body": "A target that changes direction without warning. It trains reacting to the turn and realigning fast, which is tracking an enemy who ADAD strafes. Common mistakes: trying to predict the next direction (and guessing the wrong side), a tense hand that is slow to change direction.",
-      "progress": "The tiers shrink the target, speed it up and shorten the time between turns.",
-      "kovaaks": [
-        "VT Aether",
-        "VT Ground"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:orbita",
-      "kind": "cenario",
-      "title": "VT Raw Control: Control Tracking — large target, whole wall",
-      "families": [
-        "orbita"
-      ],
-      "measures": [
-        "error_deg",
-        "lead_deg",
-        "tempo_na_mira"
-      ],
-      "tags": [
-        "arm",
-        "control tracking",
-        "control",
-        "controlsphere",
-        "large movement",
-        "raw control",
-        "rhythm",
-        "tracking",
-        "vt raw control"
-      ],
-      "body": "A large target that travels across the whole wall in curves. It trains control of large arm movements while keeping the rhythm. Common mistakes: doing the large movement with the wrist only and losing the target on the curve, falling behind because the hand stopped to 'adjust'.",
-      "progress": "The tiers shrink the target and speed it up.",
-      "kovaaks": [
-        "VT Raw Control",
-        "VT Controlsphere"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:relampago",
-      "kind": "cenario",
-      "title": "VT DotTS: Speed Switching — 3 still targets",
-      "families": [
-        "relampago"
-      ],
-      "measures": [
-        "switch_ms",
-        "time_to_kill_ms",
-        "aproveitamento"
-      ],
-      "tags": [
-        "still targets",
-        "dotts",
-        "eddiets",
-        "speed switching",
-        "switching",
-        "target switching",
-        "switch targets",
-        "speed",
-        "voxts",
-        "vt dotts"
-      ],
-      "body": "Three still targets that die while you hold the click with the crosshair on them. It trains switching targets fast and arriving stable on the next one. Common mistakes: stopping and looking for the next target only after the kill, overshooting the next one.",
-      "progress": "The tiers shrink the target (and health goes up a little).",
-      "kovaaks": [
-        "VT DotTS",
-        "VT EddieTS"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:esquiva",
-      "kind": "cenario",
-      "title": "VT FlyTS: Evasive Switching — zigzagging targets",
-      "families": [
-        "esquiva"
-      ],
-      "measures": [
-        "switch_ms",
-        "time_to_kill_ms",
-        "aproveitamento"
-      ],
-      "tags": [
-        "avasivets",
-        "driftts",
-        "erratic",
-        "evasive switching",
-        "evasive",
-        "flyts",
-        "switching",
-        "switch between moving targets",
-        "vt flyts",
-        "zigzag"
-      ],
-      "body": "Three targets fleeing in a zigzag; hold until it dies and move on to the next one. It combines reactive tracking with target switching. Common mistakes: losing the target when it turns, holding the click with the crosshair off it.",
-      "progress": "The tiers shrink the target, speed it up and make the turns shorter.",
-      "kovaaks": [
-        "VT FlyTS",
-        "VT DriftTS"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:ricochete",
-      "kind": "cenario",
-      "title": "VT Penta Bounce: Stability Switching — targets bouncing in straight lines",
-      "families": [
-        "ricochete"
-      ],
-      "measures": [
-        "aproveitamento",
-        "switch_ms",
-        "time_to_kill_ms"
-      ],
-      "tags": [
-        "controlts",
-        "stability",
-        "linear",
-        "penta bounce",
-        "steady hold",
-        "stability switching",
-        "switching",
-        "predictable path",
-        "vt penta bounce"
-      ],
-      "body": "Three targets bouncing in straight lines. The path is predictable, so the challenge is staying STEADY on the target while holding and switching without shaking. Common mistakes: holding with the crosshair wobbling on the edge of the target, switching too early and leaving the target alive.",
-      "progress": "The tiers shrink the target and speed it up.",
-      "kovaaks": [
-        "VT Penta Bounce",
-        "VT ControlTS"
-      ],
-      "sources": [
-        "lakaim-catalogo",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:flick",
-      "kind": "cenario",
-      "title": "Lakaim diagnostic Flick",
-      "families": [
-        "flick"
-      ],
-      "measures": [
-        "reaction_ms",
-        "anticipated",
-        "direction_error_deg",
-        "overshoot_deg",
-        "primary_end_error_deg",
-        "corrections",
-        "efficiency",
-        "time_to_kill_ms"
-      ],
-      "tags": [
-        "diagnostic",
-        "flick",
-        "x-ray",
-        "by distance",
-        "distance bins"
-      ],
-      "body": "One target at a time, spawning in a random direction from the crosshair (version 2 onward). It measures the whole flick mechanism, split by distance (near, medium, far). It is for DIAGNOSING and for checking whether a focus worked, not for daily training. Version 1 sessions spawned inside a fixed rectangle and rewarded guessing: do not compare anticipation across versions.",
-      "progress": "Repeat it from time to time (for example, once a week) to see the trend of the measures.",
-      "kovaaks": [],
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:tracking",
-      "kind": "cenario",
-      "title": "Lakaim diagnostic Tracking",
-      "families": [
-        "tracking"
-      ],
-      "measures": [
-        "error_deg",
-        "lead_deg",
-        "reversal_lag_ms",
-        "tempo_na_mira"
-      ],
-      "tags": [
-        "diagnostic",
-        "tracking",
-        "x-ray",
-        "reversal"
-      ],
-      "body": "A target that goes back and forth, changing direction. It measures mean error, whether the crosshair runs ahead of or behind the target, and the realign delay after each reversal. It is for diagnosing the kind of tracking problem before choosing between VT PGT, VT Aether and VT Raw Control.",
-      "progress": "Repeat it from time to time to see the trend.",
-      "kovaaks": [],
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:faisca-adaptativo",
-      "kind": "cenario",
-      "title": "VT Pasu Adaptive (difficulty staircase)",
-      "families": [
-        "faisca"
-      ],
-      "measures": [
-        "equilibrium"
-      ],
-      "tags": [
-        "adaptive",
-        "staircase",
-        "equilibrium",
-        "automatic difficulty",
-        "sweet spot"
-      ],
-      "body": "The staircase adjusts the strafe speed target by target: two wins in a row make it harder, one loss makes it easier. The player ends up hitting ~70% BY DESIGN; the result is the equilibrium (the speed where it settles). It is training always at the right difficulty, good for players who don't know which tier to pick or who are stuck on a fixed tier. Do not compare the equilibrium with the fixed VT Pasu score.",
-      "progress": "A higher equilibrium across adaptive sessions = progress. If the staircase did not converge, it needs another session; there is no number.",
-      "kovaaks": [],
-      "sources": [
-        "lakaim-catalogo",
-        "challenge-point"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "cenario:gerado",
-      "kind": "cenario",
-      "title": "Scenarios generated from Valorant matches",
-      "families": [
-        "gerado"
-      ],
-      "measures": [
-        "reach_ms",
-        "first_shot_on_body",
-        "head_offset_pitch",
-        "overshoot_deg",
-        "equilibrium"
-      ],
-      "tags": [
-        "generated",
-        "match",
-        "valorant",
-        "duels",
-        "transfer",
-        "real game",
-        "head",
-        "generated map"
-      ],
-      "body": "Created by the coach from the duels of a recorded match: targets spawn at the angles where the enemies appeared, with their movement, and the target size shrinks down to the real head (equilibrium radius). It is the scenario closest to the player's own game and the one that transfers the most. The focus is picked from the duels: 'lentos' (slow), 'primeiro_tiro' (first shot), 'overshoot' or 'todos' (all).",
-      "progress": "The map's stars go up as the equilibrium radius gets closer to the real head.",
-      "kovaaks": [],
-      "sources": [
-        "lakaim-gerador"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:overshoot",
-      "kind": "fraqueza",
-      "title": "Goes past the target (overshoot, overflick)",
-      "families": [
-        "grade",
-        "flick",
-        "faisca"
-      ],
-      "measures": [
-        "overshoot_deg",
-        "overshoot_past_edge"
-      ],
-      "tags": [
-        "overshoot",
-        "overflick",
-        "going past the target",
-        "past the edge",
-        "braking",
-        "stopping on the target"
-      ],
-      "body": "Sign: high overshoot and a high 'past the edge' rate, especially if it grows a lot on far targets. The hand accelerates well but does not brake: the speed carries on to the end of the movement. Hand cue (focus on the effect): 'land the crosshair on the target as if it were fragile'; the speed comes out at the start and dies at the end.",
-      "recommend": [
-        {
-          "scenario": "grade",
-          "why": "still targets isolate the braking, and it is the only scenario that measures overshoot target by target"
-        },
-        {
-          "scenario": "flick",
-          "why": "check afterwards, by distance, whether overshoot dropped on the far targets"
-        }
-      ],
-      "check": "overshoot and 'past the edge' drop; corrections should not go up (if they do, the player started braking too early).",
-      "sources": [
-        "lakaim-medidas",
-        "wulf-revisao"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:correcoes",
-      "kind": "fraqueza",
-      "title": "Lots of corrections, falls short (underflick, snaking)",
-      "families": [
-        "grade",
-        "flick"
-      ],
-      "measures": [
-        "corrections",
-        "undershoot",
-        "primary_end_error_deg",
-        "efficiency"
-      ],
-      "tags": [
-        "corrections",
-        "micro-adjustments",
-        "micro adjustment",
-        "underflick",
-        "falling short",
-        "snaking",
-        "incomplete flick"
-      ],
-      "body": "Sign: median corrections at 2 or more, a high 'fell short' rate, a large error at end of flick, low efficiency. The first movement does not do the job and the crosshair 'fishes' for the target over several adjustments. Hand cue: one decisive first movement, even if it stops a little short, and ONE clean correction.",
-      "recommend": [
-        {
-          "scenario": "grade",
-          "why": "measures corrections and 'fell short' target by target"
-        },
-        {
-          "scenario": "relampago",
-          "why": "switching targets forces you to reach the next one in one go"
-        }
-      ],
-      "check": "corrections close to 1 and a smaller error at end of flick, without overshoot going up.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:antecipacao",
-      "kind": "fraqueza",
-      "title": "Guesses before seeing the target (high anticipation)",
-      "families": [
-        "flick",
-        "grade",
-        "faisca"
-      ],
-      "measures": [
-        "anticipated",
-        "wrong_direction",
-        "direction_error_deg"
-      ],
-      "tags": [
-        "anticipation",
-        "guessing",
-        "guess",
-        "predicting",
-        "pre-aiming the spawn",
-        "betting",
-        "moving early"
-      ],
-      "body": "Sign: a high anticipation rate (movements that start before 100 ms, too fast to have seen the target). It almost always comes with direction error. It is a bet: with a random spawn it goes the wrong way. Hand cue: wait to see the target; honest reaction gets faster over time, guessing doesn't. Note: old Flick sessions (version 1) rewarded guessing because of the predictable spawn. With high anticipation, do NOT praise the speed (time to kill, kills per minute): it comes from the guessing and will drop once the player waits to see the target; say so, so the drop doesn't look like getting worse.",
-      "recommend": [
-        {
-          "scenario": "grade",
-          "why": "still targets in varied positions; you can practice waiting to see without rushing"
-        },
-        {
-          "scenario": "flick",
-          "why": "the random spawn (version 2) shows whether the guessing went down"
-        }
-      ],
-      "check": "anticipation drops and direction error drops with it; reaction and time to kill may go up a little at first, and that is expected.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:direcao",
-      "kind": "fraqueza",
-      "title": "Starts in the wrong direction (direction error)",
-      "families": [
-        "grade",
-        "faisca",
-        "flick"
-      ],
-      "measures": [
-        "direction_error_deg",
-        "wrong_direction"
-      ],
-      "tags": [
-        "wrong direction",
-        "direction error",
-        "starting off-line",
-        "hand before the eyes"
-      ],
-      "body": "Sign: direction error above ~10° or a high 'wrong direction' rate. The hand moves before the eyes have found the target. If anticipation is also high, the cause is guessing (see the anticipation card). Hand cue: the eyes go to the target first, the hand follows the eyes.",
-      "recommend": [
-        {
-          "scenario": "grade",
-          "why": "pure flicking on still targets"
-        },
-        {
-          "scenario": "faisca",
-          "why": "then, with a moving target"
-        }
-      ],
-      "check": "direction error below 10° and 'wrong direction' close to zero.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:reacao",
-      "kind": "fraqueza",
-      "title": "Slow reaction",
-      "families": [
-        "faisca",
-        "relampago",
-        "flick"
-      ],
-      "measures": [
-        "reaction_ms",
-        "time_to_kill_ms"
-      ],
-      "tags": [
-        "reaction",
-        "reflexes",
-        "reaction time",
-        "slow to start"
-      ],
-      "body": "Sign: reaction above ~250 ms (200–250 is normal, under ~180 is fast). Reaction improves less with training than precision does: before going after it, check that it isn't the day's fatigue and that the problem isn't in getting there (corrections), which usually costs more. Never 'improve' reaction by guessing. Cue: relaxed eyes on the center, without hunting for the target before it appears. Split the time to kill into its two halves: the reaction (until the movement starts) and the movement (from the start until arriving). If the movement is also slow with perfect precision, the player goes slowly so as not to miss: the drill is to loosen the hand, accepting a little error.",
-      "recommend": [
-        {
-          "scenario": "faisca",
-          "why": "a target that switches sides asks for a reaction at every reversal"
-        },
-        {
-          "scenario": "relampago",
-          "why": "many quick decisions per minute"
-        }
-      ],
-      "check": "reaction drops WITHOUT anticipation going up.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:tempo-ate-abate",
-      "kind": "fraqueza",
-      "title": "Slow to kill even with good precision (clicking)",
-      "families": [
-        "faisca",
-        "grade",
-        "trilho"
-      ],
-      "measures": [
-        "time_to_kill_ms"
-      ],
-      "tags": [
-        "time to kill",
-        "hesitating",
-        "slow to click",
-        "over-confirming",
-        "slow"
-      ],
-      "body": "Sign: high time to kill with good accuracy. Before prescribing, BREAK IT DOWN: reaction + getting there (corrections) + the time spent sitting on the target before the click. If reaction and corrections are fine, what is left is hesitation: the player over-confirms before clicking. Cue: click when the crosshair arrives and stops, without the second 'double-check'.",
-      "recommend": [
-        {
-          "scenario": "grade",
-          "why": "shows whether the time goes into corrections or into hesitation"
-        },
-        {
-          "scenario": "faisca-adaptativo",
-          "why": "the staircase punishes slowness (2 s test) without punishing accuracy"
-        }
-      ],
-      "check": "time to kill drops with accuracy holding steady.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:tracking-atras",
-      "kind": "fraqueza",
-      "title": "Falls behind the target in tracking",
-      "families": [
-        "fio",
-        "orbita",
-        "tracking"
-      ],
-      "measures": [
-        "lead_deg",
-        "error_deg",
-        "tempo_na_mira"
-      ],
-      "tags": [
-        "behind the target",
-        "lag",
-        "chasing",
-        "trailing",
-        "late tracking"
-      ],
-      "body": "Sign: negative ahead/behind (the crosshair runs behind) with a high mean error. The player chases the target instead of moving with it. Hand cue: look at the target, not at the crosshair, and keep the crosshair 'glued' to its center.",
-      "recommend": [
-        {
-          "scenario": "fio",
-          "why": "smooth, predictable curves: you can learn to move with it"
-        },
-        {
-          "scenario": "orbita",
-          "why": "if the lag shows up on large (arm) movements"
-        }
-      ],
-      "check": "ahead/behind close to zero and time on target goes up.",
-      "sources": [
-        "lakaim-medidas",
-        "wulf-revisao"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:tracking-a-frente",
-      "kind": "fraqueza",
-      "title": "Leads too much in tracking (runs ahead)",
-      "families": [
-        "vespa",
-        "fio",
-        "tracking"
-      ],
-      "measures": [
-        "lead_deg",
-        "error_deg"
-      ],
-      "tags": [
-        "ahead of the target",
-        "leading too much",
-        "predicting the path",
-        "overtrack"
-      ],
-      "body": "Sign: positive and high ahead/behind. The hand predicts the path and goes past the target, and on the turns it ends up on the wrong side. Hand cue: stick to the center of the target and react to what it does, not to what you imagine it will do.",
-      "recommend": [
-        {
-          "scenario": "vespa",
-          "why": "the sudden turns punish predicting"
-        },
-        {
-          "scenario": "fio",
-          "why": "to practice moving with it without leading"
-        }
-      ],
-      "check": "ahead/behind drops to close to zero without turning negative.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:suavidade",
-      "kind": "fraqueza",
-      "title": "Shaky or jerky tracking (smoothness)",
-      "families": [
-        "fio",
-        "orbita",
-        "tracking"
-      ],
-      "measures": [
-        "error_deg",
-        "tempo_na_mira"
-      ],
-      "tags": [
-        "smoothness",
-        "smooth",
-        "shaky",
-        "jerky",
-        "tremor",
-        "tense hand",
-        "grip"
-      ],
-      "body": "Sign: high mean error and low time on target even with ahead/behind close to zero: the crosshair wobbles around the target. It is usually tension in the hand or a tight grip. Here the body cue is the exception that applies: 'loosen your grip', 'relax your shoulder'. Then, focus on the effect: one continuous movement, without stopping to adjust.",
-      "recommend": [
-        {
-          "scenario": "fio",
-          "why": "a small target and smooth curves expose every jerk"
-        },
-        {
-          "scenario": "orbita",
-          "why": "if the jerks show up on large movements"
-        }
-      ],
-      "check": "mean error drops and time on target goes up.",
-      "sources": [
-        "lakaim-medidas",
-        "wulf-revisao"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:realinhar",
-      "kind": "fraqueza",
-      "title": "Slow to realign when the target turns (reactivity)",
-      "families": [
-        "vespa",
-        "esquiva",
-        "tracking"
-      ],
-      "measures": [
-        "reversal_lag_ms",
-        "realinhamentos_perdidos"
-      ],
-      "tags": [
-        "realign",
-        "reactivity",
-        "turn",
-        "reversal",
-        "adad",
-        "direction change"
-      ],
-      "body": "Sign: high realign delay (above ~350 ms is a missed realign). The hand is slow to change direction, often because it is tense or following the imagined path. Hand cue: a loose hand to react to the turn; don't follow the path you imagine.",
-      "recommend": [
-        {
-          "scenario": "vespa",
-          "why": "sudden turns, one after another"
-        },
-        {
-          "scenario": "esquiva",
-          "why": "the same reactivity, with target switching"
-        }
-      ],
-      "check": "realign delay drops and there are fewer lost realigns.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:troca-lenta",
-      "kind": "fraqueza",
-      "title": "Slow target switching (switching)",
-      "families": [
-        "relampago",
-        "esquiva",
-        "ricochete"
-      ],
-      "measures": [
-        "switch_ms",
-        "time_to_kill_ms"
-      ],
-      "tags": [
-        "slow switching",
-        "target switching",
-        "switch targets",
-        "looking for the next one",
-        "switch"
-      ],
-      "body": "Sign: high switch time (from a kill until damage starts on the next target). The player only looks for the next target after the current one dies. Hand cue: your eyes are already looking for the next one while the current one is dying; the hand goes with them the instant of the kill.",
-      "recommend": [
-        {
-          "scenario": "relampago",
-          "why": "still targets isolate the switch"
-        },
-        {
-          "scenario": "esquiva",
-          "why": "then, with the targets fleeing"
-        }
-      ],
-      "check": "switch time drops without fire efficiency dropping.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:aproveitamento",
-      "kind": "fraqueza",
-      "title": "Holds the click off the target (low fire efficiency)",
-      "families": [
-        "ricochete",
-        "esquiva",
-        "relampago"
-      ],
-      "measures": [
-        "aproveitamento"
-      ],
-      "tags": [
-        "fire efficiency",
-        "holding off target",
-        "stability",
-        "spraying off target",
-        "holding the click"
-      ],
-      "body": "Sign: low fire efficiency (a good part of the time holding the click with the crosshair off any target). There is a lack of stability on the target, or the player holds the click during the switch. Cue: hold only with the crosshair on the target; when switching, the crosshair gets there first.",
-      "recommend": [
-        {
-          "scenario": "ricochete",
-          "why": "predictable path: you can focus on staying steady on the target"
-        },
-        {
-          "scenario": "esquiva",
-          "why": "then, with unpredictable targets"
-        }
-      ],
-      "check": "fire efficiency goes up with time to kill steady or lower.",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:mira-baixa",
-      "kind": "fraqueza",
-      "title": "Low crosshair and first shot on the body (matches)",
-      "families": [
-        "gerado"
-      ],
-      "measures": [
-        "head_offset_pitch",
-        "first_shot_on_body"
-      ],
-      "tags": [
-        "crosshair placement",
-        "low crosshair",
-        "crosshair height",
-        "head height",
-        "first shot",
-        "valorant"
-      ],
-      "body": "Sign: in the duels, the head tends to be above the crosshair (positive head height relative to the crosshair) and the first shot rarely lands on the body. It is the most common mistake: the crosshair travels at floor or chest height. Cue: the crosshair travels at head height and along the angles where the enemy shows up, BEFORE they show up. This gets fixed in the game, and the generated scenario trains the real angles.",
-      "recommend": [
-        {
-          "scenario": "gerado:primeiro_tiro",
-          "why": "targets at the duel angles, focused on first shots off the body"
-        }
-      ],
-      "check": "in the next recorded match, head height relative to the crosshair close to zero and more first shots on the body.",
-      "sources": [
-        "lakaim-gerador"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:chegada-lenta-partida",
-      "kind": "fraqueza",
-      "title": "The crosshair is slow to reach the head (matches)",
-      "families": [
-        "gerado"
-      ],
-      "measures": [
-        "reach_ms",
-        "flick_deg"
-      ],
-      "tags": [
-        "slow to arrive",
-        "slow in duels",
-        "slow to aim",
-        "valorant",
-        "in-game flick"
-      ],
-      "body": "Sign: high time for the crosshair to reach the head in the duels. Check whether the flicks were long (bad crosshair placement) or short and still slow (mechanics). If they were long, the first fix is the placement, not the hand.",
-      "recommend": [
-        {
-          "scenario": "gerado:lentos",
-          "why": "trains exactly the duel angles where the crosshair was slow"
-        },
-        {
-          "scenario": "faisca",
-          "why": "if the problem is reaching a moving target"
-        }
-      ],
-      "check": "in the next recorded match, the time to reach the head drops.",
-      "sources": [
-        "lakaim-gerador"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "fraqueza:overshoot-partida",
-      "kind": "fraqueza",
-      "title": "Goes past the head in duels (matches)",
-      "families": [
-        "gerado",
-        "grade"
-      ],
-      "measures": [
-        "overshoot_deg"
-      ],
-      "tags": [
-        "overshoot",
-        "overflick",
-        "going past the head",
-        "valorant"
-      ],
-      "body": "Sign: high overshoot in the duels, measured against the head at that moment. Same fix as overshoot in the trainer, at the real angles. Cue: land the crosshair on the head; the speed comes out at the start and dies at the end.",
-      "recommend": [
-        {
-          "scenario": "gerado:overshoot",
-          "why": "the angles and the enemy movement from that match"
-        },
-        {
-          "scenario": "grade",
-          "why": "to isolate the braking on still targets"
-        }
-      ],
-      "check": "duel overshoot drops in the next recorded match.",
-      "sources": [
-        "lakaim-gerador",
-        "lakaim-medidas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:subir-de-nivel",
-      "kind": "metodo",
-      "title": "When to move up or down a tier",
-      "families": [],
-      "measures": [
-        "energy"
-      ],
-      "tags": [
-        "move up a tier",
-        "move down a tier",
-        "level up",
-        "progression",
-        "test",
-        "lesson",
-        "crown",
-        "recommended tier"
-      ],
-      "body": "In Lakaim, the recommended tier comes from the skill's energy: under 400 is Novice, under 700 Intermediate, 700 and up Advanced. The test unlocks after 3 lessons and earns a crown when the energy holds or goes up. In practice: move up when the tier has become comfortable (hitting well above the challenge point, session after session); move down without drama when you're drowning, because moving down is strategy, not defeat.",
-      "recommend": [],
-      "check": "",
-      "sources": [
-        "lakaim-trilha",
-        "challenge-point"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:ponto-de-desafio",
-      "kind": "metodo",
-      "title": "Difficulty in the sweet spot (~70%)",
-      "families": [
-        "faisca"
-      ],
-      "measures": [],
-      "tags": [
-        "difficulty",
-        "challenge",
-        "challenge point",
-        "70%",
-        "frustration",
-        "too easy"
-      ],
-      "body": "You learn the most when the task is uncomfortable without being frustrating. Too easy becomes repetition; too hard becomes noise. A reference target is hitting around 70%. Adaptive mode does that on its own; on the fixed tiers, use the accuracy and how the player feels to adjust.",
-      "recommend": [
-        {
-          "scenario": "faisca-adaptativo",
-          "why": "the staircase keeps the player near 70% accuracy by design"
-        }
-      ],
-      "check": "",
-      "sources": [
-        "challenge-point",
-        "aimlabs-plato"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:prova-nao-e-treino",
-      "kind": "metodo",
-      "title": "Benchmarks and the assessment are a test, not training",
-      "families": [],
-      "measures": [],
-      "tags": [
-        "benchmark",
-        "assessment",
-        "test",
-        "grind",
-        "repeating benchmarks",
-        "score"
-      ],
-      "body": "Benchmarks (and the Lakaim assessment) measure; learning happens in the training scenarios. Repeating the test all day chasing a score is tiring, can hurt you and teaches little. Use the test from time to time to measure, and spend the rest of the time on the week's focus.",
-      "recommend": [],
-      "check": "",
-      "sources": [
-        "voltaic-bench",
-        "voltaic-rotinas"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:plato",
-      "kind": "metodo",
-      "title": "Plateau: one weak skill holding the rest back",
-      "families": [],
-      "measures": [
-        "energy"
-      ],
-      "tags": [
-        "plateau",
-        "stuck",
-        "not improving",
-        "getting nowhere",
-        "stagnant",
-        "frustrated"
-      ],
-      "body": "A plateau is rarely the player's limit: almost always one weak skill is holding the rest back (in Lakaim, the Score is a harmonic mean, so the weakest one weighs a lot). Before changing everything: look at the trend over several sessions, find the weakest skill and train it with purpose. Day-to-day performance swings; learning shows up over weeks.",
-      "recommend": [
-        {
-          "scenario": "flick",
-          "why": "a new diagnostic shows what changed since the last one"
-        }
-      ],
-      "check": "",
-      "sources": [
-        "aimlabs-plato",
-        "lakaim-trilha"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:descanso",
-      "kind": "metodo",
-      "title": "Fatigue, rest and pain",
-      "families": [],
-      "measures": [
-        "fatigue"
-      ],
-      "tags": [
-        "fatigue",
-        "rest",
-        "tiredness",
-        "wrist pain",
-        "injury",
-        "break",
-        "stop"
-      ],
-      "body": "Signs of fatigue: a bad warm-up, slower reaction than usual, a 'heavy' aim. On those days the best training is to stop: resting consolidates what was trained. Lakaim flags the day's fatigue and has short daily goals (10, 20 or 30 minutes). Pain in the wrist, hand or forearm: stop and, if it continues, see a health professional. The coach does not diagnose injuries.",
-      "recommend": [],
-      "check": "",
-      "sources": [
-        "aimlabs-descanso",
-        "lakaim-trilha",
-        "voltaic-bench"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:sessao-do-dia",
-      "kind": "metodo",
-      "title": "How to build the day's session",
-      "families": [],
-      "measures": [],
-      "tags": [
-        "routine",
-        "session",
-        "warm-up",
-        "how long",
-        "daily plan",
-        "playlist"
-      ],
-      "body": "A short, focused session pays off more than a marathon: practice spread over several days beats the same time in a single day. A simple format: warm up on an easy scenario, spend most of the time on the week's main focus, finish with a scenario from another subcategory. The quality of each rep matters more than the volume.",
-      "recommend": [],
-      "check": "",
-      "sources": [
-        "1hp-pratica",
-        "voltaic-rotinas"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:variedade",
-      "kind": "metodo",
-      "title": "Variety with structure",
-      "families": [],
-      "measures": [],
-      "tags": [
-        "variety",
-        "rotating scenarios",
-        "week",
-        "subcategories",
-        "transfer"
-      ],
-      "body": "Always training the same two scenarios leads to a plateau; varying without a plan spreads the effort thin. The middle ground: one main focus for the week and the other subcategories on rotation (some community routines dedicate one day to each subcategory). Players who train a wider range of tasks tend to transfer better to the game.",
-      "recommend": [],
-      "check": "",
-      "sources": [
-        "vdim",
-        "aimlabs-plato"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:sensibilidade",
-      "kind": "metodo",
-      "title": "Sensitivity: when (not) to touch it",
-      "families": [],
-      "measures": [
-        "cm_per_360"
-      ],
-      "tags": [
-        "sens",
-        "sensitivity",
-        "dpi",
-        "cm/360",
-        "changing sens",
-        "edpi"
-      ],
-      "body": "Changing sens because of one bad session hurts muscle memory. It is only worth discussing if the same pattern repeats over several sessions and in several scenarios (for example, systematic overshoot at every distance, or always falling short on far targets), or if the player asks. If you change it, make a single change and keep it for several days before judging.",
-      "recommend": [],
-      "check": "",
-      "sources": [
-        "lakaim-medidas"
-      ],
-      "confidence": "media",
-      "updated": "2026-11-24"
-    },
-    {
-      "id": "metodo:transferencia",
-      "kind": "metodo",
-      "title": "Taking the training into the game",
-      "families": [
-        "gerado"
-      ],
-      "measures": [],
-      "tags": [
-        "transfer",
-        "real game",
-        "valorant",
-        "match",
-        "record a match",
-        "ranked"
-      ],
-      "body": "The trainer trains the mechanics; the game asks for those mechanics at its own angles and movements. The path in Lakaim: record a match, let the coach generate the scenario from the duels and train on it. Crosshair placement gets fixed in the game, not in the trainer.",
-      "recommend": [
-        {
-          "scenario": "gerado",
-          "why": "targets at the real angles of the player's duels"
-        }
-      ],
-      "check": "",
-      "sources": [
-        "lakaim-gerador"
-      ],
-      "confidence": "alta",
-      "updated": "2026-11-24"
+     "scenario": "flick",
+     "why": "check afterwards, by distance, whether overshoot dropped on the far targets"
     }
-  ]
+   ],
+   "check": "overshoot and 'past the edge' drop; corrections should not go up (if they do, the player started braking too early).",
+   "sources": [
+    "lakaim-medidas",
+    "wulf-revisao"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:correcoes",
+   "kind": "fraqueza",
+   "title": "Lots of corrections, falls short (underflick, snaking)",
+   "families": [
+    "grade",
+    "flick"
+   ],
+   "measures": [
+    "corrections",
+    "undershoot",
+    "primary_end_error_deg",
+    "efficiency"
+   ],
+   "tags": [
+    "corrections",
+    "micro-adjustments",
+    "micro adjustment",
+    "underflick",
+    "falling short",
+    "snaking",
+    "incomplete flick"
+   ],
+   "body": "Sign: median corrections at 2 or more, a high 'fell short' rate, a large error at end of flick, low efficiency. The first movement does not do the job and the crosshair 'fishes' for the target over several adjustments. Hand cue: one decisive first movement, even if it stops a little short, and ONE clean correction.",
+   "recommend": [
+    {
+     "scenario": "grade",
+     "why": "measures corrections and 'fell short' target by target"
+    },
+    {
+     "scenario": "relampago",
+     "why": "switching targets forces you to reach the next one in one go"
+    }
+   ],
+   "check": "corrections close to 1 and a smaller error at end of flick, without overshoot going up.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:antecipacao",
+   "kind": "fraqueza",
+   "title": "Guesses before seeing the target (high anticipation)",
+   "families": [
+    "flick",
+    "grade",
+    "faisca"
+   ],
+   "measures": [
+    "anticipated",
+    "wrong_direction",
+    "direction_error_deg"
+   ],
+   "tags": [
+    "anticipation",
+    "guessing",
+    "guess",
+    "predicting",
+    "pre-aiming the spawn",
+    "betting",
+    "moving early"
+   ],
+   "body": "Sign: a high anticipation rate (movements that start before 100 ms, too fast to have seen the target). It almost always comes with direction error. It is a bet: with a random spawn it goes the wrong way. Hand cue: wait to see the target; honest reaction gets faster over time, guessing doesn't. Note: old Flick sessions (version 1) rewarded guessing because of the predictable spawn. With high anticipation, do NOT praise the speed (time to kill, kills per minute): it comes from the guessing and will drop once the player waits to see the target; say so, so the drop doesn't look like getting worse.",
+   "recommend": [
+    {
+     "scenario": "grade",
+     "why": "still targets in varied positions; you can practice waiting to see without rushing"
+    },
+    {
+     "scenario": "flick",
+     "why": "the random spawn (version 2) shows whether the guessing went down"
+    }
+   ],
+   "check": "anticipation drops and direction error drops with it; reaction and time to kill may go up a little at first, and that is expected.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:direcao",
+   "kind": "fraqueza",
+   "title": "Starts in the wrong direction (direction error)",
+   "families": [
+    "grade",
+    "faisca",
+    "flick"
+   ],
+   "measures": [
+    "direction_error_deg",
+    "wrong_direction"
+   ],
+   "tags": [
+    "wrong direction",
+    "direction error",
+    "starting off-line",
+    "hand before the eyes"
+   ],
+   "body": "Sign: direction error above ~10° or a high 'wrong direction' rate. The hand moves before the eyes have found the target. If anticipation is also high, the cause is guessing (see the anticipation card). Hand cue: the eyes go to the target first, the hand follows the eyes.",
+   "recommend": [
+    {
+     "scenario": "grade",
+     "why": "pure flicking on still targets"
+    },
+    {
+     "scenario": "faisca",
+     "why": "then, with a moving target"
+    }
+   ],
+   "check": "direction error below 10° and 'wrong direction' close to zero.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:reacao",
+   "kind": "fraqueza",
+   "title": "Slow reaction",
+   "families": [
+    "faisca",
+    "relampago",
+    "flick"
+   ],
+   "measures": [
+    "reaction_ms",
+    "time_to_kill_ms"
+   ],
+   "tags": [
+    "reaction",
+    "reflexes",
+    "reaction time",
+    "slow to start"
+   ],
+   "body": "Sign: reaction above ~250 ms (200–250 is normal, under ~180 is fast). Reaction improves less with training than precision does: before going after it, check that it isn't the day's fatigue and that the problem isn't in getting there (corrections), which usually costs more. Never 'improve' reaction by guessing. Cue: relaxed eyes on the center, without hunting for the target before it appears. Split the time to kill into its two halves: the reaction (until the movement starts) and the movement (from the start until arriving). If the movement is also slow with perfect precision, the player goes slowly so as not to miss: the drill is to loosen the hand, accepting a little error.",
+   "recommend": [
+    {
+     "scenario": "faisca",
+     "why": "a target that switches sides asks for a reaction at every reversal"
+    },
+    {
+     "scenario": "relampago",
+     "why": "many quick decisions per minute"
+    }
+   ],
+   "check": "reaction drops WITHOUT anticipation going up.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:tempo-ate-abate",
+   "kind": "fraqueza",
+   "title": "Slow to kill even with good precision (clicking)",
+   "families": [
+    "faisca",
+    "grade",
+    "trilho"
+   ],
+   "measures": [
+    "time_to_kill_ms"
+   ],
+   "tags": [
+    "time to kill",
+    "hesitating",
+    "slow to click",
+    "over-confirming",
+    "slow"
+   ],
+   "body": "Sign: high time to kill with good accuracy. Before prescribing, BREAK IT DOWN: reaction + getting there (corrections) + the time spent sitting on the target before the click. If reaction and corrections are fine, what is left is hesitation: the player over-confirms before clicking. Cue: click when the crosshair arrives and stops, without the second 'double-check'.",
+   "recommend": [
+    {
+     "scenario": "grade",
+     "why": "shows whether the time goes into corrections or into hesitation"
+    },
+    {
+     "scenario": "faisca-adaptativo",
+     "why": "the staircase punishes slowness (2 s test) without punishing accuracy"
+    }
+   ],
+   "check": "time to kill drops with accuracy holding steady.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:tracking-atras",
+   "kind": "fraqueza",
+   "title": "Falls behind the target in tracking",
+   "families": [
+    "fio",
+    "orbita",
+    "tracking"
+   ],
+   "measures": [
+    "lead_deg",
+    "error_deg",
+    "tempo_na_mira"
+   ],
+   "tags": [
+    "behind the target",
+    "lag",
+    "chasing",
+    "trailing",
+    "late tracking"
+   ],
+   "body": "Sign: negative ahead/behind (the crosshair runs behind) with a high mean error. The player chases the target instead of moving with it. Hand cue: look at the target, not at the crosshair, and keep the crosshair 'glued' to its center.",
+   "recommend": [
+    {
+     "scenario": "fio",
+     "why": "smooth, predictable curves: you can learn to move with it"
+    },
+    {
+     "scenario": "orbita",
+     "why": "if the lag shows up on large (arm) movements"
+    }
+   ],
+   "check": "ahead/behind close to zero and time on target goes up.",
+   "sources": [
+    "lakaim-medidas",
+    "wulf-revisao"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:tracking-a-frente",
+   "kind": "fraqueza",
+   "title": "Leads too much in tracking (runs ahead)",
+   "families": [
+    "vespa",
+    "fio",
+    "tracking"
+   ],
+   "measures": [
+    "lead_deg",
+    "error_deg"
+   ],
+   "tags": [
+    "ahead of the target",
+    "leading too much",
+    "predicting the path",
+    "overtrack"
+   ],
+   "body": "Sign: positive and high ahead/behind. The hand predicts the path and goes past the target, and on the turns it ends up on the wrong side. Hand cue: stick to the center of the target and react to what it does, not to what you imagine it will do.",
+   "recommend": [
+    {
+     "scenario": "vespa",
+     "why": "the sudden turns punish predicting"
+    },
+    {
+     "scenario": "fio",
+     "why": "to practice moving with it without leading"
+    }
+   ],
+   "check": "ahead/behind drops to close to zero without turning negative.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:suavidade",
+   "kind": "fraqueza",
+   "title": "Shaky or jerky tracking (smoothness)",
+   "families": [
+    "fio",
+    "orbita",
+    "tracking"
+   ],
+   "measures": [
+    "error_deg",
+    "tempo_na_mira"
+   ],
+   "tags": [
+    "smoothness",
+    "smooth",
+    "shaky",
+    "jerky",
+    "tremor",
+    "tense hand",
+    "grip"
+   ],
+   "body": "Sign: high mean error and low time on target even with ahead/behind close to zero: the crosshair wobbles around the target. It is usually tension in the hand or a tight grip. Here the body cue is the exception that applies: 'loosen your grip', 'relax your shoulder'. Then, focus on the effect: one continuous movement, without stopping to adjust.",
+   "recommend": [
+    {
+     "scenario": "fio",
+     "why": "a small target and smooth curves expose every jerk"
+    },
+    {
+     "scenario": "orbita",
+     "why": "if the jerks show up on large movements"
+    }
+   ],
+   "check": "mean error drops and time on target goes up.",
+   "sources": [
+    "lakaim-medidas",
+    "wulf-revisao"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:realinhar",
+   "kind": "fraqueza",
+   "title": "Slow to realign when the target turns (reactivity)",
+   "families": [
+    "vespa",
+    "esquiva",
+    "tracking"
+   ],
+   "measures": [
+    "reversal_lag_ms",
+    "realinhamentos_perdidos"
+   ],
+   "tags": [
+    "realign",
+    "reactivity",
+    "turn",
+    "reversal",
+    "adad",
+    "direction change"
+   ],
+   "body": "Sign: high realign delay (above ~350 ms is a missed realign). The hand is slow to change direction, often because it is tense or following the imagined path. Hand cue: a loose hand to react to the turn; don't follow the path you imagine.",
+   "recommend": [
+    {
+     "scenario": "vespa",
+     "why": "sudden turns, one after another"
+    },
+    {
+     "scenario": "esquiva",
+     "why": "the same reactivity, with target switching"
+    }
+   ],
+   "check": "realign delay drops and there are fewer lost realigns.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:troca-lenta",
+   "kind": "fraqueza",
+   "title": "Slow target switching (switching)",
+   "families": [
+    "relampago",
+    "esquiva",
+    "ricochete"
+   ],
+   "measures": [
+    "switch_ms",
+    "time_to_kill_ms"
+   ],
+   "tags": [
+    "slow switching",
+    "target switching",
+    "switch targets",
+    "looking for the next one",
+    "switch"
+   ],
+   "body": "Sign: high switch time (from a kill until damage starts on the next target). The player only looks for the next target after the current one dies. Hand cue: your eyes are already looking for the next one while the current one is dying; the hand goes with them the instant of the kill.",
+   "recommend": [
+    {
+     "scenario": "relampago",
+     "why": "still targets isolate the switch"
+    },
+    {
+     "scenario": "esquiva",
+     "why": "then, with the targets fleeing"
+    }
+   ],
+   "check": "switch time drops without fire efficiency dropping.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:aproveitamento",
+   "kind": "fraqueza",
+   "title": "Holds the click off the target (low fire efficiency)",
+   "families": [
+    "ricochete",
+    "esquiva",
+    "relampago"
+   ],
+   "measures": [
+    "aproveitamento"
+   ],
+   "tags": [
+    "fire efficiency",
+    "holding off target",
+    "stability",
+    "spraying off target",
+    "holding the click"
+   ],
+   "body": "Sign: low fire efficiency (a good part of the time holding the click with the crosshair off any target). There is a lack of stability on the target, or the player holds the click during the switch. Cue: hold only with the crosshair on the target; when switching, the crosshair gets there first.",
+   "recommend": [
+    {
+     "scenario": "ricochete",
+     "why": "predictable path: you can focus on staying steady on the target"
+    },
+    {
+     "scenario": "esquiva",
+     "why": "then, with unpredictable targets"
+    }
+   ],
+   "check": "fire efficiency goes up with time to kill steady or lower.",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:mira-baixa",
+   "kind": "fraqueza",
+   "title": "Low crosshair and first shot on the body (matches)",
+   "families": [
+    "gerado"
+   ],
+   "measures": [
+    "head_offset_pitch",
+    "first_shot_on_body"
+   ],
+   "tags": [
+    "crosshair placement",
+    "low crosshair",
+    "crosshair height",
+    "head height",
+    "first shot",
+    "valorant"
+   ],
+   "body": "Sign: in the duels, the head tends to be above the crosshair (positive head height relative to the crosshair) and the first shot rarely lands on the body. It is the most common mistake: the crosshair travels at floor or chest height. Cue: the crosshair travels at head height and along the angles where the enemy shows up, BEFORE they show up. This gets fixed in the game, and the generated scenario trains the real angles.",
+   "recommend": [
+    {
+     "scenario": "gerado:primeiro_tiro",
+     "why": "targets at the duel angles, focused on first shots off the body"
+    }
+   ],
+   "check": "in the next recorded match, head height relative to the crosshair close to zero and more first shots on the body.",
+   "sources": [
+    "lakaim-gerador"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:chegada-lenta-partida",
+   "kind": "fraqueza",
+   "title": "The crosshair is slow to reach the head (matches)",
+   "families": [
+    "gerado"
+   ],
+   "measures": [
+    "reach_ms",
+    "flick_deg"
+   ],
+   "tags": [
+    "slow to arrive",
+    "slow in duels",
+    "slow to aim",
+    "valorant",
+    "in-game flick"
+   ],
+   "body": "Sign: high time for the crosshair to reach the head in the duels. Check whether the flicks were long (bad crosshair placement) or short and still slow (mechanics). If they were long, the first fix is the placement, not the hand.",
+   "recommend": [
+    {
+     "scenario": "gerado:lentos",
+     "why": "trains exactly the duel angles where the crosshair was slow"
+    },
+    {
+     "scenario": "faisca",
+     "why": "if the problem is reaching a moving target"
+    }
+   ],
+   "check": "in the next recorded match, the time to reach the head drops.",
+   "sources": [
+    "lakaim-gerador"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "fraqueza:overshoot-partida",
+   "kind": "fraqueza",
+   "title": "Goes past the head in duels (matches)",
+   "families": [
+    "gerado",
+    "grade"
+   ],
+   "measures": [
+    "overshoot_deg"
+   ],
+   "tags": [
+    "overshoot",
+    "overflick",
+    "going past the head",
+    "valorant"
+   ],
+   "body": "Sign: high overshoot in the duels, measured against the head at that moment. Same fix as overshoot in the trainer, at the real angles. Cue: land the crosshair on the head; the speed comes out at the start and dies at the end.",
+   "recommend": [
+    {
+     "scenario": "gerado:overshoot",
+     "why": "the angles and the enemy movement from that match"
+    },
+    {
+     "scenario": "grade",
+     "why": "to isolate the braking on still targets"
+    }
+   ],
+   "check": "duel overshoot drops in the next recorded match.",
+   "sources": [
+    "lakaim-gerador",
+    "lakaim-medidas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:subir-de-nivel",
+   "kind": "metodo",
+   "title": "When to move up or down a tier",
+   "families": [],
+   "measures": [
+    "energy"
+   ],
+   "tags": [
+    "move up a tier",
+    "move down a tier",
+    "level up",
+    "progression",
+    "test",
+    "lesson",
+    "crown",
+    "recommended tier"
+   ],
+   "body": "In Lakaim, the recommended tier comes from the skill's energy: under 400 is Novice, under 700 Intermediate, 700 and up Advanced. The test unlocks after 3 lessons and earns a crown when the energy holds or goes up. In practice: move up when the tier has become comfortable (hitting well above the challenge point, session after session); move down without drama when you're drowning, because moving down is strategy, not defeat.",
+   "recommend": [],
+   "check": "",
+   "sources": [
+    "lakaim-trilha",
+    "challenge-point"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:ponto-de-desafio",
+   "kind": "metodo",
+   "title": "Difficulty in the sweet spot (~70%)",
+   "families": [
+    "faisca"
+   ],
+   "measures": [],
+   "tags": [
+    "difficulty",
+    "challenge",
+    "challenge point",
+    "70%",
+    "frustration",
+    "too easy"
+   ],
+   "body": "You learn the most when the task is uncomfortable without being frustrating. Too easy becomes repetition; too hard becomes noise. A reference target is hitting around 70%. Adaptive mode does that on its own; on the fixed tiers, use the accuracy and how the player feels to adjust.",
+   "recommend": [
+    {
+     "scenario": "faisca-adaptativo",
+     "why": "the staircase keeps the player near 70% accuracy by design"
+    }
+   ],
+   "check": "",
+   "sources": [
+    "challenge-point",
+    "aimlabs-plato"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:prova-nao-e-treino",
+   "kind": "metodo",
+   "title": "Benchmarks and the assessment are a test, not training",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "benchmark",
+    "assessment",
+    "test",
+    "grind",
+    "repeating benchmarks",
+    "score"
+   ],
+   "body": "Benchmarks (and the Lakaim assessment) measure; learning happens in the training scenarios. Repeating the test all day chasing a score is tiring, can hurt you and teaches little. Use the test from time to time to measure, and spend the rest of the time on the week's focus.",
+   "recommend": [],
+   "check": "",
+   "sources": [
+    "voltaic-bench",
+    "voltaic-rotinas"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:plato",
+   "kind": "metodo",
+   "title": "Plateau: one weak skill holding the rest back",
+   "families": [],
+   "measures": [
+    "energy"
+   ],
+   "tags": [
+    "plateau",
+    "stuck",
+    "not improving",
+    "getting nowhere",
+    "stagnant",
+    "frustrated"
+   ],
+   "body": "A plateau is rarely the player's limit: almost always one weak skill is holding the rest back (in Lakaim, the Score is a harmonic mean, so the weakest one weighs a lot). Before changing everything: look at the trend over several sessions, find the weakest skill and train it with purpose. Day-to-day performance swings; learning shows up over weeks.",
+   "recommend": [
+    {
+     "scenario": "flick",
+     "why": "a new diagnostic shows what changed since the last one"
+    }
+   ],
+   "check": "",
+   "sources": [
+    "aimlabs-plato",
+    "lakaim-trilha"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:descanso",
+   "kind": "metodo",
+   "title": "Fatigue, rest and pain",
+   "families": [],
+   "measures": [
+    "fatigue"
+   ],
+   "tags": [
+    "fatigue",
+    "rest",
+    "tiredness",
+    "wrist pain",
+    "injury",
+    "break",
+    "stop"
+   ],
+   "body": "Signs of fatigue: a bad warm-up, slower reaction than usual, a 'heavy' aim. On those days the best training is to stop: resting consolidates what was trained. Lakaim flags the day's fatigue and has short daily goals (10, 20 or 30 minutes). Pain in the wrist, hand or forearm: stop and, if it continues, see a health professional. The coach does not diagnose injuries.",
+   "recommend": [],
+   "check": "",
+   "sources": [
+    "aimlabs-descanso",
+    "lakaim-trilha",
+    "voltaic-bench"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:sessao-do-dia",
+   "kind": "metodo",
+   "title": "How to build the day's session",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "routine",
+    "session",
+    "warm-up",
+    "how long",
+    "daily plan",
+    "playlist"
+   ],
+   "body": "A short, focused session pays off more than a marathon: practice spread over several days beats the same time in a single day. A simple format: warm up on an easy scenario, spend most of the time on the week's main focus, finish with a scenario from another subcategory. The quality of each rep matters more than the volume.",
+   "recommend": [],
+   "check": "",
+   "sources": [
+    "1hp-pratica",
+    "voltaic-rotinas"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:variedade",
+   "kind": "metodo",
+   "title": "Variety with structure",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "variety",
+    "rotating scenarios",
+    "week",
+    "subcategories",
+    "transfer"
+   ],
+   "body": "Always training the same two scenarios leads to a plateau; varying without a plan spreads the effort thin. The middle ground: one main focus for the week and the other subcategories on rotation (some community routines dedicate one day to each subcategory). Players who train a wider range of tasks tend to transfer better to the game.",
+   "recommend": [],
+   "check": "",
+   "sources": [
+    "vdim",
+    "aimlabs-plato"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:sensibilidade",
+   "kind": "metodo",
+   "title": "Sensitivity: when (not) to touch it",
+   "families": [],
+   "measures": [
+    "cm_per_360"
+   ],
+   "tags": [
+    "sens",
+    "sensitivity",
+    "dpi",
+    "cm/360",
+    "changing sens",
+    "edpi"
+   ],
+   "body": "Changing sens because of one bad session hurts muscle memory. It is only worth discussing if the same pattern repeats over several sessions and in several scenarios (for example, systematic overshoot at every distance, or always falling short on far targets), or if the player asks. If you change it, make a single change and keep it for several days before judging.",
+   "recommend": [],
+   "check": "",
+   "sources": [
+    "lakaim-medidas"
+   ],
+   "confidence": "media",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:transferencia",
+   "kind": "metodo",
+   "title": "Taking the training into the game",
+   "families": [
+    "gerado"
+   ],
+   "measures": [],
+   "tags": [
+    "transfer",
+    "real game",
+    "valorant",
+    "match",
+    "record a match",
+    "ranked"
+   ],
+   "body": "The trainer trains the mechanics; the game asks for those mechanics at its own angles and movements. The path in Lakaim: record a match, let the coach generate the scenario from the duels and train on it. Crosshair placement gets fixed in the game, not in the trainer.",
+   "recommend": [
+    {
+     "scenario": "gerado",
+     "why": "targets at the real angles of the player's duels"
+    }
+   ],
+   "check": "",
+   "sources": [
+    "lakaim-gerador"
+   ],
+   "confidence": "alta",
+   "updated": "2026-11-24"
+  },
+  {
+   "id": "metodo:parte-do-corpo",
+   "kind": "metodo",
+   "title": "Which part of the arm makes your moves (fingers, wrist, arm) and how to train each",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "body part",
+    "muscle group",
+    "arm",
+    "wrist",
+    "fingers",
+    "fingertip",
+    "forearm",
+    "shoulder",
+    "arm aiming",
+    "wrist aiming",
+    "grip",
+    "claw",
+    "palm",
+    "sensitivity",
+    "cm/360",
+    "muscles"
+   ],
+   "body": "Who makes a move depends on its size ON THE PAD, so on your sensitivity: the fingers move the mouse about 1 cm sideways (more forward/back in claw or fingertip), the wrist about 1-5 cm (side to side, pivoting on the pad), anything bigger is the forearm and shoulder. The same map trains a different body part at a different sensitivity, so pick maps by the size of their moves at YOUR sens (search results show it as at_player_sens). Arm: move from the elbow and shoulder, forearm resting lightly so it can slide, wrist quiet and neutral; good for wide, steady moves (pros use more arm and more pad). Wrist: the quickest to accelerate inside its range; don't lock it, and hand over to the arm before you run out of wrist on long strafes. Fingers: the finest small fixes, especially up and down; a palm grip that keeps the fingers still pushes small vertical fixes onto the shoulder, which is less precise. Good players don't use one part per move size: the small part starts, the big one follows through, and all of them adjust together.",
+   "recommend": [],
+   "check": "the part where the aim breaks (get_body_read weakest_part) misses less in the next sessions",
+   "sources": [
+    "pesquisa-tecnica",
+    "park-2021",
+    "viscose-rin",
+    "lakaim-humanbot"
+   ],
+   "confidence": "media",
+   "updated": "2026-12-01"
+  },
+  {
+   "id": "metodo:tensao",
+   "kind": "metodo",
+   "title": "Grip tension: the signs and how to fix a tense (or too loose) hand",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "tension",
+    "grip",
+    "death grip",
+    "deathgrip",
+    "tense",
+    "relax",
+    "loose grip",
+    "squeeze",
+    "pressure",
+    "shaky",
+    "lockout",
+    "tension release",
+    "stress",
+    "clutch",
+    "forearm"
+   ],
+   "body": "Some tension is useful (a stiffer hand holds still on small targets), too much is the problem, and stress adds a lot: under pressure people grip the mouse about 50% harder and slow down. Signs: the hand shakes right after a flick stops (stopping the flick by tensing locks the next micro-adjustment), slow moves come out in little steps (pressing the mouse into the pad), more shake while holding an angle, a tired forearm. Too loose has its own sign: the mouse moves when you click. What helps: (1) tension release: put the effort at the START of the flick and let the hand slow down on its own before the target, instead of braking hard at the end; (2) the squeeze test: grip as hard as you can for 3 s, let go, and play at about a third of that; (3) don't push the mouse down into the pad; (4) breathe out on hard fights and shake your hands out between runs; (5) slow, wide tracking with a loose hand to feel it. Tension usually drops by itself as a skill gets learned: if it spikes, the drill may be too hard. The mouse cannot measure grip force: treat these as hints and ask the player how their hand felt.",
+   "recommend": [],
+   "check": "fewer shaky stops and stepped moves in get_body_read; the player says the hand feels lighter",
+   "sources": [
+    "pesquisa-tecnica",
+    "gribble-2003",
+    "visser-2004",
+    "osu-2002",
+    "viscose-rin"
+   ],
+   "confidence": "media",
+   "updated": "2026-12-01"
+  },
+  {
+   "id": "metodo:tempo-de-reacao",
+   "kind": "metodo",
+   "title": "Reaction time: what is normal and what really makes it faster",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "reaction",
+    "reaction time",
+    "reflexes",
+    "slow reaction",
+    "fast reaction",
+    "ms",
+    "seconds",
+    "react",
+    "anticipation",
+    "guessing",
+    "warm up"
+   ],
+   "body": "A normal visual reaction to a target is 0.20-0.25 s; under 0.18 s is fast. Most of the reaction you can win in a game is not in the hand: it is having the crosshair and the eyes already where the enemy will appear (placement), so the reaction is short and the flick is small. Guessing (moving before you could have seen the target) looks fast but goes the wrong way often. Reaction improves with practice (about 0.07 s in a study of FPS look movements) and gets worse with fatigue and poor sleep; a few minutes of warm-up help the first games. A slower reaction than usual on a given day is a sign to rest, not to grind.",
+   "recommend": [],
+   "check": "reaction in get_body_read moves toward 0.20 s or below without guessing going up",
+   "sources": [
+    "pesquisa-tecnica",
+    "warburton-2023"
+   ],
+   "confidence": "media",
+   "updated": "2026-12-01"
+  },
+  {
+   "id": "metodo:ler-o-alvo",
+   "kind": "metodo",
+   "title": "Reading a moving target: follow its speed, react to the turn",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "prediction",
+    "reading",
+    "reactive",
+    "predictive",
+    "strafe",
+    "tracking",
+    "behind the target",
+    "ahead of the target",
+    "chasing",
+    "turn",
+    "direction change",
+    "reactive not predictive",
+    "anticipate"
+   ],
+   "body": "Your eyes see the target about a tenth of a second late, so a hand that only reacts is always behind it. Good tracking matches the target's SPEED (that part is prediction) and reacts to its TURNS (don't bet on a turn that hasn't happened). If the crosshair trails behind, follow faster, as if you were moving with the target rather than catching up. If it runs ahead or overshoots every direction change, stop betting on the turn: keep going with it until it actually turns, then come back. In the simulation, reading the target was the biggest single lever on any map with moving targets. Maps that punish too little prediction: Smoothsphere, Bounceshot, Floating Heads. Maps that punish betting on turns: VT Controlsphere, Leapstrafes, Air Pure.",
+   "recommend": [],
+   "check": "in get_body_read tracking moves to 'on_it'; fewer late turns",
+   "sources": [
+    "pesquisa-tecnica",
+    "brenner-smeets",
+    "voltaic-guides",
+    "lakaim-humanbot"
+   ],
+   "confidence": "media",
+   "updated": "2026-12-01"
+  },
+  {
+   "id": "metodo:clicar",
+   "kind": "metodo",
+   "title": "When to click: don't hesitate, don't fire while sliding past",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "click",
+    "clicking",
+    "click timing",
+    "shot timing",
+    "hesitate",
+    "hesitation",
+    "confirm",
+    "shoot through",
+    "sliding",
+    "first shot",
+    "trigger"
+   ],
+   "body": "Waiting too long on the target before clicking is the most common miss in aiming studies, and in the simulation hesitating cost more than shooting while still moving. Against a still target, let the crosshair settle for an instant and click (a tiny confirmation, not a pause). Against a moving target the crosshair moves too: click as soon as it is on the target. What costs points is firing while the crosshair is still sliding PAST the target, or before it got there. A grip firm enough that the click does not drag the mouse keeps the shot where you aimed.",
+   "recommend": [],
+   "check": "fewer shots while sliding and fewer long waits in get_body_read; accuracy up without fewer kills",
+   "sources": [
+    "pesquisa-tecnica",
+    "warburton-2023",
+    "voltaic-guides",
+    "lakaim-humanbot"
+   ],
+   "confidence": "media",
+   "updated": "2026-12-01"
+  },
+  {
+   "id": "metodo:flick-curto-ou-longo",
+   "kind": "metodo",
+   "title": "Flick strategy: aim to land just short, then one fix",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "underflick vs overflick",
+    "flick strategy",
+    "where to land",
+    "one fix",
+    "stopping power"
+   ],
+   "body": "Landing a little short of the target and finishing with ONE small fix is the efficient way to flick: going past makes the hand reverse, which costs more. How short depends on your own consistency: the more your flicks vary, the shorter you should aim. But landing far short on purpose wastes time, and on targets that disappear quickly it is the worst error. Two or more fixes per target means the first move is not doing its job.",
+   "recommend": [],
+   "check": "past and short in get_body_read settle (past under about 1 in 3, two-fix flicks rare)",
+   "sources": [
+    "pesquisa-tecnica",
+    "elliott-2010",
+    "voltaic-guides"
+   ],
+   "confidence": "media",
+   "updated": "2026-12-01"
+  },
+  {
+   "id": "metodo:equipamento",
+   "kind": "metodo",
+   "title": "Mousepad and mouse weight: how much they matter",
+   "families": [],
+   "measures": [],
+   "tags": [
+    "mousepad",
+    "pad",
+    "glass pad",
+    "speed pad",
+    "control pad",
+    "artisan",
+    "hayate",
+    "raiden",
+    "zero",
+    "mouse weight",
+    "light mouse",
+    "heavy mouse",
+    "grams",
+    "gear",
+    "equipment"
+   ],
+   "body": "Equipment changes the feel more than the result: in the simulation every pad and weight landed within about 10% of each other, far less than a technique problem. What interacts: a very light mouse with a loose grip moves on every click and on every tremor; glass and speed pads glide easily but stop less, so wide flicks there need a bit more control; control pads stop well but make tiny fixes stickier. Gamers do slightly better with mice of about 50-90 g than at 100 g, and very light mice (about 40 g) give the most errors. Change gear for comfort, not to fix an aim problem, and give it a couple of weeks.",
+   "recommend": [],
+   "check": "",
+   "sources": [
+    "pesquisa-tecnica",
+    "lakaim-humanbot"
+   ],
+   "confidence": "media",
+   "updated": "2026-12-01"
+  }
+ ]
 }

@@ -191,6 +191,8 @@ class DuelReport:
     problems: list[dict] = field(default_factory=list)
     # the hand while HOLDING an angle (still windows of the whole match): tremor and jitter
     hold: dict = field(default_factory=dict)
+    # the body read (body.py): body part by move size, reaction, tension hints, clicks
+    body: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         from .techniques import diagnose
@@ -469,6 +471,11 @@ def extract(rec: Recording, progress: Progress | None = None) -> DuelReport:
     rep.duels.sort(key=lambda d: d.t_appear_ms)
     say("reading your hand at rest", 0.96)
     rep.hold = hold_stats(kin, rec.mouse)
+    from . import body
+    from .segments import movement_bouts
+
+    rep.body = body.match_read(kin, movement_bouts(kin), rec.mouse[:, :3], clicks, [asdict(d) for d in rep.duels],
+                               rep.hold, {"dpi": man.get("dpi"), "deg_per_count": dpc}, float(kin.t[-1]))
     rep.quality = {
         "mouse_events": int(len(rec.mouse)),
         "frames": int(len(rec.frames_ms)),

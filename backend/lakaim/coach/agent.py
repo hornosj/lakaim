@@ -8,6 +8,7 @@ import contextvars
 import json
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 
 import anthropic
@@ -29,6 +30,17 @@ ASK_FINAL = (
     "Now write the final answer for the player, complete and in the requested format. "
     "What you wrote before or between the tools never reaches them."
 )
+ASK_PLAIN = (
+    "Rewrite that answer for the player with the same content and length, with NO degrees: nobody measures aim "
+    "in degrees. Say it the way a player would: centimetres of mouse, 'a head above', 'small/medium/big moves', "
+    "seconds, counts, which part of the arm. Only the rewritten answer, no preamble."
+)
+# a number of degrees in the text the player reads ("2,34°", "12 graus", "3 degrees")
+_DEGREES = re.compile(r"\d\s*°|\d\s*(?:graus?|degrees?)(?![a-z])", re.IGNORECASE)
+
+
+def has_degrees(text: str) -> bool:
+    return bool(_DEGREES.search(text or ""))
 
 
 @dataclass
@@ -111,7 +123,7 @@ def _with_tail_cache(messages: list[dict]) -> list[dict]:
 
 def run(store: Store, messages: list[dict], client=None, *, model: str | None = None,
         tools: list[dict] | None = None, system: str | None = None, effort: str | None = None,
-        max_turns: int | None = None) -> Result:
+        max_turns: int | None = None, plain: bool = False) -> Result:
     """The loop. By default it is the analysis coach (llm.MODEL, the coach's prompt and
     tools); the map generator agent passes its own model, prompt and tools."""
     client = client if client is not None else llm.make_client()
@@ -120,6 +132,7 @@ def run(store: Store, messages: list[dict], client=None, *, model: str | None = 
     res = Result(text="", turns=0)
     said = ""  # the last text the model wrote, even alongside a tool call
     asked_again = False
+    asked_plain = False  # plain=True: a final text with degrees is sent back once to be rewritten (ADR 0020)
     m = model or llm.MODEL
     max_turns = max_turns or MAX_TURNS  # read at call time (tests patch MAX_TURNS)
     for _ in range(max_turns):
@@ -167,6 +180,11 @@ def run(store: Store, messages: list[dict], client=None, *, model: str | None = 
             messages.append({"role": "assistant", "content": resp.content})
             messages.append({"role": "user", "content": ASK_FINAL})
             continue
+        if plain and text and has_degrees(text) and not asked_plain and res.turns < max_turns:
+            asked_plain = True
+            messages.append({"role": "assistant", "content": resp.content})
+            messages.append({"role": "user", "content": ASK_PLAIN})
+            continue
         res.text = text or said or "The coach couldn't write the answer. Try again."
         return res
 
@@ -176,7 +194,7 @@ def run(store: Store, messages: list[dict], client=None, *, model: str | None = 
 
 def coach_session(store: Store, session_id: str, client=None) -> Result:
     msg = prompts.SESSION_TASK.format(session_id=session_id)
-    return run(store, [{"role": "user", "content": msg}], client)
+    return run(store, [{"role": "user", "content": msg}], client, plain=True)
 
 
 def _history_start(n: int) -> int:
@@ -189,7 +207,10 @@ def _history_start(n: int) -> int:
     return -(-(n - CHAT_HISTORY) // CHAT_HISTORY_STEP) * CHAT_HISTORY_STEP
 
 
-def chat(store: Store, text: str, session_id: str | None = None, client=None) -> Result:
+CHAT_MAX_TURNS = 16  # the side coach reads, acts (edit the routine, evaluate it) and answers
+
+
+def chat(store: Store, text: str, session_id: str | None = None, client=None, page: str | None = None) -> Result:
     full = store.chat_history()
     history = full[_history_start(len(full)):]
     messages: list[dict] = []
@@ -206,7 +227,15 @@ def chat(store: Store, text: str, session_id: str | None = None, client=None) ->
         # breakpoint at the end of the history: the next request (with the same history
         # up to here) reads this part from the cache instead of paying full price again
         messages[-1]["content"][-1]["cache_control"] = {"type": "ephemeral"}
+    from .tools import CHAT_TOOLS, player_brief
+
     context = prompts.CHAT_TASK
+    try:
+        context += "\n\nWhere the player stands now (read the tools for detail):\n" + player_brief(store)
+    except Exception:  # noqa: BLE001 - the brief is a help, never a blocker
+        log.exception("player brief")
+    if page:
+        context += f"\nThe page they have open: {page}."
     if session_id:
         context += f"\nThey are looking at the results of session {session_id}."
     new = {"type": "text", "text": f"{context}\n\nPlayer's message: {text}"}
@@ -216,7 +245,8 @@ def chat(store: Store, text: str, session_id: str | None = None, client=None) ->
         messages.append({"role": "user", "content": [new]})
     # LAKAIM_CHAT_EFFORT=low cuts ~22% of the chat output (evals from 11/25, see docs/design-cost.md);
     # it stays off until the map score in the chat is confirmed with more runs
-    res = run(store, messages, client, effort=os.environ.get("LAKAIM_CHAT_EFFORT") or None)
+    res = run(store, messages, client, effort=os.environ.get("LAKAIM_CHAT_EFFORT") or None, tools=CHAT_TOOLS,
+              max_turns=CHAT_MAX_TURNS, plain=True)
     log.info("chat: %s", res.usage_line())
     store.add_chat("player", text)
     store.add_chat("coach", res.text)
@@ -264,7 +294,8 @@ def generate_map(store: Store, recording_id: str, request: str = "", client=None
     task = prompts.GEN_TASK.format(recording_id=recording_id, request=request.strip() or "(no specific request)")
     msgs: list[dict] = [{"role": "user", "content": task}]
     # the generator draws and previews its scenes before composing: more round trips than the coach
-    res = run(store, msgs, client, model=m, tools=GEN_TOOLS, system=prompts.GEN_SYSTEM, max_turns=GEN_MAX_TURNS)
+    res = run(store, msgs, client, model=m, tools=GEN_TOOLS, system=prompts.GEN_SYSTEM, max_turns=GEN_MAX_TURNS,
+              plain=True)
     created = [b for msg in msgs if msg["role"] == "user" and isinstance(msg["content"], list)
                for b in msg["content"] if isinstance(b, dict) and b.get("type") == "tool_result"]
     spec = None
@@ -280,3 +311,60 @@ def generate_map(store: Store, recording_id: str, request: str = "", client=None
                      input_tokens=res.input_tokens, output_tokens=res.output_tokens,
                      cache_write_tokens=res.cache_write_tokens, cache_read_tokens=res.cache_read_tokens,
                      usd=res.usd)
+
+
+# ------------------------------------------------------------ routine (ADR 0022)
+
+
+def build_routine(store: Store, request: str = "", client=None, model: str | None = None, *,
+                  variant: str = "mixed", ids: list[str] | None = None, pair: str | None = None) -> MapResult:
+    """The routine agent: reads the dossier (every match together, or the recordings the
+    player picked), picks maps (and, in a MIXED routine, generated drills), saves the
+    routine and explains it. Runs in its own thread: the scope is a context variable."""
+    from .. import dossier
+    from .. import routine as R
+    from .tools import ROUTINE_TOOLS, ROUTINE_TOOLS_KVK
+
+    variant = variant if variant in R.VARIANTS else "mixed"
+    token = R.SCOPE.set({"variant": variant, "ids": ids, "pair": pair})
+    try:
+        if ids is not None:
+            thin = dossier.build(store, ids=ids)["thin"]
+            scope = prompts.ROUTINE_SCOPE_PICKED.format(ids=", ".join(ids), thin=prompts.ROUTINE_THIN if thin else "")
+        else:
+            scope = prompts.ROUTINE_SCOPE_ALL
+        m = model or llm.GEN_MODEL
+        msgs: list[dict] = [{"role": "user", "content": prompts.ROUTINE_TASK.format(
+            variant=variant.upper(), variant_rules=prompts.ROUTINE_VARIANT[variant], scope=scope,
+            request=request.strip() or "(no specific request)")}]
+        res = run(store, msgs, client, model=m, tools=ROUTINE_TOOLS_KVK if variant == "kovaaks" else ROUTINE_TOOLS,
+                  system=prompts.ROUTINE_SYSTEM, max_turns=GEN_MAX_TURNS, plain=True)
+    finally:
+        R.SCOPE.reset(token)
+    saved = None
+    for msg in msgs:
+        if msg["role"] != "user" or not isinstance(msg["content"], list):
+            continue
+        for b in msg["content"]:
+            if isinstance(b, dict) and b.get("type") == "tool_result":
+                try:
+                    out = json.loads(b["content"])
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(out, dict) and out.get("saved"):
+                    saved = out["saved"]
+    log.info("routine %s: %s", variant, res.usage_line())
+    return MapResult(text=res.text, spec=saved, model=m, turns=res.turns, tool_calls=res.tool_calls,
+                     input_tokens=res.input_tokens, output_tokens=res.output_tokens,
+                     cache_write_tokens=res.cache_write_tokens, cache_read_tokens=res.cache_read_tokens,
+                     usd=res.usd)
+
+
+def explain_evaluation(store: Store, routine: dict, evaluation: dict, client=None) -> Result:
+    """Puts a routine's evaluation (routine_eval, computed) in the coach's words."""
+    msg = prompts.EVAL_TASK.format(
+        title=routine.get("title"), variant=routine.get("variant", "mixed"),
+        focus=", ".join(f["technique"] for f in routine.get("focus") or []),
+        evaluation=json.dumps(evaluation, ensure_ascii=False, default=str)[:12000])
+    tools = [t for t in TOOLS if t["name"] == "search_knowledge"]
+    return run(store, [{"role": "user", "content": msg}], client, tools=tools, max_turns=3, plain=True)

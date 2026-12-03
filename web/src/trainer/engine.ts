@@ -5,7 +5,7 @@ import { type Appearance, drawCrosshair, drawTarget, withAlpha } from "./appeara
 import type { ScenarioSpec } from "./catalog";
 import { makeScenario, type Scenario } from "./scenarios";
 import { Sounds, type SoundSettings } from "./sound";
-import type { ScenarioId, SessionPayload, Settings } from "./types";
+import type { KovaaksScore, ScenarioId, SessionPayload, Settings } from "./types";
 import { TRAINER_VERSION, cmPer360 } from "./types";
 import { type Bind, type Controls, DEFAULT_CONTROLS, actionOf, bindLabel, keyBind, mouseBind } from "./keys";
 import { drawScene, roomFor } from "./room";
@@ -52,6 +52,15 @@ function isLight(c: string): boolean {
   if (!m) return false;
   const n = parseInt(m[1], 16);
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
+}
+
+// the last finished run's KovaaK's score, for the results screen (the analysis comes back
+// from the server without it until the backend echoes `kovaaks_score`)
+let lastKovaaks: { scenario: ScenarioId; at: number; score: KovaaksScore } | null = null;
+
+/** The KovaaK's score of the run just played on `scenario` (within the last 10 min), if any. */
+export function lastKovaaksScore(scenario: ScenarioId): KovaaksScore | null {
+  return lastKovaaks && lastKovaaks.scenario === scenario && Date.now() - lastKovaaks.at < 600_000 ? lastKovaaks.score : null;
 }
 
 export function runSession(
@@ -298,6 +307,8 @@ export function runSession(
     }
     const duration = Math.round(endMs ?? scenario.durationMs);
     scenario.finish(duration);
+    const kovaaks = scenario.kovaaks?.();
+    lastKovaaks = kovaaks ? { scenario: scenarioId, at: Date.now(), score: kovaaks } : null;
     cb.onDone({
       schema: 1,
       trainer_version: TRAINER_VERSION,
@@ -326,6 +337,7 @@ export function runSession(
       targets: scenario.records(),
       target_path: scenario.path(),
       adaptive_trace: scenario.trace(),
+      ...(kovaaks ? { kovaaks_score: kovaaks } : {}),
     });
   }
 

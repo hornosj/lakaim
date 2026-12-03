@@ -22,6 +22,10 @@ import { type Camera, type Vec3, forward, project, projectPoly, projectSeg, radi
 
 // ------------------------------------------------------------------ data
 
+// physics step for the bots (ms) and the longest stall a frame may simulate
+const SUB_STEP_MS = 8;
+const MAX_STALL_MS = 100;
+
 export interface SceWeapon {
   name: string;
   type: string; // Hitscan | Projectile
@@ -80,6 +84,9 @@ export interface SceChar {
   blockInvert?: boolean;
   bodyColor: [number, number, number];
   headColor: [number, number, number];
+  flyUD?: boolean; // IsFlyer + IsFlyUpOnJumpAndCrouch: "jump" flies up, "crouch" down
+  flyUp?: number;
+  flyDown?: number;
   life?: number | null; // self destruct after this many seconds
   moves?: SceMove[];
 }
@@ -137,6 +144,10 @@ export interface SceDodge {
   // and the chance of toggling a crouch at each strafe change
   firstDir?: number;
   crouchFreq?: number;
+  // flyers: alternate up and down (AlterateJumpCrouchInput), each for udTime s, pausing udPause s
+  ud?: boolean;
+  udTime?: [number, number];
+  udPause?: [number, number];
 }
 
 export interface SceProfile {
@@ -144,6 +155,8 @@ export interface SceProfile {
   char: SceChar;
   dodges: SceDodge[];
   dodgeChange: [number, number];
+  // false: no aim profile (AimingProfileNames all "_"): the bot never turns to the player
+  aims?: boolean;
 }
 
 export interface SceSlot {
@@ -169,7 +182,17 @@ export interface SceMap {
     multDamageEff: boolean;
     multKillEff: boolean;
     toWin: number;
+    // since 2026-12-02 (older packed maps lack them: read as 0)
+    perHit?: number;
+    lossPerMiss?: number;
+    lossPerReload?: number;
+    lossPerDamageTaken?: number;
+    perDistance?: number; // the player's own movement: Lakaim has none
+    maxDistance?: number;
+    mbs?: boolean;
+    maxMbs?: number;
   };
+  timeRefill?: number; // s added to the timer per kill
   invincibleBots: boolean;
   player: { char: SceChar | null; weapon: SceWeapon };
   profiles: Record<string, SceProfile>;
@@ -433,6 +456,34 @@ function rayCylinder(o: Vec3, d: Vec3, c: Vec3, r: number, half: number): number
   return best;
 }
 
+/**
+ * KovaaK's "Cylindrical" body is a capsule (Unreal's character capsule: the height includes
+ * the two hemispherical caps), drawn as a pill: a cylinder of half-height `half - r` between
+ * two spheres of radius r.
+ */
+function rayCapsule(o: Vec3, d: Vec3, c: Vec3, r: number, half: number): number | null {
+  const a = Math.max(0, half - r);
+  let best: number | null = null;
+  const ox = o.x - c.x;
+  const oz = o.z - c.z;
+  const A = d.x * d.x + d.z * d.z;
+  if (a > 0 && A > 1e-12) {
+    const B = 2 * (ox * d.x + oz * d.z);
+    const C = ox * ox + oz * oz - r * r;
+    const disc = B * B - 4 * A * C;
+    if (disc >= 0) {
+      const t = (-B - Math.sqrt(disc)) / (2 * A);
+      const y = o.y + t * d.y - c.y;
+      if (t >= 0 && Math.abs(y) <= a) best = t;
+    }
+  }
+  for (const s of a > 0 ? [-1, 1] : [0]) {
+    const t = rayEllipsoid(o, d, { x: c.x, y: c.y + s * a, z: c.z }, r, r);
+    if (t !== null && (best === null || t < best)) best = t;
+  }
+  return best;
+}
+
 // --------------------------------------------------------------- bots
 
 interface Bot {
@@ -462,7 +513,13 @@ interface Bot {
   ghost: Set<Brush>; // brushes it spawned inside (skeet under the floor): ignored until it leaves them
   crouch: boolean;
   strafed: boolean; // has it strafed yet (firstDir applies to the first strafe only)
+  // a bot with no aim profile never turns to the player: it strafes along the right of its
+  // spawn rotation and walks along its forward (null = it faces the player: strafes orbit)
+  side: { x: number; z: number } | null;
   trial: { value: number; spawn: number; missed: boolean; closed: boolean } | null; // adaptive scenes
+  ud: number; // flyer: +1 up, -1 down, 0 paused
+  udPrev: number;
+  udUntil: number;
 }
 
 interface SlotState {
@@ -523,6 +580,8 @@ function tweaked(m: SceMap, tw: { radius: number; speed: number; targets: number
   return { ...m, profiles, slots };
 }
 
+const MAX_RUN_MS = 300_000; // kvkMaps.ts MAX_SCE_MS: a run is at most 5 min
+
 export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   const m = tweaked(original, spec.origin?.tweak);
   const ps = m.map.playerSpawns[Math.floor(Math.random() * m.map.playerSpawns.length)] ?? [0, 0, 0, 0];
@@ -541,11 +600,42 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       : null;
     return { p: tf(p), yaw: (p[3] ?? 0) - yaw0, box, only: extra.only ?? null };
   });
+  // a world vector (the map's x, y, z) in the eye frame: the frame's rotation only
+  const o0 = tf([0, 0, 0]);
+  const offsetTf = (x: number, y: number, z: number): Vec3 => sub(tf([x, y, z]), o0);
+  // the world's bounds: a bot that leaves them (fell through or out of the map) dies like
+  // under Unreal's KillZ and its slot respawns, instead of falling forever
+  const killBelow = brushes.length ? Math.min(...brushes.map((b) => b.min.y)) - 2000 : -Infinity;
+  const far = brushes.length
+    ? Math.max(...brushes.flatMap((b) => [Math.abs(b.min.x), Math.abs(b.max.x), Math.abs(b.min.z), Math.abs(b.max.z)])) * 2 + 10000
+    : Infinity;
+  // a closed room (walls on every side): a bot outside its box got out through a wall
+  // (it can't come back), so it dies at once instead of at `far`
+  const room = brushes.length
+    ? {
+        min: { x: Math.min(...brushes.map((b) => b.min.x)), y: Math.min(...brushes.map((b) => b.min.y)), z: Math.min(...brushes.map((b) => b.min.z)) },
+        max: { x: Math.max(...brushes.map((b) => b.max.x)), y: Math.max(...brushes.map((b) => b.max.y)), z: Math.max(...brushes.map((b) => b.max.z)) },
+      }
+    : null;
+  const closed = !!room && (["x", "z"] as const).every((a) =>
+    [room.min[a], room.max[a]].every((edge) =>
+      brushes.some((b) => Math.abs((edge === room.min[a] ? b.min[a] : b.max[a]) - edge) < 1 && b.max.y - b.min.y > 200),
+    ),
+  );
+  const outside = (b: { pos: Vec3 }) =>
+    closed && !!room && (b.pos.x < room.min.x - 50 || b.pos.x > room.max.x + 50 || b.pos.z < room.min.z - 50 || b.pos.z > room.max.z + 50);
   let viewCam: Camera = { yaw: 0, pitch: 0 }; // the player's view, for the spawn cone rules
   const ts = m.timescale || 1;
   const w = m.player.weapon;
   const sc = m.score;
-  const durationMs = spec.durationMs;
+  // Timelimit is GAME time: at Timescale 0.7 a 42 s timer lasts 60 s ("Leapcorn Pure 15%
+  // Slower": the owner's last kill at 59.65 s), and the weapon fires in game time too (PGTI
+  // Voltaic Easy 80%: 4795 shots of 0.01 s at 0.8 in its 48 s). The spec carries the .sce's
+  // timelimit (kvkMaps.ts, capped at 5 min); a coach variant's own length stays as it is.
+  const limMs = Math.round(m.timelimit * 1000);
+  const fromSce = spec.durationMs === limMs || (spec.durationMs === MAX_RUN_MS && limMs > MAX_RUN_MS);
+  const limReal = Math.round(limMs / ts);
+  const durationMs = fromSce ? Math.min(MAX_RUN_MS, limReal) : spec.durationMs;
 
   const all: TargetRecord[] = [];
   const path: [number, number, number, number][] = [];
@@ -696,6 +786,43 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     return true;
   }
 
+  /** Reflex spawns sit at, or a little inside, the floor: the game puts the body on it. */
+  function settle(c: Vec3, ch: SceChar) {
+    for (let pass = 0; pass < 4; pass++) {
+      const under = solid.find((br) => overlap(c, ch, br) && br.max.y - (c.y - ch.height / 2) <= Math.max(64, ch.height * 0.5) && c.y > br.min.y);
+      if (!under) break;
+      c.y = under.max.y + ch.height / 2 + 0.5;
+    }
+  }
+
+  const insideBox = (p: Vec3, br: Brush) =>
+    p.x > br.min.x && p.x < br.max.x && p.y > br.min.y && p.y < br.max.y && p.z > br.min.z && p.z < br.max.z;
+
+  /** The point is inside a solid, shot-stopping brush (its real convex shape when it has one). */
+  function buried(p: Vec3): boolean {
+    return solid.some((br) => {
+      if (!br.shots || br.tris || !insideBox(p, br)) return false;
+      return br.planes.length >= 4 ? br.planes.every((pl) => dot(pl.n, p) < pl.d - 0.5) : true;
+    });
+  }
+
+  /** Moves the body out of a brush it overlaps, along the axis that needs the least. */
+  function depenetrate(c: Vec3, ch: SceChar, br: Brush) {
+    const r = ch.radius;
+    const h = ch.height / 2;
+    const opts: [number, "x" | "y" | "z"][] = [
+      [br.max.x - (c.x - r), "x"],
+      [-((c.x + r) - br.min.x), "x"],
+      [br.max.y - (c.y - h), "y"],
+      [-((c.y + h) - br.min.y), "y"],
+      [br.max.z - (c.z - r), "z"],
+      [-((c.z + r) - br.min.z), "z"],
+    ];
+    let best = opts[0];
+    for (const o of opts) if (Math.abs(o[0]) < Math.abs(best[0])) best = o;
+    c[best[1]] += best[0] + Math.sign(best[0]) * 0.5;
+  }
+
   function spawn(slotIdx: number, t: number) {
     const slot = m.slots[slotIdx];
     const st = slots[slotIdx];
@@ -713,6 +840,8 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     const pool = allowed.length ? allowed : spawns;
     let pos: Vec3 | null = null;
     let fallback: Vec3 | null = null;
+    let yaw = 0;
+    let fallbackYaw = 0;
     for (let i = 0; i < 120; i++) {
       const s = pool[Math.floor(Math.random() * pool.length)];
       let base = s.p;
@@ -730,18 +859,27 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       const oy = rand(lo[1], hi[1]);
       const oz = rand(lo[2], hi[2]);
       if (ox || oy || oz) {
-        const sy = Math.sin(s.yaw * D2R);
-        const cy = Math.cos(s.yaw * D2R);
-        // forward = (sin yaw, 0, cos yaw), right = (cos yaw, 0, -sin yaw), up = y
-        c.x += sy * ox + cy * oy;
-        c.z += cy * ox - sy * oy;
-        c.y += oz;
+        // SpawnOffsetMin/Max are WORLD axes (Unreal X = the map's z, Y = x, Z = up), not
+        // the spawn point's facing: "Avasphere", "Avomi SmoothinTrack", "waldoTS", the
+        // "1w3ts Pasu Perfected" maps size the offset to the room on those axes (±3800 in
+        // a room 7680 deep), and turned by the spawn's yaw it threw the bots through the
+        // walls, where they fell forever and their slot never respawned.
+        const v = offsetTf(oy, oz, ox);
+        c.x += v.x;
+        c.y += v.y;
+        c.z += v.z;
       }
+      settle(c, ch);
       fallback = c;
-      if (overlaps(c, ch) || !spawnAllowed(c, ch)) continue;
+      fallbackYaw = s.yaw;
+      // a point whose bot would sit inside a solid block (a spawn grid that runs into the
+      // walls, "1w6t 180"): the game cannot place it there; another point is drawn
+      if (overlaps(c, ch) || !spawnAllowed(c, ch) || buried(c)) continue;
       pos = c;
+      yaw = s.yaw;
       break;
     }
+    if (!pos) yaw = fallbackYaw;
     pos = pos ?? fallback;
     if (!pos) return;
     const rec: TargetRecord = { id: nextId++, spawn_ms: t, end_ms: null, killed: false, x: 0, y: 0, z: 0, r: 0 };
@@ -778,15 +916,23 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       ghost: new Set(),
       crouch: false,
       strafed: false,
+      ud: 0,
+      // only flyers that alternate up/down draw a random first direction (others keep the stream)
+      udPrev: profile.char.flyUD && profile.dodges.some((d) => d.ud) && Math.random() < 0.5 ? -1 : 1,
+      // right = (cos yaw, 0, -sin yaw) of the spawn's rotation (forward = (sin yaw, 0, cos yaw))
+      udUntil: t,
+      side: profile.aims === false ? { x: Math.cos(yaw * D2R), z: -Math.sin(yaw * D2R) } : null,
       trial: stair ? { value: k, spawn: t, missed: false, closed: false } : null,
     };
-    // Reflex spawns sit at, or a little inside, the floor: the game pushes the body up
-    // onto it. Only a body buried deep (skeet under the floor) ignores the brush until
-    // it leaves it.
+    // a body that only touches a wall (a spawn volume flush with the back wall) is pushed
+    // out of it, as Unreal does when it spawns a character; only a body whose centre is
+    // inside the brush (skeet under the floor) ignores it until it leaves it. Before, any
+    // touch made the wall a ghost: bots that back away from the player walked through it
+    // and out of the map ("rx 1w4ts vbr", "WavyClick", "eth truste_vbr").
     for (let pass = 0; pass < 4; pass++) {
-      const under = solid.find((br) => overlap(b.pos, ch, br) && br.max.y - (b.pos.y - ch.height / 2) <= Math.max(64, ch.height * 0.5) && b.pos.y > br.min.y);
-      if (!under) break;
-      b.pos.y = under.max.y + ch.height / 2 + 0.5;
+      const br = solid.find((x) => overlap(b.pos, ch, x) && !insideBox(b.pos, x));
+      if (!br) break;
+      depenetrate(b.pos, ch, br);
     }
     for (const br of solid) if (overlap(b.pos, ch, br)) b.ghost.add(br);
     bots.push(b);
@@ -957,9 +1103,10 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     let wz = 0;
     if (moves) {
       const dist = Math.hypot(b.pos.x, b.pos.z) || 1;
-      const tx = -b.pos.x / dist; // toward the player
-      const tz = -b.pos.z / dist;
-      const rx = tz; // right of the bot as it faces the player
+      // toward the player (or, for a bot that never turns, its own forward: (-right.z, right.x))
+      const tx = b.side ? -b.side.z : -b.pos.x / dist;
+      const tz = b.side ? b.side.x : -b.pos.z / dist;
+      const rx = tz; // right of the bot as it faces that way
       const rz = -tx;
       wx = rx * b.lr * ch.strafeMult + tx * b.fb * (b.fb < 0 ? ch.backMult : 1);
       wz = rz * b.lr * ch.strafeMult + tz * b.fb * (b.fb < 0 ? ch.backMult : 1);
@@ -1013,7 +1160,27 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       b.vel.x *= top / hs;
       b.vel.z *= top / hs;
     }
-    if (ch.gravity > 0 && !(act && act.move.noGravity)) b.vel.y -= BASE_GRAVITY * ch.gravity * dt;
+    const flying = !!(moves && d && d.ud && ch.flyUD);
+    if (flying && d) {
+      // a flyer alternating "jump" (up) and "crouch" (down): Eclipse Flick's UD targets come out
+      // from behind the blocker this way; the vertical speed is the flight speed, at most MaxSpeed
+      if (t >= b.udUntil) {
+        const [p0, p1] = d.udPause ?? [0, 0];
+        if (b.ud !== 0 && (p0 > 0 || p1 > 0)) {
+          b.udPrev = b.ud;
+          b.ud = 0;
+          b.udUntil = t + (rand(p0, Math.max(p0, p1)) * 1000) / ts;
+        } else {
+          b.ud = -(b.ud || b.udPrev);
+          const [u0, u1] = d.udTime ?? [0.5, 0.5];
+          b.udUntil = t + (rand(u0, Math.max(u0, u1)) * 1000) / ts;
+        }
+      }
+      const vmax = Math.min(ch.speed, b.ud > 0 ? (ch.flyUp ?? ch.speed) : (ch.flyDown ?? ch.speed));
+      const dv = b.ud * vmax - b.vel.y;
+      const step = (ch.accel || 1e9) * dt;
+      b.vel.y += Math.abs(dv) <= step ? dv : Math.sign(dv) * step;
+    } else if (ch.gravity > 0 && !(act && act.move.noGravity)) b.vel.y -= BASE_GRAVITY * ch.gravity * dt;
     // move axis by axis; a wall stops that axis (and flips the strafe)
     for (const a of ["x", "z", "y"] as const) {
       const v = b.vel[a];
@@ -1026,8 +1193,18 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
         b.vel[a] = 0;
         if (a === "y") {
           if (v < 0) b.ground = true;
-        } else if (moves && b.dodge) {
-          b.lrUntil = t; // blocked: change direction
+          if (flying) b.udUntil = t; // a floor or a ceiling turns the flight back
+        } else if (moves && b.dodge && b.lr !== 0) {
+          // blocked: the strafe turns back along the same line (re-aimed from a corner it
+          // would point into the walls again and the bot would stay stuck there)
+          if (!b.side) {
+            b.lrUntil = t; // a bot facing the player picks its next strafe
+            continue;
+          }
+          b.lr = -b.lr;
+          b.lrPrev = b.lr;
+          const mult = b.lr < 0 ? b.dodge.leftMult : b.dodge.rightMult;
+          b.lrUntil = t + (rand(b.dodge.lrTime[0], Math.max(b.dodge.lrTime[0], b.dodge.lrTime[1])) * mult * 1000) / ts;
         }
       } else if (a === "y") {
         b.ground = false;
@@ -1077,7 +1254,8 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       else if (ch.shape === "Cuboid") {
         const e = { x: ch.radius, y: ch.height / 2, z: ch.radius };
         t = rayBox(o, d, sub(b.pos, e), { x: b.pos.x + e.x, y: b.pos.y + e.y, z: b.pos.z + e.z });
-      } else t = rayCylinder(o, d, b.pos, ch.radius, height(b) / 2);
+      } else if (ch.shape === "Humanoid") t = rayCylinder(o, d, b.pos, ch.radius, height(b) / 2);
+      else t = rayCapsule(o, d, b.pos, ch.radius, height(b) / 2); // Cylindrical (and anything unknown): a capsule
       let head = false;
       let legs = false;
       if (ch.shape === "Humanoid" && t !== null) {
@@ -1147,10 +1325,68 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
 
   const fireGap = (w.between * 1000) / ts;
 
-  function score(): number {
-    let s = kills * sc.perKill + damage * sc.perDamage + (elapsed / 1000) * ts * sc.perTime;
+  const refill = Math.max(0, m.timeRefill ?? 0); // s per kill
+  const extraMs = () => (kills * refill * 1000) / ts; // game seconds on the timer
+
+  /**
+   * The run's score under KovaaK's rules for this scenario, as its .sce writes them, checked
+   * against the owner's KovaaK's stats files (FPSAimTrainer/stats/*.csv):
+   *   kills × ScorePerKill + hits × ScorePerHit + damage × ScorePerDamage
+   *   + time left × ScorePerTime ("Flicker Plaza ... Dash Master": 1000 s − the time to clear)
+   *   − misses × ScoreLossPerMiss, then × accuracy (ScoreMultAccuracy) and
+   *   × damage done / damage possible (ScoreMultDamageEfficiency).
+   * The player's own movement (ScorePerDistance up to MaxDistanceTraveledScore, the MBS
+   * strafe bonus up to MaxMBSScore) can't happen in Lakaim: it is left out and reported.
+   */
+  function kovaaks(): { score: number; exact: boolean; notes: string[]; movementMax: number; kills: number; hits: number; shots: number; damage: number } {
+    const notes: string[] = [];
+    const sec = (elapsed / 1000) * ts; // game time
+    const left = Math.max(0, m.timelimit + kills * refill - sec);
+    let s = kills * sc.perKill + hits * (sc.perHit ?? 0) + damage * sc.perDamage + left * sc.perTime - (shots - hits) * (sc.lossPerMiss ?? 0);
     if (sc.multAccuracy) s *= shots ? hits / shots : 0;
-    return s;
+    if (sc.multDamageEff) {
+      const possible = shots * w.damage * w.shots;
+      s *= possible > 0 ? Math.min(1, damage / possible) : 0;
+    }
+    let exact = true;
+    let movementMax = 0;
+    if ((sc.perDistance ?? 0) > 0) {
+      movementMax += sc.maxDistance && sc.maxDistance > 0 ? sc.maxDistance : 0;
+      notes.push("distance");
+      exact = false;
+    }
+    if (sc.mbs) {
+      movementMax += sc.maxMbs ?? 0;
+      notes.push("mbs");
+      exact = false;
+    }
+    if (sc.multKillEff) {
+      notes.push("kill-efficiency");
+      exact = false;
+    }
+    if ((sc.lossPerReload ?? 0) > 0) {
+      notes.push("reload");
+      exact = false;
+    }
+    if ((sc.lossPerDamageTaken ?? 0) > 0) {
+      notes.push("damage-taken");
+      exact = false;
+    }
+    if (spec.origin?.tweak) {
+      notes.push("variant");
+      exact = false;
+    }
+    // Lakaim caps a run at 5 min (or a coach variant changed it): comparable only if the run
+    // ended the way KovaaK's would have (the bots ran out of lives) or the timers match
+    if (durationMs > limReal || (durationMs < limReal && !ended)) {
+      notes.push("duration");
+      exact = false;
+    }
+    return { score: Math.round(s * 1000) / 1000, exact, notes, movementMax, kills, hits, shots, damage: Math.round(damage * 1000) / 1000 };
+  }
+
+  function score(): number {
+    return kovaaks().score;
   }
 
   // ----- drawing
@@ -1290,6 +1526,44 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     }
   }
 
+  /** A pill (Cylindrical in the .sce, KovaaK's default bot): the outline of two end spheres
+   *  joined by their tangents, shaded across like a cylinder. */
+  function drawCapsule(ctx: CanvasRenderingContext2D, a: Appearance, b: Bot, cam: Camera, W: number, H: number, fov: number, color: string) {
+    const ch = b.profile.char;
+    const r = ch.radius;
+    const k = Math.max(0, height(b) / 2 - r);
+    const top = project({ ...b.pos, y: b.pos.y + k }, cam, W, H, fov);
+    const bot = project({ ...b.pos, y: b.pos.y - k }, cam, W, H, fov);
+    if (!top || !bot) return;
+    const rt = Math.max((r * top.focal) / top.depth, 0.75);
+    const rb = Math.max((r * bot.focal) / bot.depth, 0.75);
+    let ax = top.sx - bot.sx;
+    let ay = top.sy - bot.sy;
+    const l = Math.hypot(ax, ay);
+    if (l < 1e-6) {
+      ax = 0;
+      ay = -1;
+    } else {
+      ax /= l;
+      ay /= l;
+    }
+    const px = -ay; // across the pill, on screen
+    const py = ax;
+    const ang = Math.atan2(py, px);
+    const g = ctx.createLinearGradient(bot.sx - px * rb, bot.sy - py * rb, bot.sx + px * rb, bot.sy + py * rb);
+    const flat = a.targetStyle === "plano";
+    g.addColorStop(0, flat ? color : shade(color, 0.8));
+    g.addColorStop(0.38, flat ? color : lighten(color, 0.35));
+    g.addColorStop(1, flat ? color : shade(color, 0.7));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    // the far (top) cap from one side to the other, then the near (bottom) cap back
+    ctx.arc(top.sx, top.sy, rt, ang, ang + Math.PI, true);
+    ctx.arc(bot.sx, bot.sy, rb, ang + Math.PI, ang, true);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function drawBot(ctx: CanvasRenderingContext2D, a: Appearance, b: Bot, cam: Camera, W: number, H: number, fov: number, dpr: number, on: boolean) {
     const ch = b.profile.char;
     const pc = project(b.pos, cam, W, H, fov);
@@ -1308,6 +1582,8 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
       ctx.beginPath();
       ctx.ellipse(pc.sx, pc.sy, Math.max(rx, 0.75), Math.max(ry, 0.75), 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (ch.shape !== "Cuboid") {
+      drawCapsule(ctx, a, b, cam, W, H, fov, color);
     } else {
       const top = project({ ...b.pos, y: b.pos.y + ch.height / 2 }, cam, W, H, fov);
       const bot = project({ ...b.pos, y: b.pos.y - ch.height / 2 }, cam, W, H, fov);
@@ -1359,7 +1635,11 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
   return {
     id: spec.id,
     title: spec.name,
-    durationMs,
+    // TimeRefilledByKill: each kill adds to the timer
+    get durationMs() {
+      return durationMs + extraMs();
+    },
+    kovaaks,
     interaction: spec.interaction,
     spec,
     targets: () => bots.map((b) => b.live),
@@ -1385,20 +1665,34 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
         }
       }
       holdingNow = holding;
-      const dt = (dtMs / 1000) * ts;
-      for (const b of [...bots]) {
-        // too slow on this one: a failed trial (the bot stays)
-        if (ad && b.trial && !b.trial.closed && t - b.trial.spawn > ad.trialTimeoutMs) closeTrial(b, t, false);
-        if (t >= b.dieAt) {
-          remove(b, t, false); // self destruct: gone without a kill
-          continue;
+      // Bots move in small steps: one long frame (alt-tab, fullscreen, a screenshot, a GC
+      // pause) moved them by speed x the whole stall in one go, straight through the walls,
+      // and a bot outside the room is never seen again ("Floating Heads Timing 400%": after
+      // a 1 s stall two of the six heads were out of the map for good). A stall longer than
+      // MAX_STALL_MS freezes the bots for the rest of it, like a game that hitches.
+      const simMs = Math.min(dtMs, MAX_STALL_MS);
+      const steps = Math.max(1, Math.ceil(simMs / SUB_STEP_MS));
+      const dt = (simMs / steps / 1000) * ts;
+      for (let k = 1; k <= steps; k++) {
+        const tk = t - simMs + (simMs * k) / steps;
+        for (const b of [...bots]) {
+          // too slow on this one: a failed trial (the bot stays)
+          if (ad && b.trial && !b.trial.closed && tk - b.trial.spawn > ad.trialTimeoutMs) closeTrial(b, tk, false);
+          if (tk >= b.dieAt) {
+            remove(b, tk, false); // self destruct: gone without a kill
+            continue;
+          }
+          if (abilities(b, tk)) {
+            remove(b, tk, false); // its own ability used up its health
+            continue;
+          }
+          stepBot(b, tk, dt);
+          if (b.pos.y < killBelow || Math.abs(b.pos.x) > far || Math.abs(b.pos.z) > far || outside(b)) {
+            remove(b, tk, false); // out of the world (Unreal's KillZ): gone, and its slot respawns
+            continue;
+          }
+          record(b, tk, false);
         }
-        if (abilities(b, t)) {
-          remove(b, t, false); // its own ability used up its health
-          continue;
-        }
-        stepBot(b, t, dt);
-        record(b, t, false);
       }
       slots.forEach((st, i) => {
         if (st.respawnAt !== null && t >= st.respawnAt && !st.done) {
@@ -1444,6 +1738,26 @@ export function sceScenario(spec: ScenarioSpec, original: SceMap): Scenario {
     draw,
     over: () => ended,
     // for scripts/sce-debug.ts: what a ray at `cam` meets, walls ignored, and the wall in front
+    /** research hook (scripts/humanbot): where a player should aim on each bot,
+     *  the radius of that part, and whether a wall hides it from the camera */
+    aimPoints() {
+      const o = { x: 0, y: 0, z: 0 };
+      // an invincible helper next to killable bots (Eclipse Flick's blocker) is not a target
+      const killable = bots.filter((b) => m.invincibleBots || !b.profile.char.invincible);
+      return (killable.length ? killable : bots).map((b) => {
+        const ch = b.profile.char;
+        const headPays = ch.head && ch.headRadius > 0.5 && w.headshot && (w.bodyMult === 0 || w.headMult > (w.bodyMult ?? 1));
+        const p = headPays ? headCenter(b) : b.pos;
+        const r = headPays ? ch.headRadius : Math.min(ch.radius, height(b) / 2);
+        const dist = Math.hypot(p.x, p.y, p.z) || 1;
+        const d = { x: p.x / dist, y: p.y / dist, z: p.z / dist };
+        const hidden = shotBlockers.some((br) => {
+          const t = rayBrush(o, d, br);
+          return t !== null && t < dist - r;
+        });
+        return { id: b.live.rec.id, pos: { x: p.x, y: p.y, z: p.z }, r, hidden };
+      });
+    },
     inspect(cam: Camera) {
       const o = { x: 0, y: 0, z: 0 };
       const d = forward(cam);

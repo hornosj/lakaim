@@ -7,7 +7,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from . import trials
+from . import body, trials
 from .kinematics import from_mouse
 from .measures import summary, tremor
 from .segments import movement_bouts, quiet_windows
@@ -94,16 +94,24 @@ def analyze(session: dict) -> dict:
         },
     }
 
+    def with_body(res: dict) -> dict:
+        try:
+            res["body"] = body.session_read(kin, bouts, session, res, tr.band_power_ratio if tr is not None else None)
+        except Exception as e:  # the body read is an extra: it never breaks the analysis
+            res["body"] = {"error": str(e)}
+        return res
+
     if spec is not None and spec.get("phases"):
         # a composed scenario: each phase on its own (ADR 0016)
         phases = analyze_phases(session, kin)
         kills = sum((p.get("score") or {}).get("abates") or 0 for p in phases)
         out.update(spec=spec, scenario_name=spec.get("name"), category=spec.get("category"), phases=phases, summary={},
                    score={"abates": kills, "abates_por_minuto": kills / (duration / 60000.0), "fases": len(phases)})
-        return out
+        return with_body(out)
     if spec is not None:
         out.update(analyze_spec(session, kin, bouts, duration))
         out["category"] = spec.get("category")
+        with_body(out)
         if spec.get("adaptive"):
             ad = adaptive_summary(spec, session.get("adaptive_trace") or [])
             out["adaptive"] = ad
@@ -183,4 +191,4 @@ def analyze(session: dict) -> dict:
                 "reversal_lag_ms": summary(trk.reversal_lags_ms),
             },
         )
-    return out
+    return with_body(out)

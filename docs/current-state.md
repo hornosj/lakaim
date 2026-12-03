@@ -67,6 +67,30 @@ windows, behind cover, on platforms) with `propose_layouts` and `preview_scene`;
 generators; each scene adapts bot by bot from a start set by the deathmatch level and the
 last drills; a beginner gate; open tabs reload after a deploy.
 
+## The body read and the plain-words coach (2026-12-01, local branch `technique-research`, not published)
+
+[ADR 0020](adr/0020-the-coach-reads-the-body-and-talks-like-a-player.md), from the research in
+[research/technique-biomechanics.md](research/technique-biomechanics.md):
+- every session and match carries a body read (`backend/lakaim/body.py`): which part of the
+  arm made the moves and where the aim broke, by each move's size on the pad at the player's sens;
+  reaction; tension hints (to confirm with the player); clicks; tracking;
+- the coach talks in counts, centimetres and seconds (no degrees), in one card: what I saw, your
+  hand, what to do, how you'll know; `get_body_read`, `body_facts`, seven research cards;
+- maps carry their move sizes (`coach/map_sizes.json`): searches say which body part a map trains at
+  this player's sens;
+- results and match panels lead with "How your hand played" and "Since last time"; the degree
+  measures are folded away.
+282 tests. Live checks on the API: a session read and a chat in the new voice.
+
+Then [ADR 0021](adr/0021-maps-chosen-by-what-they-punish-measured.md): `maps_for_my_hand` turns the body read into
+the technique behind each error and ranks the maps that train it, with moves on the part of the arm that fails at the
+player's sens; sessions and matches carry `train_maps`, shown as "Maps that train this" with Play buttons. A simulated
+profile of what each defect costs on each of the 735 maps (`coach/map_punish.json`) agreed less with the owner's blind
+labels than the LLM technique profile (37% vs 53% hit@3), so it only breaks ties.
+
+Research tools on the same branch: the human motor model (`web/scripts/humanbot/`), the
+experiments (`backend/evals/humanbot/`), and the 52 research-only maps (`backend/kvk_maps/research/`).
+
 ## What's missing (by priority)
 
 0. **Composer follow-ups** (ADR 0016): an eval of diversity across players with

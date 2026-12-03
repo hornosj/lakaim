@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 from typing import Any, Callable
 
 from .. import names
 from ..trials import distance_bin as _distance_bin
 from .store import Store
+
+log = logging.getLogger(__name__)
 
 # the distance bins exactly as trials.distance_bin labels them (near, medium, far)
 DISTANCE_BINS = [_distance_bin(5.0), _distance_bin(15.0), _distance_bin(30.0)]
@@ -26,6 +29,9 @@ FLICK_KEYS = [
     "efficiency",
 ]
 TRACKING_KEYS = ["error_deg", "lead_deg", "reversal_lag_ms"]
+
+
+from .. import body  # noqa: E402  (the body read: plain words for the player)
 
 
 def _round(v: Any, nd: int = 3) -> Any:
@@ -131,6 +137,8 @@ def get_session(store: Store, session_id: str) -> dict:
         )
     }
     keep["trainer_version"] = keep["trainer_version"] or 1
+    # the body read in the player's words (body.py): talk with these, not with the degrees below
+    keep["body_facts"] = body.facts(a.get("body"))
     keep["summary"] = _drop_mean(keep.get("summary"))
     keep["by_distance"] = _medians_by_bin(keep.get("by_distance"))
     keep["scenario_name"] = _scenario_name(a)
@@ -223,10 +231,19 @@ def compare_sessions(store: Store, older_id: str, newer_id: str) -> dict:
 
 
 def list_recordings(store: Store, limit: int = 10) -> dict:
+    from .. import routine as R
+
     out = []
-    for rid in store.recording_ids()[:limit]:
+    picked = R.scope_ids()
+    pool = [r for r in store.recording_ids() if r in set(picked)] if picked is not None else store.recording_ids()
+    for rid in pool[:limit]:
         duels = store.duels(rid)
-        out.append({"recording_id": rid, "processed": duels is not None, "summary": duels["summary"] if duels else None})
+        from .. import dossier as _dz
+        from ..timeline import rec_ts as _rts
+
+        out.append({"recording_id": rid, "title": _dz.recording_title(store, rid), "mode": _dz.recording_mode(store, rid),
+                    "recorded": time.strftime("%Y-%m-%d %H:%M", time.localtime(_rts(rid))) if _rts(rid) else None,
+                    "processed": duels is not None, "summary": duels["summary"] if duels else None})
     return _round({"recordings": out, "note": "Valorant matches recorded by the Lakaim recorder, newest first"})
 
 
@@ -278,6 +295,48 @@ def _scene_ctx(store: Store, recording_id: str):
     return ctx, {"profile": prof, "results": res, "shift": shift}
 
 
+def _hand_for_generator(store: Store, duels: dict, gap_rows: list[dict], ctx) -> dict | None:
+    """The body read of the match, for the generator (ADR 0020/0021): what the hand did
+    wrong, the techniques that fix it, which part of the arm fails, and how far apart
+    targets must be for a move to land on each part at THIS player's sensitivity."""
+    import math
+
+    from .. import handmaps
+
+    read = duels.get("body") or {}
+    cm = read.get("cm_per_360") or _player_cm360(store)
+    fs = handmaps.findings(read, gap_rows)
+    if not fs and not cm:
+        return None
+    w = handmaps._defect_weights(fs) if fs else {}
+    tech: dict[str, float] = {}
+    for d, x in w.items():
+        for t, y in handmaps.DEFECT_TECH.get(d, {}).items():
+            tech[t] = tech.get(t, 0.0) + x * y
+    parts = read.get("parts") or {}
+    out: dict = {
+        "weakest_part": parts.get("weakest"), "main_part": parts.get("main"),
+        "findings": [f["say"] for f in fs][:6],
+        "techniques_for_the_hand": [t for t, _ in sorted(tech.items(), key=lambda kv: -kv[1])][:4],
+        "facts": body.facts(read)[:6] if read else [],
+    }
+    if cm:
+        dpcm = 360.0 / float(cm)
+        dist_cm = ctx.scene_ctx().distance if ctx else 1500.0
+        bands = {}
+        for part in ("fingers", "wrist", "arm"):
+            b = body.part_band(part, dpcm)
+            lo, hi = b["deg"]
+            side = lambda deg: round(dist_cm * math.tan(math.radians(min(deg, 80.0))) / 100, 1)  # noqa: E731
+            bands[part] = {"mouse_cm": b["cm"], "deg": [lo, hi],
+                           "m_sideways_at_duel_distance": [side(lo), side(hi) if hi else None]}
+        out |= {"cm_per_360": round(float(cm), 1), "duel_distance_m": round(dist_cm / 100, 1), "move_bands": bands}
+    out["note"] = ("which part of the arm a move lands on depends on its size in cm of mouse at this sensitivity: "
+                   "to train the weakest part, spread the targets (or the gap between crosshair and target) inside "
+                   "its move_band; preview_scene reports the moves of a scene in cm and the part they land on")
+    return out
+
+
 def get_technique_gaps(store: Store, recording_id: str) -> dict:
     """HOW the hand moved in the match's duels: a gap 0-1 per technique (worst first),
     with the numbers behind it and how to execute each one (ADR 0016)."""
@@ -311,8 +370,14 @@ def get_technique_gaps(store: Store, recording_id: str) -> dict:
                   "shift_from_last_drills": extra["shift"] if extra else 0.0,
                   "note": "scenes adapt bot by bot toward ~70% success (scale 0.8 = smaller/faster than the game, "
                           "1 = the real agent, 2.4 = twice as wide and slower); they START at scene_start_scale"}
+    try:
+        hand = _hand_for_generator(store, duels, diag["techniques"], ctx)
+    except Exception:  # noqa: BLE001 - the body read is optional for the generator
+        log.exception("hand read for the generator")
+        hand = None
     return _round({"recording_id": recording_id, "gaps": rows, "notes": diag.get("notes", []),
                    "drill_targets": targets,
+                   "hand": hand,
                    "skill": prof,
                    "difficulty": difficulty,
                    "last_results": (extra or {}).get("results", {}).get("phases", [])[:8],
@@ -336,7 +401,11 @@ def find_maps(store: Store, recording_id: str, k: int = 8) -> dict:
     gaps = {r["technique"]: r["gap"] for r in diag["techniques"] if r["gap"] >= 0.3 and r["confidence"] != "low"}
     if not gaps:
         return {"maps": [], "note": "no technique gap at or above 0.3 with enough confidence"}
-    maps = techniques.maps_for(gaps, knowledge.raw_maps().get("maps", []), k=max(3, min(int(k), 12)))
+    pool = [m for m in knowledge.raw_maps().get("maps", []) if m.get("valorant") != "low"]  # Valorant aim only
+    maps = techniques.maps_for(gaps, pool, k=max(3, min(int(k), 12)))
+    cm = _player_cm360(store)
+    if cm:
+        maps = [{**m, "at_player_sens": body.map_demand(m.get("id", ""), cm)} for m in maps]
     return _round({"gaps_used": gaps, "maps": maps}, 2)
 
 
@@ -443,7 +512,24 @@ def preview_scene(store: Store, recording_id: str, scene: dict) -> dict:
         if bad:
             out["ok"] = False
             out["problems"] = bad
+        cm = _player_cm360(store)
+        if cm:
+            out["moves_at_player_sens"] = _scene_moves(out.get("groups") or [], 360.0 / cm)
     return _round(out, 2)
+
+
+def _scene_moves(groups: list[dict], dpcm: float) -> dict:
+    """How big the moves of a previewed scene are in cm of mouse at this sensitivity, and the
+    part of the arm they land on: from the crosshair to each group, and between groups."""
+    centres = [(sum(g["yaw_deg"]) / 2, sum(g["pitch_deg"]) / 2) for g in groups if g.get("yaw_deg")]
+    to_group = [{"group": g["group"], "cm": round(max(abs(g["yaw_deg"][0]), abs(g["yaw_deg"][1])) / dpcm, 1)}
+                for g in groups if g.get("yaw_deg")]
+    for x in to_group:
+        x["part"] = body.part_of(x["cm"])
+    between = [round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 / dpcm, 1)
+               for i, a in enumerate(centres) for b in centres[i + 1:]]
+    return {"crosshair_to_group": to_group,
+            "between_groups_cm": between, "between_groups_part": [body.part_of(c) for c in between]}
 
 
 def create_scenario(store: Store, recording_id: str, focus: str = "todos", name: str | None = None) -> dict:
@@ -488,13 +574,120 @@ def generate_scenario(store: Store, recording_id: str, request: str = "", client
     (another model, llm.GEN_MODEL), which reads the duels, picks the focus, creates and explains."""
     from . import agent
 
+    from .. import routine as R
+
     if store.duels(recording_id) is None:
         return {"error": f"recording {recording_id} does not exist or has not been processed"}
+    picked = R.scope_ids()
+    if picked is not None and recording_id not in picked:
+        return {"error": f"the player picked other recordings for this routine: use one of {', '.join(picked)}"}
     res = agent.generate_map(store, recording_id, request, client=client)
     if res.spec is None:
         return {"error": "the generator did not create the scenario", "gerador": res.text}
     return {"cenario": res.spec, "explicacao_do_gerador": res.text, "modelo": res.model,
             "note": "relay the explanation to the player in your own words; the scenario is already under Scenarios → Made for you"}
+
+def _player_cm360(store: Store) -> float | None:
+    """The player's sensitivity (cm per 360) from their latest session or recording with a known DPI."""
+    for sid in store.session_ids()[:15]:
+        a = store.analysis(sid) or {}
+        cm = (a.get("body") or {}).get("cm_per_360")
+        if cm:
+            return float(cm)
+    for rid in store.recording_ids()[:5]:
+        d = store.duels(rid) or {}
+        cm = (d.get("body") or {}).get("cm_per_360")
+        if cm:
+            return float(cm)
+    return None
+
+
+def get_body_read(store: Store, session_id: str | None = None, recording_id: str | None = None) -> dict:
+    """What the HAND did, in the player's words: which part of the arm made the moves
+    and where the aim broke (by the move's size on the pad at their sensitivity),
+    reaction, tension hints, how they click, how they follow a target."""
+    if recording_id:
+        d = store.duels(recording_id)
+        if d is None:
+            return {"error": f"recording {recording_id} does not exist or has not been processed"}
+        read = d.get("body")
+        if not read:
+            return {"recording_id": recording_id, "facts": [],
+                    "note": "this recording was processed before the body read existed: reprocess it to get one"}
+        src = {"recording_id": recording_id}
+    else:
+        sid = session_id or (store.session_ids() or [None])[0]
+        a = store.analysis(sid) if sid else None
+        if a is None:
+            return {"error": f"session {session_id} does not exist"}
+        read = a.get("body")
+        if not read:
+            return {"session_id": sid, "facts": [], "note": "this session was analyzed before the body read existed"}
+        src = {"session_id": sid}
+    compact = {
+        "cm_per_360": read.get("cm_per_360"),
+        "main_part": (read.get("parts") or {}).get("main"),
+        "weakest_part": (read.get("parts") or {}).get("weakest"),
+        "flick_habit": (read.get("flicks") or {}).get("habit"),
+        "reaction_band": (read.get("reaction") or {}).get("band"),
+        "tension_level": (read.get("tension") or {}).get("level"),
+        "tension_signs": [x["sign"] for x in (read.get("tension") or {}).get("signs", [])],
+        "loose_click": bool((read.get("tension") or {}).get("loose_click")),
+        "tracking": (read.get("tracking") or {}).get("pattern"),
+    }
+    return _round({**src, "facts": body.facts(read), "read": compact,
+                   "note": "Talk with these facts (centimetres, counts, seconds), never with degrees. Body parts come "
+                           "from the size of each move on the pad at this sensitivity; tension signs are hints to "
+                           "confirm with the player, not a measurement. Tips: search_knowledge with "
+                           "kind='metodo' and the topic (tension, body part, reaction, prediction, clicking)."}, 2)
+
+
+def maps_for_my_hand(store: Store, session_id: str | None = None, recording_id: str | None = None, k: int = 5,
+                     all_matches: bool = False) -> dict:
+    """The maps that train what THIS hand did wrong: each finding of the body read
+    (and of a match's technique gaps) points to the technique that fixes it; maps
+    are ranked by how much they train that technique (their technique profile, with
+    a small share of the simulated "what it costs here" profile) and by whether their
+    typical move, at the player's sensitivity, falls on the part of the arm that fails."""
+    from .. import handmaps
+
+    gaps = None
+    if all_matches:
+        from .. import dossier
+
+        from .. import routine as R
+
+        dz = dossier.build(store, ids=R.scope_ids())
+        if not dz["matches"]:
+            return {"error": "no processed match yet"}
+        read, gaps = dz["hand"], dossier.gaps_for_handmaps(dz)
+        src = {"all_matches": dz["matches"]}
+    elif recording_id:
+        d = store.duels(recording_id)
+        if d is None:
+            return {"error": f"recording {recording_id} does not exist or has not been processed"}
+        read = d.get("body")
+        diag = d.get("technique") or {}
+        gaps = diag.get("techniques")
+        src = {"recording_id": recording_id}
+    else:
+        sid = session_id or (store.session_ids() or [None])[0]
+        a = store.analysis(sid) if sid else None
+        if a is None:
+            return {"error": f"session {session_id} does not exist"}
+        read = a.get("body")
+        src = {"session_id": sid}
+    fs = handmaps.findings(read, gaps)
+    if not fs:
+        return {**src, "findings": [], "maps": [],
+                "note": "nothing in this read points to a defect: praise what works, or train the path's weakest skill"}
+    maps = handmaps.rank(fs, (read or {}).get("cm_per_360"), ((read or {}).get("parts") or {}).get("weakest"),
+                         k=max(1, min(int(k), 8)))
+    return _round({**src, "findings": [{"finding": f["finding"], "say": f["say"]} for f in fs], "maps": maps,
+                   "note": "These maps train the technique behind the player's specific errors, with moves on the part "
+                           "of the arm that fails at their sens. Quote the map by its exact name, say in plain words what "
+                           "it trains, what error it fixes and why it fits their hand; pick one or two, not the list."}, 1)
+
 
 def get_progress(store: Store) -> dict:
     """The gamification scoreboard (game.py): energy of the 9 skills, Lakaim
@@ -591,7 +784,18 @@ def search_knowledge(store: Store, query: str = "", kind: str | None = None, fam
     player (`store` is only there for the common signature)."""
     from . import knowledge
 
-    return knowledge.search(query, kind=kind, family=family, measure=measure, weakness=weakness, limit=limit)
+    res = knowledge.search(query, kind=kind, family=family, measure=measure, weakness=weakness, limit=limit)
+    cm = _player_cm360(store)
+    if cm:
+        cards = []
+        for c in res.get("cards", []):
+            if c.get("kind") == "mapa":
+                dem = body.map_demand(c["id"], cm)
+                if dem:
+                    c = {**c, "at_player_sens": dem}
+            cards.append(c)
+        res = {**res, "cards": cards}
+    return res
 
 # --------------------------------------------------------------- schemas
 
@@ -750,6 +954,32 @@ TOOLS += [
     },
 ]
 
+HANDMAPS_SCHEMA: dict = {
+    "name": "maps_for_my_hand",
+    "description": "The KovaaK's maps (playable on the site) that train what THIS player's hand did wrong, for a "
+    "session (session_id, default the latest) or a match (recording_id). Each finding of the body read points to a "
+    "defect (going past the target, trailing a moving target, hesitating to click, shaky stops...) and to the "
+    "technique that fixes it; maps come ranked by how much they train that technique and whether their moves, at the "
+    "player's sensitivity, fall on the part of the arm that fails. Use it to pick the map to prescribe, instead of a "
+    "map that only looks like the game.",
+    "input_schema": _schema({"session_id": {"type": "string"}, "recording_id": {"type": "string"},
+                             "all_matches": {"type": "boolean", "description": "read every recorded match together "
+                                             "(the dossier) instead of one session or match"},
+                             "k": {"type": "integer", "description": "how many maps (1 to 8, default 5)"}}, []),
+}
+TOOLS.append(HANDMAPS_SCHEMA)
+
+BODY_SCHEMA: dict = {
+    "name": "get_body_read",
+    "description": "What the player's HAND did, in plain words: which part of the arm made the moves (fingers, wrist "
+    "or arm, from each move's size on the mousepad at their sensitivity) and where the aim broke, reaction time, "
+    "tension hints (shaky stops, moves in steps, tremor, a click that pushes the mouse), how they click (sliding, "
+    "hesitating, before reaching the head) and how they follow a target. For a trainer session (session_id, default "
+    "the latest) or a recorded match (recording_id). Use these facts to talk to the player.",
+    "input_schema": _schema({"session_id": {"type": "string"}, "recording_id": {"type": "string"}}, []),
+}
+TOOLS.append(BODY_SCHEMA)
+
 GAPS_SCHEMA: dict = {
     "name": "get_technique_gaps",
     "description": "HOW the player's hand moved in a recorded match: a gap 0-1 per aim technique (reaction, flick start, "
@@ -892,10 +1122,69 @@ COMPOSE_SCHEMA: dict = {
 }
 
 # the map generator agent: reads matches and creates the scenario (composed, or the single-phase one)
-GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps")] + [
+GEN_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in ("list_recordings", "get_duels", "get_technique_gaps", "get_body_read", "maps_for_my_hand")] + [
     FIND_MAPS_SCHEMA, DRILL_IDEAS_SCHEMA, PROPOSE_SCHEMA, PREVIEW_SCHEMA, COMPOSE_SCHEMA, CREATE_SCHEMA]
 
+def get_player_dossier(store: Store, mode: str | None = None) -> dict:
+    """Every recorded match read together (dossier.py, ADR 0022)."""
+    from .. import dossier
+
+    from .. import routine as R
+
+    d = dossier.build(store, mode if mode in dossier.MODES else None, ids=R.scope_ids())
+    if d["hand"]:
+        d["hand_facts"] = body.facts(d["hand"])
+    return _round(d, 2)
+
+
+def save_routine(store: Store, routine: dict) -> dict:
+    """The ROUTINE AGENT's tool: checks the routine and keeps it for the player."""
+    from .. import dossier
+    from .. import routine as R
+
+    sc = R.SCOPE.get() or {}
+    try:
+        clean = R.check(store, routine, sc.get("variant") or "mixed")
+    except R.RoutineError as e:
+        return {"error": f"routine rejected: {e}"}
+    d = dossier.build(store, ids=sc.get("ids"))
+    item = R.save(store, clean, {"matches": d["matches"], "duels": d["duels"], "modes": d["modes"],
+                                 "recordings": [r["id"] for r in d["recordings"]]})
+    return {"saved": {"id": item["id"], "days": len(item["days"])},
+            "note": "the routine is on the player's Routine tab; now write the explanation"}
+
+
+DOSSIER_SCHEMA: dict = {
+    "name": "get_player_dossier",
+    "description": "Every recorded match and deathmatch of the player read TOGETHER: technique gaps pooled across "
+    "matches (each says in how many matches it showed up and whether it is getting better), the hand pooled move by "
+    "move (which part of the arm fails, with enough moves), reaction, clicks, tracking and tension hints that came "
+    "back in more than one match; and whether there is enough data for a routine (ready, missing).",
+    "input_schema": _schema({"mode": {"type": "string", "description": "only one mode: deathmatch, team_deathmatch, "
+                                      "competitive, unrated, swiftplay, other (default: all)"}}, []),
+}
+SAVE_ROUTINE_SCHEMA: dict = {
+    "name": "save_routine",
+    "description": "Saves the player's routine. Rejected with the reason if something does not fit (a map not in the "
+    "catalog or not playable on the site, a drill_id never generated, minutes out of range): fix it and call again.",
+    "input_schema": _schema({"routine": {"type": "object", "description": (
+        "{title, summary (plain words, the player reads it), per_week (sessions per week), "
+        "focus: [{technique (id), why}], "
+        "days: [{name, blocks: [{kind: warmup|technique|drill|check|game, minutes, technique (id), map (exact KovaaK's "
+        "name, for warmup/technique/check), drill_id (for drill), task (for game: what to do in the next deathmatch), "
+        "cue (one hand cue), why (the player's fact that put it there)}]}], "
+        "check: {map, how}, review_when}")}}, ["routine"]),
+}
+TOOLS.append(DOSSIER_SCHEMA)
+ROUTINE_TOOLS: list[dict] = [t for t in TOOLS if t["name"] in (
+    "get_player_dossier", "maps_for_my_hand", "search_knowledge", "list_recordings", "generate_scenario")] + [
+    FIND_MAPS_SCHEMA, SAVE_ROUTINE_SCHEMA]
+# the KovaaK's-only routine never generates a drill
+ROUTINE_TOOLS_KVK: list[dict] = [t for t in ROUTINE_TOOLS if t["name"] != "generate_scenario"]
+
 HANDLERS: dict[str, Callable[..., dict]] = {
+    "get_player_dossier": get_player_dossier,
+    "save_routine": save_routine,
     "list_sessions": list_sessions,
     "get_session": get_session,
     "get_trials": get_trials,
@@ -905,6 +1194,8 @@ HANDLERS: dict[str, Callable[..., dict]] = {
     "generate_scenario": generate_scenario,
     "create_scenario": create_scenario,
     "get_technique_gaps": get_technique_gaps,
+    "get_body_read": get_body_read,
+    "maps_for_my_hand": maps_for_my_hand,
     "find_maps": find_maps,
     "compose_scenario": compose_scenario,
     "drill_ideas": drill_ideas,
@@ -926,7 +1217,338 @@ def run_tool(store: Store, name: str, args: dict, client=None) -> tuple[str, boo
     try:
         if name in ("list_sessions", "list_recordings", "get_duels") and "limit" in args:
             args = {**args, "limit": max(1, min(30, int(args["limit"])))}
-        out = fn(store, **args, client=client) if name == "generate_scenario" else fn(store, **args)
+        out = fn(store, **args, client=client) if name in ("generate_scenario", "make_routines") else fn(store, **args)
     except TypeError as e:
         return json.dumps({"error": f"invalid arguments: {e}"}), True
     return json.dumps(out, ensure_ascii=False), "error" in out
+
+
+# ------------------------------------------------------------ the side coach's control (ADR 0023)
+#
+# The side coach (the chat on every page) can do what the player could do on the
+# site: read the player over time, change or rebuild the routine, start, finish and
+# evaluate it, process recordings and set what was played, and ask the browser for
+# what only the browser can do (send the recorder's new recordings, open the
+# KovaaK's stats folder, open a tab). Only the chat gets these tools (CHAT_TOOLS).
+
+import contextvars as _cv  # noqa: E402
+
+# what the browser should do after this reply (ask_browser); the chat endpoint returns it
+CLIENT_ACTIONS: _cv.ContextVar[list | None] = _cv.ContextVar("lakaim_client_actions", default=None)
+BROWSER_ACTIONS = ("upload_new_recordings", "import_kovaaks_stats", "open_tab", "refresh")
+TABS = ("trilha", "cenarios", "mapas", "gravador", "rotina", "evolucao")
+
+
+def _when(ts: float | None) -> str | None:
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts)) if ts else None
+
+
+def _routine_view(store: Store, r: dict | None, full: bool = True) -> dict | None:
+    from .. import routine as R
+    from ..timeline import rec_ts
+
+    if r is None:
+        return None
+    base = (r.get("based_on") or {}).get("recordings") or []
+    out = {"id": r["id"], "variant": r.get("variant", "mixed"), "title": r.get("title"), "status": R.status(r),
+           "built": r.get("created_at"), "started": _when(r.get("started_ts")), "finished": _when(r.get("finished_ts")),
+           "focus": r.get("focus"), "per_week": r.get("per_week"), "review_when": r.get("review_when"),
+           "built_from": [{"recording_id": i, "recorded": _when(rec_ts(i))} for i in base],
+           "edited": r.get("edited_at") and {"at": _when(r["edited_at"]), "why": r.get("edit_reason")}}
+    if full:
+        out |= {"days": r.get("days"), "check": r.get("check"), "summary": r.get("summary")}
+    if r.get("evaluation"):
+        ev = r["evaluation"]
+        out["evaluation"] = {k: ev.get(k) for k in ("verdict", "confidence", "focus", "errors_gone", "errors_new",
+                                                    "errors_stayed", "before", "after", "kovaaks", "hand")}
+    if R.status(r) in ("started", "finished"):
+        out["recorded_after"] = [{"recording_id": c["id"], "recorded": _when(c["ts"]), "duels": c["duels"],
+                                  "mode": c["mode"]} for c in R.after_candidates(store, r)]
+    return out
+
+
+def get_routines(store: Store) -> dict:
+    """The player's routines: the latest pair in full (status, what it was built from, the
+    recordings made after it, the evaluation) and the older ones in short."""
+    from .. import routine as R
+
+    pair = R.latest_pair(store)
+    ids = {r["id"] for r in pair.values() if r}
+    older = [_routine_view(store, r, full=False) for r in reversed(store._read(R.FILE)) if r["id"] not in ids][:6]
+    return _round({"latest": {v: _routine_view(store, r) for v, r in pair.items()}, "older": older,
+                   "note": "variant kovaaks = KovaaK's maps only; mixed = maps + drills generated for the player. "
+                           "status: built -> started -> finished -> evaluated"}, 2)
+
+
+def get_timeline(store: Store, scenarios: int = 6) -> dict:
+    """The player over time: each match's errors by date, then vs now, KovaaK's scores, routines."""
+    from .. import timeline
+
+    t = timeline.build(store, kvk_scenarios=max(1, min(int(scenarios), 12)))
+    for p in t["matches"]:
+        p["recorded"] = _when(p.pop("ts"))
+    for s in t["kovaaks"]["scenarios"]:
+        s["series"] = [{"played": _when(x["ts"]), "score": x["score"], "accuracy": x.get("accuracy")}
+                       for x in s["series"][-12:]]
+        s["first_played"], s["last_played"] = _when(s.pop("first_ts")), _when(s.pop("last_ts"))
+    t["kovaaks"]["last_played"] = _when(t["kovaaks"].pop("last_ts"))
+    for r in t["routines"]:
+        for k in ("built_ts", "started_ts", "finished_ts"):
+            r[k.replace("_ts", "")] = _when(r.pop(k))
+    if t["then_now"]:
+        for side in ("then", "now"):
+            p = t["then_now"][side]
+            p["from"], p["to"] = _when(p.pop("from_ts")), _when(p.pop("to_ts"))
+    return _round(t, 2)
+
+
+def get_kovaaks_runs(store: Store, scenario: str | None = None, limit: int = 20) -> dict:
+    """The player's KovaaK's runs (imported Stats.csv): per scenario, or one scenario's runs."""
+    from .. import kvk_stats
+
+    rs = kvk_stats.runs(store)
+    if not rs:
+        return {"runs": 0, "note": "no KovaaK's run imported yet: ask_browser(import_kovaaks_stats) shows the "
+                                   "player the button to pick KovaaK's stats folder"}
+    if scenario:
+        xs = [r for r in rs if r["scenario"].lower() == scenario.lower().strip()]
+        xs = xs[-max(1, min(int(limit), 60)):]
+        return _round({"scenario": scenario, "runs": [{**{k: v for k, v in r.items() if k != "ts"},
+                                                         "played": _when(r["ts"])} for r in xs]}, 3)
+    out = kvk_stats.by_scenario(rs)
+    for s in out:
+        s.pop("series", None)
+        s["first_played"], s["last_played"] = _when(s.pop("first_ts")), _when(s.pop("last_ts"))
+    return _round({"runs": len(rs), "scenarios": out[: max(1, min(int(limit), 40))]}, 3)
+
+
+def routine_progress(store: Store, routine_id: str, action: str, recordings: list | None = None) -> dict:
+    """start | finish | evaluate | reopen a routine."""
+    from .. import routine as R
+    from .. import routine_eval
+
+    r = R.get(store, routine_id)
+    if r is None:
+        return {"error": f"routine {routine_id} does not exist: get_routines lists them"}
+    if action == "start":
+        r = R.start(store, routine_id)
+    elif action == "finish":
+        r = R.finish(store, routine_id)
+    elif action == "reopen":
+        r = R.update(store, routine_id, {"finished_ts": None, "evaluation": None})
+    elif action == "evaluate":
+        if not r.get("finished_ts"):
+            r = R.finish(store, routine_id)
+        ids = [str(x) for x in recordings or []] or [c["id"] for c in R.after_candidates(store, r)]
+        if not ids:
+            return {"error": "no match recorded after the routine yet: the player records a deathmatch (or two) "
+                             "and sends it; ask_browser(upload_new_recordings) sends what is on the PC"}
+        ev = routine_eval.evaluate(store, r, ids)
+        r = R.update(store, routine_id, {"evaluation": ev})
+    else:
+        return {"error": "action: start, finish, evaluate or reopen"}
+    return {"routine": _routine_view(store, r, full=False),
+            "note": "explain the evaluation in plain words: what improved, what did not, how sure (confidence)"
+            if action == "evaluate" else "done"}
+
+
+def edit_routine(store: Store, routine_id: str, routine: dict, reason: str = "") -> dict:
+    """Changes a routine the way the player asked (swap a map, shorter days, another focus):
+    the whole new plan, checked like save_routine; the old version is kept in its history."""
+    from .. import routine as R
+
+    old = R.get(store, routine_id)
+    if old is None:
+        return {"error": f"routine {routine_id} does not exist"}
+    try:
+        clean = R.check(store, routine, old.get("variant", "mixed"))
+    except R.RoutineError as e:
+        return {"error": f"edit rejected: {e}"}
+    keep = {k: old.get(k) for k in ("title", "summary", "focus", "days", "check", "review_when", "per_week")}
+    history = (old.get("history") or [])[-4:] + [{"at": time.time(), **keep}]
+    patch = {**{k: v for k, v in clean.items() if k != "variant"}, "history": history, "edited_at": time.time(),
+             "edit_reason": (reason or "").strip()[:240]}
+    r = R.update(store, routine_id, patch)
+    return {"routine": _routine_view(store, r), "note": "saved: ask_browser(refresh) so the page shows it"}
+
+
+def make_routines(store: Store, request: str = "", recordings: list | None = None, client=None) -> dict:
+    """Builds a new pair of routines (KovaaK's only and with generated drills), like the
+    Routine tab's button. Slow (1-3 minutes) and costs two planner runs."""
+    import concurrent.futures
+    import contextvars
+    import secrets
+
+    from .. import dossier
+    from .. import routine as R
+    from . import agent
+
+    ids = [str(x) for x in recordings] if recordings else None
+    d = dossier.build(store, ids=ids)
+    if not d["ready"]:
+        return {"error": f"not enough data: {d['missing']}"}
+    pair = "par-" + secrets.token_hex(4)
+    with concurrent.futures.ThreadPoolExecutor(2) as ex:
+        futs = {v: ex.submit(contextvars.copy_context().run, agent.build_routine, store, request, client,
+                             variant=v, ids=ids, pair=pair) for v in R.VARIANTS}
+        out = {}
+        for v, f in futs.items():
+            try:
+                res = f.result()
+            except Exception as e:  # noqa: BLE001
+                out[v] = {"error": str(e)[:200]}
+                continue
+            if res.spec is None:
+                out[v] = {"error": (res.text or "not saved")[:200]}
+            else:
+                R.set_explanation(store, res.spec["id"], res.text)
+                out[v] = {"id": res.spec["id"], "explanation": res.text}
+    return {"routines": out, "note": "both are on the Routine tab: ask_browser(refresh)"}
+
+
+def process_recording(store: Store, recording_id: str) -> dict:
+    """Finds the duels of an uploaded recording that was never processed (or again)."""
+    import subprocess
+    import sys
+
+    d = store.recording_dir(recording_id)
+    if d is None:
+        return {"error": f"recording {recording_id} does not exist"}
+    if not (d / "mouse.parquet").exists():
+        return {"error": "the recording's files are not on the server yet: ask_browser(upload_new_recordings)"}
+    p = subprocess.run([sys.executable, "-m", "lakaim.process_job", str(d)], capture_output=True, text=True,
+                       encoding="utf-8", timeout=900)
+    duels = store.duels(recording_id)
+    if p.returncode != 0 or duels is None:
+        return {"error": "processing failed"}
+    return _round({"recording_id": recording_id, "summary": duels.get("summary"),
+                   "note": "now get_technique_gaps / get_body_read read it"}, 2)
+
+
+def set_recording_mode(store: Store, recording_id: str, mode: str | None) -> dict:
+    from .. import dossier
+
+    d = store.recording_dir(recording_id)
+    if d is None:
+        return {"error": f"recording {recording_id} does not exist"}
+    if mode is not None and mode not in dossier.MODES:
+        return {"error": f"mode: one of {', '.join(dossier.MODES)}"}
+    p = d / "meta.json"
+    meta = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    meta["mode"] = mode
+    p.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    return {"recording_id": recording_id, "mode": mode}
+
+
+def rename_recording(store: Store, recording_id: str, title: str | None) -> dict:
+    """The player's name for a recording (what was played, how it went), shown instead of the date."""
+    d = store.recording_dir(recording_id)
+    if d is None:
+        return {"error": f"recording {recording_id} does not exist"}
+    p = d / "meta.json"
+    meta = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    title = (title or "").strip()[:80] or None
+    if title:
+        meta["title"] = title
+    else:
+        meta.pop("title", None)
+    p.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    return {"recording_id": recording_id, "title": title}
+
+
+def ask_browser(store: Store, action: str, tab: str | None = None, label: str = "") -> dict:
+    """Asks the player's browser to do what only it can: send the recorder's new recordings
+    (then you are told what came in), show the button that imports KovaaK's stats folder,
+    open a tab, refresh the page's data."""
+    if action not in BROWSER_ACTIONS:
+        return {"error": f"action: one of {', '.join(BROWSER_ACTIONS)}"}
+    if action == "open_tab" and tab not in TABS:
+        return {"error": f"tab: one of {', '.join(TABS)}"}
+    acts = CLIENT_ACTIONS.get()
+    if acts is None:
+        return {"error": "the browser is not listening here"}
+    acts.append({"action": action, **({"tab": tab} if tab else {}), "label": (label or "").strip()[:80]})
+    return {"queued": action, "note": "the browser does it right after your reply: say so in one line"}
+
+
+def player_brief(store: Store) -> str:
+    """A few lines the side coach gets with every message: where the player stands."""
+    from .. import dossier, kvk_stats
+    from .. import routine as R
+    from ..timeline import rec_ts
+
+    lines = []
+    ms = dossier._matches(store, window=10_000)
+    if ms:
+        lines.append(f"Matches processed: {len(ms)} (latest recorded {_when(rec_ts(ms[0]['id']))}).")
+    else:
+        lines.append("No processed match yet.")
+    rs = kvk_stats.runs(store)
+    lines.append(f"KovaaK's runs imported: {len(rs)}" + (f" (latest {rs[-1]['played_at']}, player's clock)." if rs else "."))
+    for v, r in R.latest_pair(store).items():
+        if not r:
+            continue
+        ev = (r.get("evaluation") or {}).get("verdict")
+        lines.append(f"Routine {r['id']} ({v}, {R.status(r)}{', verdict ' + ev if ev else ''}): {r.get('title')}; "
+                     f"built {r.get('created_at')} from {len((r.get('based_on') or {}).get('recordings') or [])} matches.")
+    return "\n".join(lines)
+
+
+CONTROL_SCHEMAS: list[dict] = [
+    {"name": "get_routines", "description": "The player's routines: the latest pair in full (variant, status, days and "
+     "blocks, the matches it was built from, the matches recorded after it, the evaluation) and older ones in short.",
+     "input_schema": _schema({}, [])},
+    {"name": "get_timeline", "description": "The player OVER TIME: every processed match by date with its errors "
+     "(technique gaps) and hand numbers; then_now (the first matches against the latest: errors gone, stayed, new); "
+     "KovaaK's scores per scenario over time; the routines' dates and verdicts. Use it for 'am I improving', 'what "
+     "changed', 'before and after'.",
+     "input_schema": _schema({"scenarios": {"type": "integer", "description": "KovaaK's scenarios to include (default 6)"}}, [])},
+    {"name": "get_kovaaks_runs", "description": "The player's KovaaK's runs (from KovaaK's own stats files): per "
+     "scenario first/best/latest score and the change, or every run of one scenario (score, accuracy, TTK, "
+     "overshots per kill, sens).",
+     "input_schema": _schema({"scenario": {"type": "string"}, "limit": {"type": "integer"}}, [])},
+    {"name": "routine_progress", "description": "Moves a routine along when the player says so: start ('I began "
+     "today'), finish ('I did the 3 days'), evaluate (reads the matches recorded after it against the ones it was "
+     "built from: verdict, focus techniques before/after, KovaaK's scores in the window), reopen.",
+     "input_schema": _schema({"routine_id": {"type": "string"},
+                              "action": {"type": "string", "enum": ["start", "finish", "evaluate", "reopen"]},
+                              "recordings": {"type": "array", "items": {"type": "string"},
+                                             "description": "for evaluate: the 'after' recordings (default: all "
+                                                            "recorded after the routine)"}},
+                             ["routine_id", "action"])},
+    {"name": "edit_routine", "description": "Changes a routine the way the player asked (swap a map they dislike, "
+     "shorter days, another focus, a day more): pass the WHOLE new plan in save_routine's shape (read it first "
+     "with get_routines and change what was asked). Checked like save_routine (Valorant-fit maps only); the old "
+     "version is kept.",
+     "input_schema": _schema({"routine_id": {"type": "string"},
+                              "routine": SAVE_ROUTINE_SCHEMA["input_schema"]["properties"]["routine"],
+                              "reason": {"type": "string", "description": "what the player asked, in a line"}},
+                             ["routine_id", "routine"])},
+    {"name": "make_routines", "description": "Builds a NEW pair of routines (KovaaK's only + with generated drills) "
+     "from the player's matches (or the recordings given). Slow (1-3 min) and costly: only when the player asks "
+     "for a new routine or the old one was evaluated.",
+     "input_schema": _schema({"request": {"type": "string"},
+                              "recordings": {"type": "array", "items": {"type": "string"}}}, [])},
+    {"name": "process_recording", "description": "Finds the duels of an uploaded recording that has no result yet "
+     "(list_recordings shows processed=false).",
+     "input_schema": _schema({"recording_id": {"type": "string"}}, ["recording_id"])},
+    {"name": "set_recording_mode", "description": "Says what was played in a recording (deathmatch, "
+     "team_deathmatch, competitive, unrated, swiftplay, other): the dossier groups by it.",
+     "input_schema": _schema({"recording_id": {"type": "string"}, "mode": {"type": "string"}}, ["recording_id", "mode"])},
+    {"name": "rename_recording", "description": "Names a recording the way the player calls it (\"ranked Ascent, "
+     "tilted\", \"DM after the routine\"), instead of only its date; an empty title removes the name.",
+     "input_schema": _schema({"recording_id": {"type": "string"}, "title": {"type": "string"}}, ["recording_id", "title"])},
+    {"name": "ask_browser", "description": "Asks the player's browser to act right after your reply: "
+     "upload_new_recordings (sends the recorder's recordings that are not in the account yet and processes them; "
+     "you get a message with what came in, then read and comment them), import_kovaaks_stats (shows the button "
+     "that picks KovaaK's stats folder: a browser needs the player's click), open_tab (tab: trilha, cenarios, "
+     "mapas, gravador, rotina, evolucao), refresh (reload the page's data after you changed something).",
+     "input_schema": _schema({"action": {"type": "string", "enum": list(BROWSER_ACTIONS)},
+                              "tab": {"type": "string"}, "label": {"type": "string"}}, ["action"])},
+]
+HANDLERS.update({"get_routines": get_routines, "get_timeline": get_timeline, "get_kovaaks_runs": get_kovaaks_runs,
+                 "routine_progress": routine_progress, "edit_routine": edit_routine, "make_routines": make_routines,
+                 "process_recording": process_recording, "set_recording_mode": set_recording_mode,
+                 "ask_browser": ask_browser, "rename_recording": rename_recording})
+CONTROL_NAMES = {s["name"] for s in CONTROL_SCHEMAS}
+CHAT_TOOLS: list[dict] = TOOLS + CONTROL_SCHEMAS

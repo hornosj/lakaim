@@ -1,0 +1,455 @@
+{
+ "maps": [
+  "1w5ts reload",
+  "VT AngleShot Micro Valorant",
+  "Smoothsphere Viscose",
+  "Air Angelic 4 Voltaic Easy",
+  "Counterstrafing Floating Heads"
+ ],
+ "players": {
+  "styles": {
+   "glass_45g_t0.15": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "glass_45g_t0.35": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "glass_45g_t0.7": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "glass_60g_t0.15": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "glass_60g_t0.35": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "glass_60g_t0.7": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "glass_80g_t0.15": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "glass_80g_t0.35": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "glass_80g_t0.7": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "glass_110g_t0.15": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "glass_110g_t0.35": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "glass_110g_t0.7": {
+    "body": {
+     "pad": "glass",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "speed_45g_t0.15": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "speed_45g_t0.35": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "speed_45g_t0.7": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "speed_60g_t0.15": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "speed_60g_t0.35": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "speed_60g_t0.7": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "speed_80g_t0.15": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "speed_80g_t0.35": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "speed_80g_t0.7": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "speed_110g_t0.15": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "speed_110g_t0.35": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "speed_110g_t0.7": {
+    "body": {
+     "pad": "speed",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "balanced_45g_t0.15": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "balanced_45g_t0.35": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "balanced_45g_t0.7": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "balanced_60g_t0.15": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "balanced_60g_t0.35": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "balanced_60g_t0.7": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "balanced_80g_t0.15": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "balanced_80g_t0.35": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "balanced_80g_t0.7": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "balanced_110g_t0.15": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "balanced_110g_t0.35": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "balanced_110g_t0.7": {
+    "body": {
+     "pad": "balanced",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "control_45g_t0.15": {
+    "body": {
+     "pad": "control",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "control_45g_t0.35": {
+    "body": {
+     "pad": "control",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "control_45g_t0.7": {
+    "body": {
+     "pad": "control",
+     "mouseG": 45
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "control_60g_t0.15": {
+    "body": {
+     "pad": "control",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "control_60g_t0.35": {
+    "body": {
+     "pad": "control",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "control_60g_t0.7": {
+    "body": {
+     "pad": "control",
+     "mouseG": 60
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "control_80g_t0.15": {
+    "body": {
+     "pad": "control",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "control_80g_t0.35": {
+    "body": {
+     "pad": "control",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "control_80g_t0.7": {
+    "body": {
+     "pad": "control",
+     "mouseG": 80
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   },
+   "control_110g_t0.15": {
+    "body": {
+     "pad": "control",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.15
+    }
+   },
+   "control_110g_t0.35": {
+    "body": {
+     "pad": "control",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.35
+    }
+   },
+   "control_110g_t0.7": {
+    "body": {
+     "pad": "control",
+     "mouseG": 110
+    },
+    "skill": {
+     "tension": 0.7
+    }
+   }
+  }
+ },
+ "deficits": [
+  "none"
+ ],
+ "seeds": [
+  1,
+  2
+ ],
+ "durationMs": 40000,
+ "out": "<out>/e7",
+ "sessions": true
+}

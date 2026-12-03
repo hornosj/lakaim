@@ -134,8 +134,8 @@ def test_agent_tools_read_duels_and_generate_a_scenario(store, tmp_path):
     models = [c["model"] for c in fake.calls]
     assert models == [llm.MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.GEN_MODEL, llm.MODEL]
     gen_tools = {t["name"] for t in fake.calls[1]["tools"]}
-    assert gen_tools == {"list_recordings", "get_duels", "get_technique_gaps", "find_maps", "drill_ideas", "propose_layouts", "preview_scene", "compose_scenario",
-                         "create_scenario"}
+    assert gen_tools == {"list_recordings", "get_duels", "get_technique_gaps", "get_body_read", "maps_for_my_hand", "find_maps", "drill_ideas",
+                         "propose_layouts", "preview_scene", "compose_scenario", "create_scenario"}
     coach_result = json.loads(fake.calls[4]["messages"][-1]["content"][0]["content"])
     assert coach_result["cenario"]["focus"] == "overshoot" and "overshoot" in coach_result["explicacao_do_gerador"]
 
@@ -178,7 +178,7 @@ def test_loop_runs_the_tool_and_returns_the_text(store):
     first = fake.calls[0]
     assert first["model"] == llm.MODEL
     assert first["thinking"] == {"type": "adaptive"}
-    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps", "drill_ideas", "propose_layouts", "preview_scene"}
+    assert {t["name"] for t in first["tools"]} == set(tools.HANDLERS) - {"create_scenario", "compose_scenario", "find_maps", "drill_ideas", "propose_layouts", "preview_scene", "save_routine"} - tools.CONTROL_NAMES
 
 
 def test_loop_stops_at_the_turn_cap(store, monkeypatch):
@@ -410,3 +410,23 @@ def test_the_coach_writes_in_the_interface_language(store):
     assert len(sys_en) == 1 and len(sys_pt) == 2
     assert sys_pt[0] == sys_en[0] and "cache_control" in sys_pt[0]
     assert "Brazilian Portuguese" in sys_pt[1]["text"] and "cache_control" not in sys_pt[1]
+
+
+def test_degrees_in_the_final_text_get_one_rewrite(store):
+    # the player never reads degrees (ADR 0020): a session read with "2,34°" is sent back once
+    fake = FakeClient([reply("end_turn", text("Seu erro de altura é de 2,34°.")),
+                       reply("end_turn", text("Sua mira chega meia cabeça abaixo."))])
+    res = agent.run(store, [{"role": "user", "content": "x"}], fake, plain=True)
+    assert res.text == "Sua mira chega meia cabeça abaixo."
+    assert fake.calls[-1]["messages"][-1]["content"][0]["text"] == agent.ASK_PLAIN
+    # only once: a second answer with degrees is kept rather than looping
+    fake = FakeClient([reply("end_turn", text("2,34°")), reply("end_turn", text("3 graus"))])
+    assert agent.run(store, [{"role": "user", "content": "x"}], fake, plain=True).text == "3 graus"
+    # the chat can talk degrees when the player asks for them
+    fake = FakeClient([reply("end_turn", text("2,34°"))])
+    assert agent.run(store, [{"role": "user", "content": "x"}], fake).text == "2,34°"
+
+
+def test_has_degrees():
+    assert agent.has_degrees("de 2,34°") and agent.has_degrees("12 graus") and agent.has_degrees("3 degrees off")
+    assert not agent.has_degrees("uma cabeça acima, 5 cm de mouse")

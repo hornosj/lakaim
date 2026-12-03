@@ -1,0 +1,59 @@
+{
+ "maps": "<all catalog maps with a .sce, split into 8 chunks>",
+ "players": {
+  "styles": {
+   "p30": {
+    "body": {
+     "cm360": 30,
+     "dpi": 1600
+    }
+   },
+   "p40": {
+    "body": {
+     "cm360": 40,
+     "dpi": 800
+    },
+    "skill": {
+     "rtMs": 225,
+     "primaryGain": 0.95
+    }
+   },
+   "p55": {
+    "body": {
+     "cm360": 55,
+     "dpi": 800
+    },
+    "skill": {
+     "speedScale": 0.9,
+     "tension": 0.4
+    }
+   }
+  }
+ },
+ "deficits": [
+  "none",
+  "overflick",
+  "heavy_underflick",
+  "no_predict",
+  "over_predict",
+  "over_confirm",
+  "shoot_through",
+  "slow_correction",
+  "tension_stop",
+  "death_grip",
+  "loose_grip",
+  "micro_noise",
+  "finger_noise",
+  "arm_noise",
+  "flick_noise",
+  "vertical",
+  "slow_reaction",
+  "jerky_pursuit"
+ ],
+ "seeds": [
+  1,
+  2
+ ],
+ "durationMs": 30000,
+ "out": "<out>/punishN"
+}
